@@ -44,6 +44,9 @@ conditions:
   - condition: state
     entity_id: input_boolean.tv_was_playing
     state: "off"
+  - condition: state
+    entity_id: device_tracker.pixel_10
+    state: "home"
 actions:
   - action: input_boolean.turn_on
     target:
@@ -112,6 +115,8 @@ actions:
 ```
 
 Udgaven her er en smule forkortet: jeg har udeladt to skabelonbetingelser, som ser bort fra, at sensoren vender tilbage fra `unavailable`.
+
+Den tredje betingelse kom til den 3. december. Historikken viste, at automationen kørte, mens jeg ikke var hjemme, og den 2. december satte den fjernsynet på pause og i gang igen på grund af et opkald, jeg tog et andet sted. Nu kører den kun, når min telefon er hjemme.
 
 Der er en grund til, at de to pausekommandoer kører side om side. Den 28. august 2026 varede et opkald fra 21.53 til 22.06. Ifølge sporet var alt gået godt, og `media_player.tv_stuen` stod på `paused`, men billedet kørte videre. Dengang sendte jeg kun `remote.send_command`, som efterligner et tastetryk og ikke får nogen kvittering tilbage. Nu går pausen gennem Cast på samme tid, og `continue_on_error` sørger for, at den ene ikke spænder ben for den anden.
 

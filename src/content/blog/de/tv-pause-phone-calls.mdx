@@ -44,6 +44,9 @@ conditions:
   - condition: state
     entity_id: input_boolean.tv_was_playing
     state: "off"
+  - condition: state
+    entity_id: device_tracker.pixel_10
+    state: "home"
 actions:
   - action: input_boolean.turn_on
     target:
@@ -112,6 +115,8 @@ actions:
 ```
 
 Hier ist sie leicht gekürzt: Zwei Template-Bedingungen, die eine Rückkehr des Sensors aus `unavailable` ignorieren, habe ich weggelassen.
+
+Die dritte Bedingung kam am 3. Dezember dazu. Der Verlauf zeigte, dass die Automatisierung lief, während ich nicht zu Hause war, und am 2. Dezember hat sie den Fernseher wegen eines Anrufs, den ich woanders angenommen habe, pausiert und wieder gestartet. Jetzt läuft sie nur noch, wenn mein Telefon zu Hause ist.
 
 Dass zwei Pausenbefehle nebeneinander laufen, hat einen Grund. Am 28. August 2026 dauerte ein Anruf von 21:53 bis 22:06 Uhr. Der Trace meldete Erfolg, `media_player.tv_stuen` stand auf `paused`, aber das Bild lief weiter. Damals ging nur `remote.send_command` raus, das einen Tastendruck nachahmt und keine Rückmeldung bekommt. Jetzt läuft gleichzeitig die Pause über Cast, und `continue_on_error` sorgt dafür, dass ein Fehler den anderen Befehl nicht aufhält.
 

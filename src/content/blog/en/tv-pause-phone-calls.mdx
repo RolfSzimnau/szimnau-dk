@@ -43,6 +43,9 @@ conditions:
   - condition: state
     entity_id: input_boolean.tv_was_playing
     state: "off"
+  - condition: state
+    entity_id: device_tracker.pixel_10
+    state: "home"
 actions:
   - action: input_boolean.turn_on
     target:
@@ -111,6 +114,8 @@ actions:
 ```
 
 This is slightly condensed: I've left out two template conditions that ignore the sensor coming back from `unavailable`.
+
+The third condition came on 3 December. The history showed the automation firing while I was away from home, and on 2 December it paused and restarted the television for a call I took somewhere else. Now it only runs when my phone is at home.
 
 Both pause commands run side by side for a reason. On 28 August 2026 a call lasted from 21:53 to 22:06, the trace said success and `media_player.tv_stuen` showed `paused`, but the picture kept playing. The only command then was `remote.send_command`, which injects a key press and gets no confirmation back. Now the Cast pause goes out at the same time, and `continue_on_error` stops one failing from blocking the other.
 
