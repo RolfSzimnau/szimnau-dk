@@ -28,13 +28,13 @@ Løsningen var en vinduessensor og én automation i Home Assistant.
 
 ## Hardware: IKEA-vinduessensor og Mill-radiator
 
-Tre **IKEA MYGGBETT** dør- og vinduessensorer over Matter, hos min datter, på kontoret og i soveværelset. Radiatorerne i de rum er fra **Mill**. Min datters hedder `climate.louise`, og vinduessensoren er `binary_sensor.myggbett_door_window_sensor_door_2`.
+Tre **IKEA MYGGBETT** dør- og vinduessensorer over Matter, hos min datter, på kontoret og i soveværelset. Radiatorerne i de rum er fra **Mill**. I eksemplerne herunder hedder hendes radiator `climate.bedroom_2`, og vinduessensoren er `binary_sensor.myggbett_door_window_sensor_door_2`.
 
 Stuen har en Daikin-varmepumpe, som [Tado](/da/blog/tado-home-assistant-dashboard/) styrer. Det er en anden integration med sine egne tilstande, og den er med vilje holdt udenfor.
 
 Mill har sin egen registrering af åbne vinduer, men den måler temperaturfald. Den er længe om at reagere og overser korte åbninger. MYGGBETT-sensoren melder med det samme.
 
-![IKEA MYGGBETT sensor monteret på min datters vindue](/blog-images/home_MYGGBETT.jpg)
+![IKEA MYGGBETT dør- og vinduessensorer på æsken](/blog-images/home_MYGGBETT.jpg)
 
 ## Første udgave: et blueprint
 
@@ -71,7 +71,7 @@ Automationen til hendes værelse fyldte så kun få linjer:
     path: homeassistant/window_heating_control.yaml
     input:
       window_sensor: binary_sensor.myggbett_door_window_sensor_door_2
-      climate_entity: climate.louise
+      climate_entity: climate.bedroom_2
       delay_minutes: 1
 ```
 

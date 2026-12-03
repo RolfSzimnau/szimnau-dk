@@ -12,7 +12,7 @@ faqs:
   - question: "Why does the built-in Home Assistant MeteoAlarm integration only show one weather alert?"
     answer: "The core meteoalarm integration exposes one binary sensor per region and only surfaces a single active alert at a time (Home Assistant core issue #131045). Concurrent alerts, say a storm warning and a cloudburst warning, overwrite each other. The cap_alerts custom integration solves this by creating one sensor entity per active CAP alert."
   - question: "Which MeteoAlarm region covers my Danish municipality?"
-    answer: "Denmark has only 8 land regions (DK001–DK008) plus around 20 marine zones. Kolding Municipality falls under DK005 'Syd- og Sønderjylland'. Verify against the live feed at feeds.meteoalarm.org instead of guessing. Local area names like 'Trekantområdet' are not MeteoAlarm regions."
+    answer: "Denmark has only 8 land regions (DK001–DK008) plus around 20 marine zones. My part of southern Jutland falls under DK005 'Syd- og Sønderjylland'. Verify against the live feed at feeds.meteoalarm.org instead of guessing. Local area names like 'Trekantområdet' are not MeteoAlarm regions."
 ---
 
 **Update, December 2026:** My main dashboard since 26 November, Our Home, does not use AlertTicker-Card. Each of the four warning sensors has its own card that only appears while the warning is on, and one more card tells me when the sensors can't be checked. What this post calls HACS is the Marketplace from Home Assistant 2026.11. In the entity IDs, `<place>` stands for my own prefix.
@@ -29,7 +29,7 @@ Install: HACS → Custom repositories → `seevee/cap_alerts`, category *Integra
 
 ## The region trap: "Trekantområdet" doesn't exist
 
-I live in Kolding Municipality and was convinced my warning region was called "Trekantområdet" (the local "Triangle Region"). It isn't. It doesn't exist in MeteoAlarm at all. Denmark has exactly **8 land regions** (plus ~20 marine zones):
+I live in southern Jutland and was convinced my warning region was called "Trekantområdet" (the local "Triangle Region"). It isn't. It doesn't exist in MeteoAlarm at all. Denmark has exactly **8 land regions** (plus ~20 marine zones):
 
 | EMMA_ID | Region |
 |---------|--------|
@@ -42,7 +42,7 @@ I live in Kolding Municipality and was convinced my warning region was called "T
 | DK007 | Vest- og Sydsjælland samt Lolland-Falster |
 | DK008 | København og Nordsjælland |
 
-Check the live feed at `feeds.meteoalarm.org` and search the `areaDesc` fields for your area instead of guessing. Kolding is **DK005**.
+Check the live feed at `feeds.meteoalarm.org` and search the `areaDesc` fields for your area instead of guessing. My area is **DK005**.
 
 ## Gotcha: DMI's green "no warnings" messages are tagged with every region
 

@@ -12,7 +12,7 @@ faqs:
   - question: "Hvorfor viser MeteoAlarm-integrationen i Home Assistant kun ét varsel?"
     answer: "Den indbyggede meteoalarm-integration har én binær sensor pr. region og viser kun ét aktivt varsel ad gangen (Home Assistant core issue #131045). Kommer der to varsler samtidig, f.eks. storm og skybrud, overskriver det ene det andet. Den brugerdefinerede integration cap_alerts løser det ved at oprette én sensor pr. aktivt CAP-varsel."
   - question: "Hvilken MeteoAlarm-region hører min kommune til?"
-    answer: "Danmark har kun 8 regioner på land (DK001 til DK008) og omkring 20 havområder. Kolding Kommune ligger i DK005 »Syd- og Sønderjylland«. Slå det op i feedet på feeds.meteoalarm.org i stedet for at gætte. Lokale navne som »Trekantområdet« er ikke MeteoAlarm-regioner."
+    answer: "Danmark har kun 8 regioner på land (DK001 til DK008) og omkring 20 havområder. Min del af det sydjyske ligger i DK005 »Syd- og Sønderjylland«. Slå det op i feedet på feeds.meteoalarm.org i stedet for at gætte. Lokale navne som »Trekantområdet« er ikke MeteoAlarm-regioner."
 ---
 
 **Opdatering, december 2026:** Mit hoveddashboard siden 26. november, Our Home, bruger ikke AlertTicker-Card. Hver af de fire varselssensorer har sit eget kort, som kun vises, mens varslet er aktivt, og et ekstra kort siger til, når sensorerne ikke kan aflæses. Det, indlægget kalder HACS, hedder Marketplace fra Home Assistant 2026.11. I entitets-id'erne står `<place>` for mit eget præfiks.
@@ -29,7 +29,7 @@ Installation: HACS → Custom repositories → `seevee/cap_alerts`, kategori *In
 
 ## Fælden med regionen: «Trekantområdet» findes ikke
 
-Jeg bor i Kolding Kommune og var overbevist om, at min varslingsregion hed «Trekantområdet». Det gør den ikke, den findes slet ikke i MeteoAlarm. Danmark har præcis **8 regioner på land** (plus cirka 20 farvandszoner):
+Jeg bor i det sydjyske og var overbevist om, at min varslingsregion hed «Trekantområdet». Det gør den ikke, den findes slet ikke i MeteoAlarm. Danmark har præcis **8 regioner på land** (plus cirka 20 farvandszoner):
 
 | EMMA_ID | Region |
 |---------|--------|
@@ -42,7 +42,7 @@ Jeg bor i Kolding Kommune og var overbevist om, at min varslingsregion hed «Tre
 | DK007 | Vest- og Sydsjælland samt Lolland-Falster |
 | DK008 | København og Nordsjælland |
 
-Tjek selv i det aktuelle feed på `feeds.meteoalarm.org`, og søg efter din egn i felterne `areaDesc` i stedet for at gætte. Kolding hører til **DK005**.
+Tjek selv i det aktuelle feed på `feeds.meteoalarm.org`, og søg efter din egn i felterne `areaDesc` i stedet for at gætte. Min egn hører til **DK005**.
 
 ## Pas på: DMI's grønne «ingen varsler» gælder alle regioner
 

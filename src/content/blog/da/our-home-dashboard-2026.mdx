@@ -10,11 +10,11 @@ heroImage: "/blog-images/our-home-dashboard-2026-wide.jpg"
 verifiedOn: "HA 2026.12"
 faqs:
   - question: "Kan ét Home Assistant-dashboard bruges på både telefon, vægtablet og pc?"
-    answer: "Ja. En sektionsvisning står i én kolonne på en telefon og i tre på en bred skærm, og skærmbetingelser flytter eller skjuler de få kort, der kun passer til én størrelse. Mit dashboard har 13 visninger og ingen særskilt tabletudgave."
+    answer: "Ja. En sektionsvisning står i én kolonne på en telefon og i tre på en bred skærm, og skærmbetingelser flytter eller skjuler de få kort, der kun passer til én størrelse. Mit dashboard har 14 visninger og ingen særskilt tabletudgave."
   - question: "Hvorfor generere et Home Assistant-dashboard fra Python i stedet for at bruge editoren?"
-    answer: "Fælles lister og regler står ét sted og kan testes. Hos mig styrer én liste over lamper alle optællinger og alle sluk alt-knapper, og 20 test stopper byggescriptet, hvis et kort, der låser op eller starter noget, ikke beder om bekræftelse."
+    answer: "Fælles lister og regler står ét sted og kan testes. Hos mig styrer én liste over lamper alle optællinger og alle sluk alt-knapper, og 27 test stopper byggescriptet, hvis et kort, der låser op eller starter noget, ikke beder om bekræftelse."
   - question: "Hvad virker ikke i den her opsætning?"
-    answer: "Enhederne i skyen er det svage led. Mills cloudtjeneste afviser jævnligt forespørgsler, to Bluetooth-ventilatorer på badeværelserne har været offline i ugevis, og prisstyringen af panelovnene sparede kun cirka 6 kr. på fem og et halvt døgn."
+    answer: "Tjenesterne i skyen er det svage led. Mills cloudtjeneste afviser jævnligt forespørgsler efter statistik, og pakkesporingen har endnu ikke set en rigtig pakke. Prisstyringen af panelovnene sparede kun cirka 6 kr. på fem og et halvt døgn."
 ---
 
 Den 3. oktober skrev jeg et script, der kopierede klima- og robotvisningen fra telefonens dashboard til vægtablettens, fordi de to hele tiden kom ud af trit. Mit Home Assistant havde dengang fire dashboards: ét til telefonen, ét til tabletten på væggen, et overblik på én side og ét til bilen. Telefon og tablet havde de samme elleve visninger, bygget to gange og rettet i hånden.
@@ -23,11 +23,11 @@ Den 26. november holdt jeg op med at vedligeholde kopier. Nu er der ét dashboar
 
 ## Ét dashboard til telefon, vægtablet og pc
 
-Our Home har 13 visninger. Fem af dem ligger på en bjælke nederst på skærmen: Home, Lights, Climate, Car og More. De otte andre (sikkerhed, energi, hvidevarer, robotter, kalender, indkøb, varmeindstillinger og tidsplanen for udelyset) åbnes fra et kort og har en tilbagepil. Pop op-vinduer er der ingen af. Teksterne på dashboardet er engelske, så det er de også på billederne her.
+Our Home har 14 visninger. Fem af dem ligger på en bjælke nederst på skærmen: Home, Lights, Climate, Car og More. De ni andre (sikkerhed, energi, hvidevarer, robotter, kalender, indkøb, pakker, varmeindstillinger og tidsplanen for udelyset) åbnes fra et kort og har en tilbagepil. Pop op-vinduer er der ingen af. Teksterne på dashboardet er engelske, så det er de også på billederne her.
 
 ![Our Home på en telefon, to skærme ved siden af hinanden. Til venstre forsiden: dato og vejr, ét varsel med teksten Bins today, seks kort med scener og tv, og felter for lys, klima, bil, sikkerhed, elpris og indkøb. Til højre lysvisningen med skydere til stuen, scener og udelys. Begge slutter med bundbjælken Home, Lights, Climate, Car og More.](/blog-images/our-home-2026-phone-home-lights.webp)
 
-Alle visninger er Home Assistants egne sektionsvisninger, så samme side står i én kolonne på telefonen og i tre på tabletten. Billedet øverst i indlægget er forsiden på en bred skærm. Næsten alle kort er af to slags: det indbyggede `tile`-kort, som der er 120 af, og Mushrooms skabelonkort, som der er 187 af, til tekst, der skal regnes ud. Glasudseendet kommer fra temaet Frosted Glass Dark og ikke længere fra [CSS på hvert enkelt kort](/da/blog/ha-glassmorphism-dashboard-design/). card-mod har to opgaver tilbage: fremdriftsbjælkerne og bundbjælken.
+Alle visninger er Home Assistants egne sektionsvisninger, så samme side står i én kolonne på telefonen og i tre på tabletten. Billedet øverst i indlægget er forsiden på en bred skærm. Næsten alle kort er af to slags: det indbyggede `tile`-kort, som der er 120 af, og Mushrooms skabelonkort, som der er 189 af, til tekst, der skal regnes ud. Glasudseendet kommer fra temaet Frosted Glass Dark og ikke længere fra [CSS på hvert enkelt kort](/da/blog/ha-glassmorphism-dashboard-design/). card-mod har to opgaver tilbage: fremdriftsbjælkerne og bundbjælken.
 
 Forsiden bygger på én liste med 26 betingelser. Hver betingelse er et kort, der kun findes, mens den er opfyldt: en person ved havekameraet, en ulåst bil, afhentning af affald i dag, en færdig opvask, et lavt batteri. Er ingen af dem opfyldt, giver samme liste ét grønt kort med teksten «All good». Er nogle enheder offline, uden at noget haster, står der «Nothing urgent» og antallet af enheder med problemer.
 
@@ -37,11 +37,11 @@ En enhed, der er offline, forsvinder enten eller siger, at den er offline. Den b
 
 ## Derfor er dashboardet kode og ikke klik i editoren
 
-Dashboardet er cirka 1.300 linjer Python. Én fil er inventaret: rum, lamper, vinduer, kalendere og sundhedstjek. Filerne med visningerne laver det om til kort, og et byggescript skriver én JSON-fil, som i dag fylder 378 kB, og gemmer den i Home Assistant gennem websocket-API'et. Dashboard-editoren åbner jeg ikke længere. Det, jeg rettede der, ville blive overskrevet, næste gang jeg bygger.
+Dashboardet er cirka 1.450 linjer Python. Én fil er inventaret: rum, lamper, vinduer, kalendere og sundhedstjek. Filerne med visningerne laver det om til kort, og et byggescript skriver én JSON-fil, som i dag fylder 386 kB, og gemmer den i Home Assistant gennem websocket-API'et. Dashboard-editoren åbner jeg ikke længere. Det, jeg rettede der, ville blive overskrevet, næste gang jeg bygger.
 
 Det første, jeg fik ud af det, var én liste over lamper. Den styrer hver eneste optælling af tændte lamper og hver knap, der slukker det hele, så de ikke kan være uenige.
 
-Det andet var, at regler blev til test. Tyve test kører uden forbindelse til huset, før noget bliver bygget. Alle visninger skal have bundbjælken og en vej tilbage. Intet må linke til et af de gamle dashboards. Ikonet på et kort skal gøre det samme som kortet. Og de korttyper, jeg har droppet (stack-in-card, layout-card og bubble-card), må ikke snige sig ind igen.
+Det andet var, at regler blev til test. Syvogtyve test kører uden forbindelse til huset, før noget bliver bygget. Alle visninger skal have bundbjælken og en vej tilbage. Intet må linke til et af de gamle dashboards. Ikonet på et kort skal gøre det samme som kortet. Og de korttyper, jeg har droppet (stack-in-card, layout-card og bubble-card), må ikke snige sig ind igen.
 
 Den regel, der betyder mest for mig, handler om bilen. På de gamle dashboards var ét tryk nok til at låse den op. Nu spørger alt, der låser op, starter en maskine eller sender en kommando til bilen, om jeg er sikker, og en test fejler, hvis sådan en handling mangler spørgsmålet. Knapperne inde i et tile-kort kan ikke spørge, så bilen, støvsugeren og plæneklipperen har fået deres egne kort.
 
@@ -61,15 +61,15 @@ Home Assistant OS med Core 2026.12 kører som virtuel maskine på [Proxmox](/da/
 
 Ved siden af kører syv apps (det, der før hed add-ons): Matter Server, OpenThread Border Router, Mosquitto, en bro fra Govee til MQTT, Cloudflared, Studio Code Server og Google Drive Backup. Home Assistant tager backup hver dag og gemmer de tre nyeste, Drive-appen lægger dem op, og en gang om ugen [kopierer Proxmox hele den virtuelle maskine til Google Drive](/da/blog/proxmox-self-maintaining-backups-updates/).
 
-I tal, i dag: 230 enheder i registret, 76 automationer, hvoraf 65 er slået til, og omkring tres integrationer.
+I tal, i dag: 232 enheder i registret, 77 automationer, hvoraf 66 er slået til, og omkring tres integrationer.
 
 ## Lokalt først, sky hvor der ikke er noget valg
 
-Det her bliver i huset. En Home Assistant Connect ZBT-2 er Thread-radio, og tre IKEA MYGGBETT på døre og vinduer melder sig gennem den som Matter-enheder. Tre udendørs LEDVANCE-stik og en lyskæde fra Govee er også Matter. De fire WiZ-pærer i stuen styres over lokalnettet, Reolink-kameraet i haven streamer lokalt, og Sonos Beam og Nest-højttalerne er også lokale. To Fresh Intellivent Sky på badeværelserne taler Bluetooth med [en ESP32, der fungerer som proxy](/da/blog/fresh-intellivent-sky-ble-proxy-home-assistant/).
+Det her bliver i huset. En Home Assistant Connect ZBT-2 er Thread-radio, og tre IKEA MYGGBETT på døre og vinduer melder sig gennem den som Matter-enheder. Tre udendørs LEDVANCE-stik og en lyskæde fra Govee er også Matter. De fire WiZ-pærer i stuen styres over lokalnettet, Reolink-kameraet i haven streamer lokalt, og Sonos Beam og Nest-højttalerne er også lokale. Det samme gælder de to nyeste panelovne fra Mill, i køkkenet og soveværelset. To Fresh Intellivent Sky på badeværelserne taler Bluetooth med [en ESP32, der fungerer som proxy](/da/blog/fresh-intellivent-sky-ble-proxy-home-assistant/).
 
-Listen over ting i skyen er længere, end jeg bryder mig om. Škoda Elroq, de fire panelovne fra Mill, Daikin-varmepumpen (gennem Tado), Bosch-opvaskemaskinen, Miele-vaskemaskinen og robotplæneklipperen fra Mammotion svarer alle gennem producentens servere. Det samme gælder data udefra: timepriser på el fra Energi Data Service, måleraflæsninger fra Eloverblik, vejrudsigten, vejrvarsler, afhentning af affald, kalendere og pakker.
+Listen over ting i skyen er længere, end jeg bryder mig om. Škoda Elroq, de to ældre panelovne fra Mill, Daikin-varmepumpen (gennem Tado), Bosch-opvaskemaskinen, Miele-vaskemaskinen og robotplæneklipperen fra Mammotion svarer alle gennem producentens servere. Det samme gælder data udefra: timepriser på el fra Energi Data Service, måleraflæsninger fra Eloverblik, vejrudsigten, vejrvarsler, afhentning af affald, kalendere og pakker.
 
-Det er også enhederne i skyen, der driller. Mills cloudtjeneste afviser jævnligt integrationens forespørgsler efter statistik, og da jeg kiggede i dag, lå der fem af den slags fejl i loggen. Kommandoerne til ovnene kommer stadig igennem. I november prøvede jeg det lokale API på de to nyeste ovne. Den ene svarede på en enkelt forespørgsel og blev så tavs, og den anden fandt jeg aldrig på nettet, så alle fire kører stadig gennem skyen.
+Det er også enhederne i skyen, der driller. Mills cloudtjeneste afviser jævnligt integrationens forespørgsler efter statistik, og da jeg kiggede i dag, lå der fem af den slags fejl i loggen. Kommandoerne til ovnene kommer stadig igennem. I november prøvede jeg det lokale API på de to nyeste ovne, G4-modellerne i køkkenet og soveværelset. Den ene svarede på en enkelt forespørgsel og blev så tavs, og den anden fandt jeg aldrig på nettet. Om aftenen den 3. december prøvede jeg igen, og denne gang svarede begge. Nu bliver de to styret lokalt, og kun de to ældre G2-ovne går stadig gennem Mills servere. Forbruget for alle fire kommer dog fortsat fra skyen, for det lokale API har ingen forbrugssensorer.
 
 Udefra når telefonen Home Assistant gennem en [Cloudflare-tunnel, der kræver et klientcertifikat](/da/blog/cloudflare-tunnel-mtls-home-assistant/). Der er ingen åben port i routeren, og en enhed uden certifikatet bliver stoppet hos Cloudflare, før den ser en login-side. Indenfor har IoT-enhederne deres egen netværkszone. De må tale med Home Assistant, men ikke med bærbare og telefoner på hovednettet.
 
@@ -91,13 +91,17 @@ Den pris havde jeg selv regnet forkert frem til den 26. november. Mit prisniveau
 
 I dag har jeg også lagt apparater ind enkeltvis på Energy-dashboardet: opladning af bilen, de fire ovne, vaskemaskinen og to stik i haven. Husets samlede forbrug kommer fra Eloverblik og er forsinket.
 
-Det nyeste er pakkesporing, som blev færdig i dag. En GLS-konto og poster med sporingsnumre for DAO, PostNord og DHL samles i én integration, Parcel Aggregator. Forsiden viser kun et pakkekort, mens noget er på vej eller ligger klar til afhentning, og én automation giver telefonen besked, når en pakke kan hentes.
+Det nyeste er pakkesporing, som blev færdig i dag. Pakker fra GLS kommer selv ind gennem min GLS-konto. Til DAO, PostNord og DHL er der en visning, Parcels, med en lille formular: Jeg sætter sporingsnummeret ind, vælger fragtfirma og trykker på «Track this parcel». Det hele samles i én integration, Parcel Aggregator. Forsiden viser kun et pakkekort, mens noget er på vej eller ligger klar til afhentning, og én automation giver telefonen besked, når en pakke kan hentes.
 
 ## Sådan opdager jeg, at noget er galt
 
-Forsiden viser det, der skal gøres noget ved nu. De langsomme problemer står under «House health» i visningen More: tolv tjek, som kun giver et kort, når de slår ud, for eksempel en backup, der er for gammel, en elpris, der mangler, eller en ventilator, der er holdt op med at melde sig. Under dem ser jeg som administrator de automationer, der er slået fra. I dag står der otte på listen.
+Forsiden viser det, der skal gøres noget ved nu. De langsomme problemer står under «House health» i visningen More: elleve tjek, som kun giver et kort, når de slår ud, for eksempel en backup, der er for gammel, en elpris, der mangler, eller en ventilator, der er holdt op med at melde sig. Under dem ser jeg som administrator de automationer, der er slået fra, bortset fra dem, jeg har mærket som slukket med vilje. I dag har otte den etiket, og på kortet står der «All automations that should run are on».
 
 Home Assistant sender også en besked til min telefon, når en dør- eller vinduessensor har været tavs i seks timer, og Proxmox-serveren gør det samme, når en backup eller en opdatering fejler. Før hver ændring gemmer jeg systemloggen og sammenligner bagefter, så en ny fejl står lige ved siden af den ændring, der gav den.
+
+Den 3. december kom der en automation mere til. Hver formiddag kl. 10 sender den én besked til min telefon med de enheder, der har været utilgængelige i over et døgn. Enheder, som jeg regner med er offline, har en etiket og bliver sprunget over, og er listen tom, kommer der ingen besked. Den kører første gang næste morgen.
+
+Et tjek kan fortælle, at noget er galt, uden at fortælle hvorfor. Det viste ventilatorerne på badeværelserne. De havde været offline siden den 29. oktober og den 3. november, begge stod under House health, og jeg troede, fejlen sad i ventilatorerne. Tre genstarter af Home Assistant ændrede ingenting, og næste skridt skulle have været at tage strømmen fra dem. Om aftenen den 3. december fandt jeg den rigtige årsag: ESP32'en, der fungerer som Bluetooth-proxy, var røget af netværket. Da den var tilbage, meldte begge ventilatorer sig igen inden for ti sekunder.
 
 ## Tre fejl med dato på
 
@@ -115,8 +119,6 @@ To automationer var forkerte indtil i dag. Filmlyset tændte lamperne i stuen ve
 
 Forsiden tager stadig sine vinduessensorer fra en fast liste i inventarfilen, mens automationerne selv finder nye sensorer. En ny sensor ville sætte varmen på pause og være usynlig på dashboardet.
 
-Pakkesporingen har endnu ikke set en rigtig pakke gennem de nye poster. Den offentlige sporingsside hos DAO svarede med HTTP 403 på en forespørgsel fra min pc, så det er uvist, om DAO virker, og Bring er ikke sat op.
-
 Robotplæneklipperen er stillet væk for vinteren, så dens kort er skjult, til den melder sig online igen. Robotstøvsugeren er slukket lige nu, og det står der på dens side.
 
-Og så er der de to ventilatorer i badeværelserne. De har været offline siden den 29. oktober og den 3. november. Bluetooth-proxyen hører andre enheder, bare ikke de to, og tre genstarter af Home Assistant ændrede ingenting. Næste skridt er at tage strømmen fra dem et øjeblik, og det har jeg ikke fået gjort. Indtil da står der «fan offline» to gange i klimavisningen.
+Og pakkesporingen har endnu ikke set en rigtig pakke gennem de nye poster. Den offentlige sporingsside hos DAO svarede med HTTP 403 på en forespørgsel fra min pc, så det er uvist, om DAO virker, og Bring er ikke sat op.

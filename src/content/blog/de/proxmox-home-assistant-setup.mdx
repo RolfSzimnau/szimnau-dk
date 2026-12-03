@@ -16,15 +16,15 @@ faqs:
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Update, November 2026:** Ich habe das 2024 geschrieben, und Teile davon ergeben für mein heutiges Setup keinen Sinn mehr. Die Hardwaretabelle unten passt nicht zu dem Server, den ich jetzt betreibe: Er hat einen Intel Core i7-8700T, 16 GB RAM und eine einzelne SATA-SSD mit 256 GB. Den Rest habe ich so gelassen, wie ich ihn geschrieben habe.
+**Update, November 2026:** Teile dieses Beitrags ergeben für mein heutiges Setup keinen Sinn mehr. Die Hardwaretabelle unten passt nicht zu dem Server, den ich jetzt betreibe: Er hat einen Intel Core i7-8700T, 16 GB RAM und eine einzelne SATA-SSD mit 256 GB. Den Rest habe ich so gelassen, wie ich ihn geschrieben habe.
 
 Wie der Server heute betrieben wird, steht im neueren Beitrag [Proxmox für Home Assistant: Backups außer Haus, sichere Updates und Meldungen aufs Handy](/de/blog/proxmox-self-maintaining-backups-updates/).
 
-**Ergänzung, Dezember 2026:** Seitdem hat sich noch mehr geändert. Die Home-Assistant-VM hat 2 Kerne, 7 GB RAM und eine 32-GB-Platte, also nicht die Werte weiter unten, und sie ist der einzige Gast auf dem Server. Der Runner, der Supervised-Testcontainer und die anderen Dienste aus dem letzten Abschnitt sind weg. Die community-scripts nutze ich nicht mehr, und vor Updates lege ich auch keinen Snapshot mehr von Hand an. Eine Automatisierung in Home Assistant erstellt in der Nacht zum Sonntag ein vollständiges Backup und installiert anstehende Updates, lässt aber Core-Versionen mit .0 am Ende aus. Der Server aktualisiert sich später am selben Morgen selbst, sobald ein Backup bestätigt ist. Der an die VM durchgereichte Funkstick ist ein Home Assistant Connect ZBT-2 mit Thread. Von den WiZ-Lampen sind heute noch vier in Home Assistant.
+**Ergänzung, Dezember 2026:** Seitdem hat sich noch mehr geändert. Die Home-Assistant-VM hat 2 Kerne, 7 GB RAM und eine 32-GB-Platte, also nicht die Werte weiter unten, und sie ist der einzige Gast auf dem Server. Der Runner, der Supervised-Testcontainer und die anderen Dienste aus dem letzten Abschnitt sind weg. Die community-scripts nutze ich nicht mehr, und vor Updates lege ich auch keinen Snapshot mehr von Hand an. Eine Automatisierung in Home Assistant erstellt in der Nacht zum Sonntag ein vollständiges Backup und installiert anstehende Updates, lässt aber Core-Versionen mit .0 am Ende aus. Der Server aktualisiert sich später am selben Morgen selbst, sobald ein Backup bestätigt ist. Der an die VM durchgereichte Funkstick ist ein Home Assistant Connect ZBT-2 mit Thread. Von den WiZ-Lampen sind heute noch vier in Home Assistant. Auch die Daten im ursprünglichen Text haben nicht gestimmt. Die Proxmox-Installation auf dem Host stammt vom 1. Mai 2025, die Home-Assistant-VM vom 17. April 2025. Jahreszahlen, die ich nicht belegen kann, habe ich deshalb gestrichen.
 
 </div>
 
-Mein Home Assistant-Setup lief seit zwei Jahren auf einem Raspberry Pi 4, als ich an einem Mittwochabend im Oktober nach Hause kam und ihn tot vorfand. Die SD-Karte hatte sich still selbst zerstört. Keine Warnung. Kein sauberes Herunterfahren. Nur ein kaltes Haus und nichts, das funktionierte.
+Mein Home Assistant-Setup lief auf einem Raspberry Pi 4, als ich an einem Mittwochabend nach Hause kam und ihn tot vorfand. Die SD-Karte hatte sich still selbst zerstört. Keine Warnung. Kein sauberes Herunterfahren. Nur ein kaltes Haus und nichts, das funktionierte.
 
 Ich hatte die Migration auf ordentliche Hardware seit Monaten geplant. An diesem Abend bestellte ich endlich den OptiPlex 7060.
 
@@ -111,7 +111,7 @@ Meine ersten Integrationen nach der Einrichtung:
 - **UniFi**: für Geräteverfolgung und Netzwerkstatistiken integriert, unverzichtbar, um zu wissen, wer zu Hause ist
 - **Tado**: Klimasystem, eine Zone, nach Eingabe der Zugangsdaten erkannt
 
-Die Netzwerk-Autodiscovery in HA 2024 ist wirklich beeindruckend. Die meisten Dinge fanden sich innerhalb der ersten Minuten selbst.
+Die Netzwerk-Autodiscovery von Home Assistant ist wirklich beeindruckend. Die meisten Dinge fanden sich innerhalb der ersten Minuten selbst.
 
 ## Der Snapshot-Workflow
 
@@ -128,6 +128,6 @@ Auf dem Raspberry Pi war ich bei Updates immer leicht nervös, weil die Wiederhe
 
 ## Was der Wechsel zu Proxmox wirklich gelöst hat
 
-Drei Jahre auf dem Pi bedeuteten drei SD-Karten-Auswechslungen und zwei Korruptionsvorfälle. Der OptiPlex läuft seit Ende 2022 ohne einen einzigen Hardware-Zwischenfall. Die NVMe SSD kümmert sich nicht um Stromausfälle. Proxmox schreibt auf journalisierte Dateisysteme. Der Pi war nie das richtige Werkzeug für Infrastruktur, die Heizung, Sicherheitskameras und EV-Laden steuert. Er war einfach billig, und der Einstieg war leicht.
+Die Jahre auf dem Pi bedeuteten drei SD-Karten-Auswechslungen und zwei Korruptionsvorfälle. Der OptiPlex hatte bisher keinen einzigen Hardware-Zwischenfall. Die NVMe SSD kümmert sich nicht um Stromausfälle. Proxmox schreibt auf journalisierte Dateisysteme. Der Pi war nie das richtige Werkzeug für Infrastruktur, die Heizung, Sicherheitskameras und EV-Laden steuert. Er war einfach billig, und der Einstieg war leicht.
 
 Der OptiPlex gab mir auch Wachstumsraum. Die HA VM sitzt auf demselben Host wie eine Debian-VM mit meinem self-hosted GitHub Actions Runner, ein Home Assistant Supervised Container zum Testen und einige andere leichtgewichtige Dienste. Alles für 150€ Hardware und 12W aus der Steckdose.

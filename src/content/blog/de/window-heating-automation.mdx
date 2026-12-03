@@ -28,13 +28,13 @@ Die Lösung war ein Fenstersensor und eine Automatisierung in Home Assistant.
 
 ## Hardware: IKEA-Fenstersensor und Mill-Heizkörper
 
-Drei **IKEA MYGGBETT** Tür-/Fenstersensoren über Matter, im Zimmer meiner Tochter, in meinem Büro und im Schlafzimmer. Die Heizkörper dort sind von **Mill**. Der meiner Tochter heißt `climate.louise`, ihr Fenstersensor `binary_sensor.myggbett_door_window_sensor_door_2`.
+Drei **IKEA MYGGBETT** Tür-/Fenstersensoren über Matter, im Zimmer meiner Tochter, in meinem Büro und im Schlafzimmer. Die Heizkörper dort sind von **Mill**. In den Beispielen unten heißt ihr Heizkörper `climate.bedroom_2`, ihr Fenstersensor `binary_sensor.myggbett_door_window_sensor_door_2`.
 
 Das Wohnzimmer hat eine Daikin-Wärmepumpe, die über [Tado](/de/blog/tado-home-assistant-dashboard/) gesteuert wird. Das ist eine andere Integration mit eigenen Modi, und sie bleibt bewusst außen vor.
 
 Mill hat eine eigene Fenster-offen-Erkennung, die aber auf Temperaturabfall reagiert. Sie ist träge und übersieht kurzes Lüften. Der MYGGBETT meldet sofort.
 
-![IKEA MYGGBETT Sensor am Fenster meiner Tochter montiert](/blog-images/home_MYGGBETT.jpg)
+![IKEA MYGGBETT Tür- und Fenstersensoren auf ihrer Verpackung](/blog-images/home_MYGGBETT.jpg)
 
 ## Erste Fassung: ein Blueprint
 
@@ -71,7 +71,7 @@ Die Automatisierung für ihr Zimmer bestand dann aus wenigen Zeilen:
     path: homeassistant/window_heating_control.yaml
     input:
       window_sensor: binary_sensor.myggbett_door_window_sensor_door_2
-      climate_entity: climate.louise
+      climate_entity: climate.bedroom_2
       delay_minutes: 1
 ```
 

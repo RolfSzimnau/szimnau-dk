@@ -16,15 +16,15 @@ faqs:
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Opdatering, november 2026:** Jeg skrev det her i 2024, og dele af det giver ikke længere mening for den opsætning, jeg kører i dag. Hardwaretabellen nedenfor passer ikke på den server, jeg har nu: den har en Intel Core i7-8700T, 16 GB RAM og en enkelt SATA-SSD på 256 GB. Resten har jeg ladet stå, som jeg skrev det.
+**Opdatering, november 2026:** Dele af det her giver ikke længere mening for den opsætning, jeg kører i dag. Hardwaretabellen nedenfor passer ikke på den server, jeg har nu: den har en Intel Core i7-8700T, 16 GB RAM og en enkelt SATA-SSD på 256 GB. Resten har jeg ladet stå, som jeg skrev det.
 
 Hvordan serveren passes i dag, står i det nyere indlæg [Proxmox til Home Assistant: backup ud af huset, sikre opdateringer og besked på telefonen](/da/blog/proxmox-self-maintaining-backups-updates/).
 
-**Tilføjet december 2026:** Der er sket mere siden. Den virtuelle maskine med Home Assistant har 2 kerner, 7 GB RAM og en disk på 32 GB og altså ikke indstillingerne længere nede, og den er den eneste gæst på serveren. Runneren, testcontaineren med Supervised og de andre tjenester i sidste afsnit er væk. Jeg bruger ikke community-scripts længere, og jeg tager heller ikke snapshots i hånden før opdateringer. En automation i Home Assistant tager en fuld backup og installerer ventende opdateringer natten til søndag, men springer Core-udgaver, der ender på .0, over. Serveren opdaterer sig selv senere samme morgen, når en backup er bekræftet. Den USB-radio, der er sendt videre til maskinen, er en Home Assistant Connect ZBT-2, som kører Thread. Af WiZ-pærerne er der i dag fire lamper i Home Assistant.
+**Tilføjet december 2026:** Der er sket mere siden. Den virtuelle maskine med Home Assistant har 2 kerner, 7 GB RAM og en disk på 32 GB og altså ikke indstillingerne længere nede, og den er den eneste gæst på serveren. Runneren, testcontaineren med Supervised og de andre tjenester i sidste afsnit er væk. Jeg bruger ikke community-scripts længere, og jeg tager heller ikke snapshots i hånden før opdateringer. En automation i Home Assistant tager en fuld backup og installerer ventende opdateringer natten til søndag, men springer Core-udgaver, der ender på .0, over. Serveren opdaterer sig selv senere samme morgen, når en backup er bekræftet. Den USB-radio, der er sendt videre til maskinen, er en Home Assistant Connect ZBT-2, som kører Thread. Af WiZ-pærerne er der i dag fire lamper i Home Assistant. Datoerne i den oprindelige tekst holdt heller ikke. Proxmox-installationen på serveren er fra den 1. maj 2025, og den virtuelle maskine med Home Assistant er fra den 17. april 2025, så de årstal, jeg ikke kan dokumentere, har jeg taget ud.
 
 </div>
 
-Mit Home Assistant-setup havde kørt på en Raspberry Pi 4 i to år, da jeg en onsdag aften i oktober kom hjem og fandt den død. SD-kortet havde stille og roligt korrupteret sig selv. Ingen advarsel. Ingen pæn nedlukning. Bare et koldt hus og ingenting der virkede.
+Mit Home Assistant-setup kørte på en Raspberry Pi 4, da jeg en onsdag aften kom hjem og fandt den død. SD-kortet havde stille og roligt korrupteret sig selv. Ingen advarsel. Ingen pæn nedlukning. Bare et koldt hus og ingenting der virkede.
 
 Jeg havde planlagt at migrere til ordentlig hardware i måneder. Den aften bestilte jeg endelig OptiPlex 7060.
 
@@ -111,7 +111,7 @@ Mine første integrationer efter opsætning:
 - **UniFi**: integreret til enhedssporing og netværksstatistik, essentiel til at vide hvem der er hjemme
 - **Tado**: klimaanlæg, én zone, opdaget efter indtastning af legitimationsoplysninger
 
-Netværkets auto-opdagelse i HA 2024 er imponerende. De fleste ting fandt sig selv i løbet af de første minutter.
+Home Assistants auto-opdagelse på netværket er imponerende. De fleste ting fandt sig selv i løbet af de første minutter.
 
 ## Snapshot-Arbejdsgangen
 
@@ -128,6 +128,6 @@ På Raspberry Pi var jeg altid lidt nervøs ved opdateringer fordi genoprettelse
 
 ## Hvad flytningen til Proxmox faktisk løste
 
-Tre år på Pi'en betød tre SD-kortudskiftninger og to korruptionsepisoder. OptiPlex har kørt siden slutningen af 2022 uden en eneste hardwarehændelse. NVMe-SSD'en bekymrer sig ikke om strømafbrud. Proxmox skriver til journalerede filsystemer. Pi'en var aldrig det rigtige redskab til infrastruktur, der styrer varme, sikkerhedskameraer og EV-opladning. Den var bare billig og nem at starte med.
+Årene på Pi'en betød tre SD-kortudskiftninger og to korruptionsepisoder. OptiPlex har ikke haft en eneste hardwarehændelse. NVMe-SSD'en bekymrer sig ikke om strømafbrud. Proxmox skriver til journalerede filsystemer. Pi'en var aldrig det rigtige redskab til infrastruktur, der styrer varme, sikkerhedskameraer og EV-opladning. Den var bare billig og nem at starte med.
 
 OptiPlex gav mig også plads til at vokse. HA VM'en sidder på samme host som en Debian VM der kører min self-hosted GitHub Actions runner, en Home Assistant Supervised container til testformål og et par andre lette tjenester. Alt for 1.100 kr. hardware og 12W fra stikkontakten.

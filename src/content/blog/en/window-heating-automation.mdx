@@ -28,13 +28,13 @@ The fix was a window sensor and one Home Assistant automation.
 
 ## Hardware needed: IKEA window sensor + Mill radiator
 
-Three **IKEA MYGGBETT** door/window sensors over Matter, in my daughter's room, my office and the master bedroom. The radiators in those rooms are **Mill** units. My daughter's is `climate.louise`, with the window sensor `binary_sensor.myggbett_door_window_sensor_door_2`.
+Three **IKEA MYGGBETT** door/window sensors over Matter, in my daughter's room, my office and the master bedroom. The radiators in those rooms are **Mill** units. In the examples below her radiator is `climate.bedroom_2`, with the window sensor `binary_sensor.myggbett_door_window_sensor_door_2`.
 
 The living room is a Daikin heat pump controlled by [Tado](/en/blog/tado-home-assistant-dashboard/), a different integration with its own modes. It is deliberately left out.
 
 The Mill has a built-in open window detection feature, but it works by sensing temperature drops. It's slow to react, and it misses short openings completely. The MYGGBETT sensor is instant and precise.
 
-![IKEA MYGGBETT sensor mounted on my daughter's window](/blog-images/home_MYGGBETT.jpg)
+![IKEA MYGGBETT door and window sensors on their box](/blog-images/home_MYGGBETT.jpg)
 
 ## The first version: a Blueprint
 
@@ -71,7 +71,7 @@ The automation for my daughter's room was then a few lines:
     path: homeassistant/window_heating_control.yaml
     input:
       window_sensor: binary_sensor.myggbett_door_window_sensor_door_2
-      climate_entity: climate.louise
+      climate_entity: climate.bedroom_2
       delay_minutes: 1
 ```
 
