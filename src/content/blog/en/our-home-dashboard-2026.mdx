@@ -27,7 +27,7 @@ Home Assistant OS, with Core 2026.12, runs as a virtual machine on [Proxmox](/en
 
 Seven apps run beside it (apps are what used to be called add-ons): Matter Server, OpenThread Border Router, Mosquitto, a Govee to MQTT bridge, Cloudflared, Studio Code Server and Google Drive Backup. Home Assistant makes a backup every day and keeps three, the Drive app uploads them, and once a week [Proxmox copies the whole virtual machine to Google Drive](/en/blog/proxmox-self-maintaining-backups-updates/) as well.
 
-In numbers, today: 232 devices in the registry, 77 automations of which 66 are switched on, and about sixty integrations.
+In numbers, today: 232 devices in the registry, 74 automations of which 66 are switched on, and about sixty integrations.
 
 ## Local protocols first, cloud where there is no choice
 
@@ -95,7 +95,7 @@ The newest part is parcel tracking, finished today. Parcels from GLS come in by 
 
 ## How I find out that something is wrong
 
-Home shows what needs action now. The slower problems are on More under "House health": eleven checks that produce a card only when they fail, such as an overdue backup, a missing price feed or a fan that has stopped reporting. Below them, as admin, I see the automations that are switched off, except the ones I have labelled as off on purpose. Eight carry that label today, and the card says "All automations that should run are on".
+Home shows what needs action now. The slower problems are on More under "House health": eleven checks that produce a card only when they fail, such as an overdue backup, a missing price feed or a fan that has stopped reporting. Below them, as admin, I see the automations that are switched off, except the ones I have labelled as off on purpose. Five carry that label today, and the card says "All automations that should run are on".
 
 Home Assistant also sends my phone a message when a door or window sensor has been silent for six hours, and the Proxmox host does the same when a backup or an update fails. Around every change I save the system log first and compare it afterwards, so a new error shows up next to the change that caused it.
 

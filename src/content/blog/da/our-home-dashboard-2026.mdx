@@ -61,7 +61,7 @@ Home Assistant OS med Core 2026.12 kører som virtuel maskine på [Proxmox](/da/
 
 Ved siden af kører syv apps (det, der før hed add-ons): Matter Server, OpenThread Border Router, Mosquitto, en bro fra Govee til MQTT, Cloudflared, Studio Code Server og Google Drive Backup. Home Assistant tager backup hver dag og gemmer de tre nyeste, Drive-appen lægger dem op, og en gang om ugen [kopierer Proxmox hele den virtuelle maskine til Google Drive](/da/blog/proxmox-self-maintaining-backups-updates/).
 
-I tal, i dag: 232 enheder i registret, 77 automationer, hvoraf 66 er slået til, og omkring tres integrationer.
+I tal, i dag: 232 enheder i registret, 74 automationer, hvoraf 66 er slået til, og omkring tres integrationer.
 
 ## Lokalt først, sky hvor der ikke er noget valg
 
@@ -95,7 +95,7 @@ Det nyeste er pakkesporing, som blev færdig i dag. Pakker fra GLS kommer selv i
 
 ## Sådan opdager jeg, at noget er galt
 
-Forsiden viser det, der skal gøres noget ved nu. De langsomme problemer står under «House health» i visningen More: elleve tjek, som kun giver et kort, når de slår ud, for eksempel en backup, der er for gammel, en elpris, der mangler, eller en ventilator, der er holdt op med at melde sig. Under dem ser jeg som administrator de automationer, der er slået fra, bortset fra dem, jeg har mærket som slukket med vilje. I dag har otte den etiket, og på kortet står der «All automations that should run are on».
+Forsiden viser det, der skal gøres noget ved nu. De langsomme problemer står under «House health» i visningen More: elleve tjek, som kun giver et kort, når de slår ud, for eksempel en backup, der er for gammel, en elpris, der mangler, eller en ventilator, der er holdt op med at melde sig. Under dem ser jeg som administrator de automationer, der er slået fra, bortset fra dem, jeg har mærket som slukket med vilje. I dag har fem den etiket, og på kortet står der «All automations that should run are on».
 
 Home Assistant sender også en besked til min telefon, når en dør- eller vinduessensor har været tavs i seks timer, og Proxmox-serveren gør det samme, når en backup eller en opdatering fejler. Før hver ændring gemmer jeg systemloggen og sammenligner bagefter, så en ny fejl står lige ved siden af den ændring, der gav den.
 

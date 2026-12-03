@@ -41,7 +41,7 @@ Home Assistant OS mit Core 2026.12 läuft als virtuelle Maschine auf [Proxmox](/
 
 Daneben laufen sieben Apps (so heißen die früheren Add-ons inzwischen): Matter Server, OpenThread Border Router, Mosquitto, eine Brücke von Govee zu MQTT, Cloudflared, Studio Code Server und Google Drive Backup. Home Assistant sichert sich jeden Tag und behält drei Backups, die Drive-App lädt sie hoch, und einmal pro Woche [kopiert Proxmox die ganze virtuelle Maschine zu Google Drive](/de/blog/proxmox-self-maintaining-backups-updates/).
 
-In Zahlen, Stand heute: 232 Geräte in der Geräteliste, 77 Automatisierungen, davon 66 eingeschaltet, und rund sechzig Integrationen.
+In Zahlen, Stand heute: 232 Geräte in der Geräteliste, 74 Automatisierungen, davon 66 eingeschaltet, und rund sechzig Integrationen.
 
 Im Haus bleibt Folgendes. Ein Home Assistant Connect ZBT-2 ist das Thread-Funkmodul, und drei IKEA MYGGBETT an Türen und Fenstern melden sich darüber als Matter-Geräte. Drei LEDVANCE-Außensteckdosen und eine Lichterkette von Govee sprechen ebenfalls Matter. Die vier WiZ-Lampen im Wohnzimmer werden über das lokale Netz gesteuert, die Reolink-Kamera im Garten streamt lokal, und der Sonos Beam und die Nest-Lautsprecher laufen ebenfalls lokal. Dasselbe gilt für die beiden neueren Mill-Heizkörper in Küche und Schlafzimmer. Zwei Fresh Intellivent Sky in den Bädern sprechen per Bluetooth mit [einem ESP32, der als Proxy arbeitet](/de/blog/fresh-intellivent-sky-ble-proxy-home-assistant/).
 
@@ -93,7 +93,7 @@ Der neueste Teil ist die Paketverfolgung, heute fertig geworden. Pakete von GLS 
 
 ## Woran ich merke, dass etwas nicht stimmt
 
-Die Startansicht zeigt, was jetzt erledigt werden muss. Die langsamen Probleme stehen in der Ansicht More unter „House health“: elf Prüfungen, die nur dann eine Karte erzeugen, wenn sie anschlagen, zum Beispiel ein überfälliges Backup, ein fehlender Strompreis oder ein Lüfter, der sich nicht mehr meldet. Darunter sehe ich als Administrator die Automatisierungen, die ausgeschaltet sind, außer denen, die ich als absichtlich ausgeschaltet markiert habe. Heute tragen acht diese Markierung, und auf der Karte steht „All automations that should run are on“.
+Die Startansicht zeigt, was jetzt erledigt werden muss. Die langsamen Probleme stehen in der Ansicht More unter „House health“: elf Prüfungen, die nur dann eine Karte erzeugen, wenn sie anschlagen, zum Beispiel ein überfälliges Backup, ein fehlender Strompreis oder ein Lüfter, der sich nicht mehr meldet. Darunter sehe ich als Administrator die Automatisierungen, die ausgeschaltet sind, außer denen, die ich als absichtlich ausgeschaltet markiert habe. Heute tragen fünf diese Markierung, und auf der Karte steht „All automations that should run are on“.
 
 Home Assistant schickt mir außerdem eine Nachricht aufs Handy, wenn ein Tür- oder Fenstersensor sechs Stunden lang geschwiegen hat, und der Proxmox-Host tut dasselbe, wenn ein Backup oder ein Update fehlschlägt. Vor jeder Änderung sichere ich das Systemprotokoll und vergleiche es danach. Ein neuer Fehler steht dann direkt neben der Änderung, die ihn verursacht hat.
 
