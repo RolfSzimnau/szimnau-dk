@@ -1,0 +1,120 @@
+---
+title: "Mein Home-Assistant-Setup 2026: ein Dashboard, aus Python-Code erzeugt"
+seoTitle: "Home-Assistant-Setup 2026: ein Dashboard aus Python-Code"
+description: "Mein Home-Assistant-Setup im Dezember 2026: HA OS auf Proxmox, lokale Protokolle zuerst und ein Dashboard aus Python-Code für Handy, Wandtablet und PC."
+pubDate: 2026-12-03
+tags: ["dashboard", "automatisierung", "infrastruktur"]
+lang: "de"
+translationKey: "our-home-dashboard-2026"
+heroImage: "/blog-images/our-home-dashboard-2026-wide.jpg"
+verifiedOn: "HA 2026.12"
+faqs:
+  - question: "Funktioniert ein einziges Home-Assistant-Dashboard auf Handy, Wandtablet und PC?"
+    answer: "Ja. Eine Abschnittsansicht ist auf dem Handy einspaltig und auf einem breiten Bildschirm dreispaltig, und Bildschirmbedingungen verschieben oder verbergen die wenigen Karten, die nur zu einer Größe passen. Mein Dashboard hat 13 Ansichten und keine eigene Tablet-Version."
+  - question: "Warum ein Home-Assistant-Dashboard mit Python erzeugen, statt den Editor zu benutzen?"
+    answer: "Gemeinsame Listen und Regeln stehen an einer Stelle und lassen sich testen. Bei mir steuert eine Lampenliste jede Zählung und jeden Alles-aus-Knopf, und 20 Tests brechen den Build ab, wenn eine Karte etwas entriegelt oder startet, ohne vorher nachzufragen."
+  - question: "Was funktioniert in diesem Setup nicht?"
+    answer: "Die Cloud-Geräte sind die Schwachstelle. Die Mill-Cloud weist regelmäßig Anfragen ab, zwei Bluetooth-Lüfter in den Bädern sind seit Wochen offline, und die Preissteuerung der Heizkörper hat in fünfeinhalb Tagen nur etwa 6 Kronen gespart."
+---
+
+Am 26. November habe ich in meinem Home Assistant einen Fehler im Strompreis korrigiert und musste dafür an vier Stellen ran: eine Automatisierung, ein Sensor und die Preisdiagramme auf zwei Dashboards. Der Netztarif war überall doppelt eingerechnet. Dass es so viele Stellen waren, lag auch an den Dashboards. Davon gab es nämlich vier: eines fürs Handy, eines fürs Wandtablet, eine Übersicht auf einer Seite und eines fürs Auto. Handy und Tablet hatten dieselben elf Ansichten, zweimal gebaut und von Hand gepflegt.
+
+Am selben Tag habe ich das ganze Haus auf ein einziges Dashboard umgestellt. Es heißt Our Home und wird aus Python-Code erzeugt. Auch der Rest des Setups sieht anders aus als in meinen älteren Beiträgen. Alles, was hier steht, habe ich deshalb am 3. Dezember 2026 am laufenden System nachgeprüft.
+
+## Ein Dashboard für Handy, Wandtablet und PC
+
+Our Home hat 13 Ansichten. Fünf davon liegen in einer Leiste am unteren Bildschirmrand: Home, Lights, Climate, Car und More. Die anderen acht (Sicherheit, Energie, Haushaltsgeräte, Roboter, Kalender, Einkaufsliste, Heizungseinstellungen und der Zeitplan für das Außenlicht) öffnen sich aus einer Karte heraus und haben einen Zurück-Pfeil. Pop-ups gibt es keine. Die Texte auf dem Dashboard sind englisch, deshalb sind sie es auch auf den Screenshots.
+
+![Our Home auf dem Handy, zwei Bildschirme nebeneinander. Links die Startansicht: Datum und Wetter, eine Meldung mit dem Text Bins today, sechs Karten für Szenen und Fernseher sowie Kacheln für Licht, Klima, Auto, Sicherheit, Strompreis und Einkauf. Rechts die Lichtansicht mit Schiebereglern fürs Wohnzimmer, Szenen und Außenlicht. Beide enden mit der Leiste Home, Lights, Climate, Car und More.](/blog-images/our-home-2026-phone-home-lights.webp)
+
+Jede Ansicht ist eine normale Abschnittsansicht von Home Assistant. Dieselbe Seite ist auf dem Handy einspaltig und auf dem Wandtablet dreispaltig. Das Bild ganz oben im Beitrag zeigt die Startansicht auf einem breiten Bildschirm. Fast alle Karten gehören zu zwei Sorten: die eingebaute `tile`-Karte, 120 Stück, und die Template-Karte von Mushroom, 187 Stück, für Text, der erst berechnet werden muss. Der Glas-Look kommt vom Theme Frosted Glass Dark und nicht mehr von [CSS an jeder einzelnen Karte](/de/blog/ha-glassmorphism-dashboard-design/). card-mod hat noch zwei Aufgaben: die Fortschrittsbalken und die Leiste unten.
+
+Die Startansicht entsteht aus einer Liste mit 26 Bedingungen. Zu jeder gehört eine Karte, die nur existiert, solange die Bedingung zutrifft: eine Person vor der Gartenkamera, das Auto nicht abgeschlossen, Müllabfuhr heute, die Spülmaschine fertig, eine schwache Batterie. Trifft keine zu, erzeugt dieselbe Liste eine einzige grüne Karte mit dem Text „All good“. Sind Geräte offline, ohne dass etwas eilt, steht dort „Nothing urgent“ samt der Zahl der Geräte mit Problemen.
+
+Der Handy-Screenshot stammt von einem Donnerstag um 17:40 Uhr. Heute wird der Müll abgeholt, das ist die einzige Meldung. Der Fernseher läuft. Deshalb steht die Szene Movie auf „On“, und unter den Szenen sind zwei Karten dazugekommen: eine pausiert den Fernseher, die andere macht für eine Pause mehr Licht. Ist der Fernseher aus, gibt es die beiden Karten nicht. Genauso erscheint die Roboterkarte nur, während ein Roboter arbeitet, und die Karte, die das Vorwärmen des Autos anbietet, nur zwischen 5 und 10 Uhr, wenn es draußen kälter als 3 °C ist.
+
+Ein Gerät, das offline ist, verschwindet entweder oder sagt, dass es offline ist. Als „aus“ wird es nie angezeigt, denn das weiß ich in dem Moment nicht. Die Lampen im Wohnzimmer hängen an einem Wandschalter. Legt ihn jemand um, steht in der Lichtansicht „Living room lights are switched off“ an der Stelle, an der vorher die Schieberegler waren.
+
+## Was darunter läuft
+
+Home Assistant OS mit Core 2026.12 läuft als virtuelle Maschine auf [Proxmox](/de/blog/proxmox-home-assistant-setup/), auf einem gebrauchten Dell OptiPlex Micro im Technikschrank. Sie ist der einzige Gast auf dem Host.
+
+Daneben laufen sieben Apps (so heißen die früheren Add-ons inzwischen): Matter Server, OpenThread Border Router, Mosquitto, eine Brücke von Govee zu MQTT, Cloudflared, Studio Code Server und Google Drive Backup. Home Assistant sichert sich jeden Tag und behält drei Backups, die Drive-App lädt sie hoch, und einmal pro Woche [kopiert Proxmox die ganze virtuelle Maschine zu Google Drive](/de/blog/proxmox-self-maintaining-backups-updates/).
+
+In Zahlen, Stand heute: 230 Geräte in der Geräteliste, 76 Automatisierungen, davon 65 eingeschaltet, und rund sechzig Integrationen.
+
+Im Haus bleibt Folgendes. Ein Home Assistant Connect ZBT-2 ist das Thread-Funkmodul, und drei IKEA MYGGBETT an Türen und Fenstern melden sich darüber als Matter-Geräte. Drei LEDVANCE-Außensteckdosen und eine Lichterkette von Govee sprechen ebenfalls Matter. Die vier WiZ-Lampen im Wohnzimmer werden über das lokale Netz gesteuert, die Reolink-Kamera im Garten streamt lokal, und der Sonos Beam und die Nest-Lautsprecher laufen ebenfalls lokal. Zwei Fresh Intellivent Sky in den Bädern sprechen per Bluetooth mit [einem ESP32, der als Proxy arbeitet](/de/blog/fresh-intellivent-sky-ble-proxy-home-assistant/).
+
+Die Liste der Cloud-Geräte ist länger, als mir lieb ist. Der Škoda Elroq, die vier Mill-Heizkörper, die Daikin-Wärmepumpe (über Tado), die Bosch-Spülmaschine, die Miele-Waschmaschine und der Mähroboter von Mammotion antworten alle über die Server ihrer Hersteller. Dasselbe gilt für die Daten von außen: stündliche Strompreise von Energi Data Service, Zählerstände von Eloverblik, Wettervorhersage, Wetterwarnungen, Müllabfuhrtermine, Kalender und Pakete.
+
+Die Cloud-Geräte sind auch die, die Ärger machen. Die Mill-Cloud weist die Statistikabfragen der Integration regelmäßig ab, und als ich heute nachgesehen habe, standen fünf solche Fehler im Log. Die Befehle an die Heizkörper kommen trotzdem an. Im November habe ich bei den beiden neueren Heizkörpern die lokale API ausprobiert. Einer hat auf eine einzige Anfrage geantwortet und dann geschwiegen, den anderen habe ich im Netz gar nicht gefunden. Alle vier laufen also weiter über die Cloud.
+
+Von außen erreicht mein Handy Home Assistant über einen [Cloudflare Tunnel, der ein Client-Zertifikat verlangt](/de/blog/cloudflare-tunnel-mtls-home-assistant/). Am Router ist kein Port offen, und ein Gerät ohne Zertifikat wird bei Cloudflare gestoppt, bevor es eine Anmeldeseite sieht. Im Haus haben die IoT-Geräte eine eigene Netzwerkzone. Mit Home Assistant dürfen sie reden, mit den Laptops und Handys im Hauptnetz nicht.
+
+## Warum das Dashboard Code ist und kein Klicken im Editor
+
+Das Dashboard besteht aus rund 1.300 Zeilen Python. Eine Datei ist das Inventar: Räume, Lampen, Fenster, Kalender und Zustandsprüfungen. Die Dateien für die Ansichten machen daraus Karten, und ein Build-Skript schreibt eine einzige JSON-Datei, heute 378 kB groß, und speichert sie über die Websocket-API in Home Assistant. Den Dashboard-Editor öffne ich nicht mehr. Der nächste Build würde ohnehin überschreiben, was ich dort ändere.
+
+Der erste Gewinn war eine einzige Liste der Lampen. Sie steuert jede Zählung eingeschalteter Lampen und jeden Knopf, der alles ausschaltet. Zähler und Knöpfe können sich so nicht mehr widersprechen.
+
+Der zweite Gewinn: Aus Regeln wurden Tests. Zwanzig Tests laufen ohne Verbindung zum Haus, bevor irgendetwas gebaut wird. Jede Ansicht braucht die Leiste unten und einen Weg zurück. Nichts darf auf ein altes Dashboard verlinken. Das Symbol einer Karte muss dasselbe tun wie die Karte. Und die Kartentypen, die ich aussortiert habe (stack-in-card, layout-card und bubble-card), dürfen nicht zurückkommen.
+
+Die Regel, an der mir am meisten liegt, betrifft das Auto. Auf den alten Dashboards genügte ein einziges Antippen, und es war entriegelt. Jetzt fragt alles nach, was etwas entriegelt, eine Maschine startet oder einen Befehl ans Auto schickt, und ein Test schlägt fehl, wenn bei so einer Aktion die Rückfrage fehlt. Die Schaltflächen innerhalb einer Tile-Karte können nicht nachfragen. Auto, Staubsauger und Mähroboter haben deshalb eigene Karten bekommen.
+
+![Die Auto-Ansicht auf einem breiten Bildschirm. Links ein Bild des Elroq, Locked mit letzter Meldung vor 1 Stunde, Akku 63 %, Reichweite 265 km, Not plugged in, Doors and windows closed. Rechts unter Commands: Unlock the car, Warm the cabin, Air conditioning, Window defrost und zwei Schaltflächen für das Ladelimit, 80 % Daily und 100 % Trip.](/blog-images/our-home-2026-car-status-commands.webp)
+
+Das Abschließen läuft über ein Skript und nicht direkt über die Schloss-Entität. Ein bloßer Schließbefehl springt einfach zurück, wenn das Auto ihn ablehnt. Das Skript meldet meinem Handy, ob das Auto bestätigt hat. Mehr dazu steht im [Beitrag über den Elroq](/de/blog/skoda-elroq-home-assistant/).
+
+### Erst auf ein verstecktes Test-Dashboard
+
+Eine Änderung geht nie direkt auf das echte Dashboard. Sie wird zuerst auf einer versteckten Kopie gespeichert, und dort laufen vier Prüfungen. Jedes Jinja-Template wird mit dem aktuellen Zustand des Hauses gerendert. Jede Entität, auf die das Dashboard verweist, wird nachgeschlagen. Ein Headless-Chrome macht Screenshots in Handy- und Tabletgröße und meldet Fehlerkarten, abgeschnittenen Text, zu kleine Tippflächen und Fehler in der Konsole. Zum Schluss tippt derselbe Browser auf jede Karte, einmal auf die Fläche und einmal auf das Symbol, während ein Filter auf der Websocket-Verbindung jede Nachricht verwirft, die etwas verändern würde. Vier Ansichten dauern etwa fünf Minuten, und danach muss das Logbuch zeigen, dass sich im Haus nichts bewegt hat.
+
+Die vier alten Dashboards sind in der Seitenleiste ausgeblendet und nicht gelöscht, und ein einziger Befehl schickt alle zurück auf das alte Handy-Dashboard. Eigentlich sollten Alt und Neu bis zum 10. Dezember nebeneinander laufen. Diesen Plan habe ich am 26. November aufgegeben.
+
+## Heizung, Strompreis und Fenster teilen sich die Arbeit
+
+An der Heizung sieht man am besten, wie die Geräte zusammenarbeiten. Die vier Mill-Heizkörper folgen dem Strompreis. Eine Automatisierung berechnet alle zehn Minuten für jeden Raum eine Solltemperatur und stellt dafür drei Fragen: Wird der Raum gerade genutzt, wird er dafür vorgewärmt, und ist diese Stunde im Vergleich zum Rest des Tages günstig, normal oder teuer? Diese Automatisierung setzt immer nur eine Temperatur. Einen Heizkörper auszuschalten ist Sache einer zweiten, die [Türen und Fenster beobachtet](/de/blog/window-heating-automation/). Steht ein Fenster eine Minute offen oder eine Außentür fünf, pausiert der Heizkörper in diesem Raum, und 90 Sekunden nachdem alles zu ist, heizt er wieder. Seit dem 29. November findet diese zweite Automatisierung alle Matter-Sensoren an den Fenstern selbst, dazu jede Tür, die ich als Außentür gekennzeichnet habe. Wegen der Schimmelgefahr darf kein Raum unter 16 °C fallen.
+
+![Die obere Reihe der Klima-Ansicht. Wohnzimmer: die Kachel der Wärmepumpe mit Modus-Schaltflächen, Preheat 03:00 und Top-up 12:00 sowie der Preis 9.23 kr/kWh. Küche und Schlafzimmer: eine Kachel für den Heizkörper, die Wunschtemperatur, eine Karte namens Why this setting und eine Schaltfläche mit dem Text Cold? Set it yourself.](/blog-images/our-home-2026-climate-why-this-setting.webp)
+
+Die Wunschtemperatur ist der Ausgangswert. Die Karte Why this setting zeigt, was die Preissteuerung für diese Stunde eingestellt hat, deshalb können die beiden Werte abweichen.
+
+Das Dashboard sollte selbst sagen können, warum ein Raum auf 17,5 °C steht. Jeder Raum hat deshalb eine Karte namens „Why this setting“, die mit denselben Regeln rechnet wie die Automatisierung. Auf dem Screenshot steht bei der Küche „Comfort until 20:00 · price high, slightly lower · set to 17.5 °C now“. Darunter steht „Cold? Set it yourself“. Damit nimmt man den Raum aus der Preissteuerung. Steht ein Raum länger als 18 Stunden auf manuell, erinnert mich die Startansicht daran.
+
+Die übrigen Zusammenspiele folgen demselben Gedanken: eine Quelle, mehrere Leser. Ein einziger Sensor entscheidet, ob jemand fernsieht, und sowohl das [Filmlicht](/de/blog/wiz-movie-lights/) als auch die Fernseher-Karten auf der Startansicht lesen ihn. Ein Preissensor, in dem alle Tarife und die Mehrwertsteuer schon stecken, versorgt die Heizung, den günstigsten Start der Spülmaschine und die Energie-Ansicht.
+
+![Die Energie-Ansicht. Links der Preis jetzt, 9.23 kr/kWh mit dem Hinweis Expensive now, die günstigsten Stunden für den Rest des Tages und für morgen, der Spitzenlasttarif von 17 bis 21 Uhr und der Verbrauch von gestern und im laufenden Monat. Rechts die Preiskurve für heute in Orange und für morgen in Grün, mit einer Linie bei Now kurz vor der Abendspitze.](/blog-images/our-home-2026-energy-price.webp)
+
+Das ist der Preis aus dem ersten Absatz. Am Tag des Screenshots lag der richtige Wert zwischen 2,32 DKK/kWh in der Nacht und 9,28 um 18 Uhr. Das reicht auch ohne doppelten Netztarif.
+
+Heute habe ich außerdem einzelne Geräte ins Energie-Dashboard aufgenommen: das Laden des Autos, die vier Heizkörper, die Waschmaschine und zwei Steckdosen im Garten. Der Verbrauch des ganzen Hauses kommt von Eloverblik und trifft verzögert ein.
+
+Der neueste Teil ist die Paketverfolgung, heute fertig geworden. Ein GLS-Konto und Einträge mit Sendungsnummern für DAO, PostNord und DHL laufen in einer Integration zusammen, Parcel Aggregator. Die Startansicht zeigt eine Paketkarte nur, solange etwas unterwegs ist oder zur Abholung bereitliegt, und eine Automatisierung meldet meinem Handy, wenn ein Paket abgeholt werden kann.
+
+## Woran ich merke, dass etwas nicht stimmt
+
+Die Startansicht zeigt, was jetzt erledigt werden muss. Die langsamen Probleme stehen in der Ansicht More unter „House health“: zwölf Prüfungen, die nur dann eine Karte erzeugen, wenn sie anschlagen, zum Beispiel ein überfälliges Backup, ein fehlender Strompreis oder ein Lüfter, der sich nicht mehr meldet. Darunter sehe ich als Administrator die Automatisierungen, die ausgeschaltet sind. Heute stehen acht auf der Liste.
+
+Home Assistant schickt mir außerdem eine Nachricht aufs Handy, wenn ein Tür- oder Fenstersensor sechs Stunden lang geschwiegen hat, und der Proxmox-Host tut dasselbe, wenn ein Backup oder ein Update fehlschlägt. Vor jeder Änderung sichere ich das Systemprotokoll und vergleiche es danach. Ein neuer Fehler steht dann direkt neben der Änderung, die ihn verursacht hat.
+
+## Drei Fehler mit Datum
+
+Am 22. Oktober stellte sich heraus, dass das Vorheizen der Wärmepumpe zur günstigsten Nachtstunde noch nie etwas verschoben hatte. Tado lehnte den Befehl mit HTTP 422 ab, weil die Lüfterstufe fehlte, und der Trace der Automatisierung meldete trotzdem „finished“. Der erste bestätigte Lauf war am 23. Oktober um 3 Uhr. Seitdem schaue ich bei solchen Befehlen ins Log und nicht in den Trace.
+
+Am selben Tag fiel mir auf, dass die Farbtemperatur-Automatisierung in einer Schleife jeder WiZ-Lampe einzeln einen Befehl schickte. Antwortete eine Lampe nicht, brach der ganze Lauf ab. Jetzt geht ein einziger Befehl an alle eingeschalteten Lampen, und wenn eine nicht antwortet, werden die übrigen trotzdem aktualisiert.
+
+Am 19. November habe ich die preisgesteuerte Heizung zum ersten Mal mit allen vier Heizkörpern gemessen. Eine Regel, die leere Räume bei günstigem Strom etwas anhob, kostete bis zu 4 Kronen am Tag. Der Preisvorteil, dem sie nachlief, lag bei etwa 0,8 Kronen am Tag. Diese Heizkörper speichern keine Wärme, also war die günstige Wärme am Morgen weg. Die Regel ist gelöscht.
+
+## Was am 3. Dezember nicht funktioniert
+
+Die beiden Lüfter in den Bädern sind seit dem 29. Oktober und dem 3. November offline. Der Bluetooth-Proxy hört andere Geräte, nur diese beiden nicht, und drei Neustarts von Home Assistant haben nichts geändert. Als Nächstes müsste ich ihnen kurz den Strom nehmen, und dazu bin ich noch nicht gekommen. Bis dahin steht in der Klima-Ansicht zweimal „fan offline“.
+
+Der Mähroboter ist im Winterlager. Seine Karten bleiben versteckt, bis er sich wieder online meldet. Der Saugroboter ist im Moment ausgeschaltet, und genau das steht auf seiner Seite.
+
+Zwei Automatisierungen waren bis heute falsch. Das Filmlicht schaltete die Lampen im Wohnzimmer bei Sonnenuntergang ein, obwohl der Fernseher aus war. Der Zweig, der das Licht nach dem Ausschalten des Fernsehers zurückholt, lief auch dann, wenn der Sonnenuntergang die Automatisierung auslöste. Und die Automatisierung, die [den Fernseher bei einem Anruf pausiert](/de/blog/tv-pause-phone-calls/), fragte die Cast-Entität, ob der Fernseher aus ist. Die steht in jeder App ohne Cast auf „off“. Jetzt fragt sie die Entität von Android TV Remote.
+
+Die Preissteuerung spart wenig. Ich habe sie heute Nachmittag noch einmal gemessen, mit einem Skript, das nur den Verlauf liest. Die Messung umfasst fünfeinhalb Tage bei durchschnittlich 3,2 °C draußen, also ein kurzes Fenster. Das Schlafzimmer lag 34 % unter dem einfachen Durchschnittspreis, die Küche 21 %, das Büro 5 % und ein vierter Raum 2 %. Die beiden großen Prozentwerte gehören zu Räumen, die 0,9 und 3,7 kWh verbraucht haben. Die beiden Räume mit nennenswertem Verbrauch, knapp 16 kWh je Raum, sind die mit 5 % und 2 %. In Geld sind das etwa 6 Kronen für alle vier Räume.
+
+Die Startansicht nimmt ihre Fenstersensoren immer noch aus einer festen Liste in der Inventardatei, obwohl die Automatisierungen neue Sensoren selbst finden. Ein neuer Sensor würde die Heizung pausieren und auf dem Dashboard unsichtbar bleiben.
+
+Und die Paketverfolgung hat über die neuen Einträge noch kein echtes Paket gesehen. Bring ist nicht eingerichtet. Die öffentliche Sendungsverfolgung von DAO hat eine Anfrage von meinem PC mit HTTP 403 beantwortet. Ob DAO funktioniert, weiß ich also erst, wenn das erste Paket kommt.

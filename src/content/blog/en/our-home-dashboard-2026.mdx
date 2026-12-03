@@ -1,0 +1,122 @@
+---
+title: "My Home Assistant Setup in 2026: One Dashboard Generated from Python"
+seoTitle: "Home Assistant Setup 2026: One Dashboard from Python"
+description: "My Home Assistant setup in December 2026: HA OS on Proxmox, local protocols first, and one dashboard generated from Python for phone, tablet and desktop."
+pubDate: 2026-12-03
+tags: ["dashboard", "automation", "infrastructure"]
+lang: "en"
+translationKey: "our-home-dashboard-2026"
+heroImage: "/blog-images/our-home-dashboard-2026-wide.jpg"
+verifiedOn: "HA 2026.12"
+faqs:
+  - question: "Can one Home Assistant dashboard work on a phone, a wall tablet and a desktop?"
+    answer: "Yes. A sections view reflows from one column on a phone to three on a wide screen, and screen conditions move or hide the few cards that only suit one size. My dashboard has 13 such views and no separate tablet version."
+  - question: "Why generate a Home Assistant dashboard from Python instead of using the editor?"
+    answer: "Shared lists and rules live in one place and can be tested. In my setup one list of lights drives every count and every all-off button, and 20 offline tests stop the build if a card that unlocks or starts something has no confirmation."
+  - question: "What does not work in this Home Assistant setup?"
+    answer: "The cloud devices are the weak part. The Mill cloud keeps rejecting requests, two Bluetooth bathroom fans have been offline for weeks, and price control of the heaters saved only about 6 kr in five and a half days."
+---
+
+Until 26 November my Home Assistant had four dashboards: one for the phone, one for the wall tablet, a one-page overview and one for the car. The phone and the tablet had the same eleven views, built twice and edited by hand, so they drifted apart. A fix on the phone reached the tablet only if I remembered to copy it, and on the old dashboards one tap was enough to unlock the car.
+
+Since that day there is one dashboard, Our Home. It is generated from Python code, and it is the default for everyone in the house. The rest of the setup has changed too since I last described it, so I checked everything below against the live system on 3 December 2026.
+
+## The machine underneath
+
+Home Assistant OS, with Core 2026.12, runs as a virtual machine on [Proxmox](/en/blog/proxmox-home-assistant-setup/), on a used Dell OptiPlex Micro in the utility cupboard. It is the only guest on that host.
+
+Seven apps run beside it (apps are what used to be called add-ons): Matter Server, OpenThread Border Router, Mosquitto, a Govee to MQTT bridge, Cloudflared, Studio Code Server and Google Drive Backup. Home Assistant makes a backup every day and keeps three, the Drive app uploads them, and once a week [Proxmox copies the whole virtual machine to Google Drive](/en/blog/proxmox-self-maintaining-backups-updates/) as well.
+
+In numbers, today: 230 devices in the registry, 76 automations of which 65 are switched on, and about sixty integrations.
+
+## Local protocols first, cloud where there is no choice
+
+This is what stays inside the house. A Home Assistant Connect ZBT-2 is the Thread radio, and three IKEA MYGGBETT door and window sensors report through it as Matter devices. Three LEDVANCE outdoor plugs and a Govee light string are Matter too. The four WiZ bulbs in the living room are controlled over the local network, the Reolink camera in the garden streams locally, and the Sonos Beam and the Nest speakers are local as well. Two Fresh Intellivent Sky bathroom fans speak Bluetooth to [an ESP32 that works as a proxy](/en/blog/fresh-intellivent-sky-ble-proxy-home-assistant/).
+
+The cloud list is longer than I would like. The Škoda Elroq, the four Mill panel heaters, the Daikin heat pump (through Tado), the Bosch dishwasher, the Miele washing machine and the Mammotion robot mower all answer through their makers' servers. So do the data feeds: hourly electricity prices from Energi Data Service, meter readings from Eloverblik, the weather forecast, weather warnings, bin collection days, calendars and parcels.
+
+The cloud devices are also the ones that misbehave. Mill's cloud keeps rejecting the integration's requests for statistics, and the log held five such errors when I looked today. Commands to the heaters still get through. In November I tried the local API on the two newer heaters. One answered a single request and then went silent, and I never found the other on the network, so all four are still on the cloud.
+
+From outside, my phone reaches Home Assistant through a [Cloudflare Tunnel that demands a client certificate](/en/blog/cloudflare-tunnel-mtls-home-assistant/). No port is open on the router, and a device without the certificate is stopped at Cloudflare before it sees a login page. Inside, the IoT devices have their own network zone. They may talk to Home Assistant, and they may not talk to the laptops and phones on the main network.
+
+## One dashboard for phone, wall tablet and desktop
+
+Our Home has 13 views. Five of them sit on a bar at the bottom of the screen: Home, Lights, Climate, Car and More. The other eight (security, energy, appliances, robots, calendar, shopping, heating settings and the schedule for the outdoor lights) open from a card and have a back arrow. There are no pop-ups.
+
+![Our Home on a phone, two screens side by side. Left, the Home view: date and weather, one alert that says Bins today, six scene and TV cards, and tiles for lights, climate, car, security, power price and shopping. Right, the Lights view with living room sliders, scenes and outdoor lights. Both end in the bottom bar with Home, Lights, Climate, Car and More.](/blog-images/our-home-2026-phone-home-lights.webp)
+
+Every view is a native sections view, so the same page is one column on a phone and three on the wall tablet. The picture at the top of this post is the Home view on a wide screen. The cards are nearly all of two kinds: the built-in `tile` card, 120 of them, and the Mushroom template card, 187 of them, for text that has to be computed. The glass look comes from the theme, Frosted Glass Dark, and no longer from [CSS on every card](/en/blog/ha-glassmorphism-dashboard-design/). card-mod is left with two jobs, the progress bars and the bottom bar.
+
+Home is built from one list of 26 alert conditions. Each one is a card that exists only while its condition is true: a person at the garden camera, the car unlocked, bins today, the dishwasher done, a low battery. When none is true, the same list produces one green card that says "All good". If devices are offline but nothing is urgent, it says "Nothing urgent" and counts the device issues.
+
+The phone screenshot is from 17:40 on a Thursday. The bins go out today, so that is the only alert. The TV is on, which is why the Movie scene says "On" and why two extra cards have appeared under the scenes, one to pause the TV and one for more light during a break. With the TV off those two cards do not exist. The same goes for the robot card while no robot is working, and for a card that offers to warm the car, which shows between 05 and 10 on mornings below 3 °C.
+
+A device that is offline either disappears or says that it is offline. It is never drawn as "off", because I do not know that it is off. The living room bulbs hang on a wall switch, and when someone flips it, the Lights view says "Living room lights are switched off" where the sliders were.
+
+## Why the dashboard is Python and not the editor
+
+The dashboard is about 1,300 lines of Python. One file is the inventory: rooms, lights, windows, calendars, health checks. The view files turn it into cards, and a build script writes a single JSON file, 378 kB today, and saves it to Home Assistant over the websocket API. I do not open the dashboard editor any more. The next build would overwrite whatever I did there.
+
+The first thing this bought me is one list of lights. It drives every "lights on" count and every "all off" button, so they cannot disagree.
+
+The second is that rules became tests. Twenty offline tests run before anything is built. Every view must have the bottom bar and a way back. Nothing may link to an old dashboard. The icon on a card must do the same as the card. The card types I retired (stack-in-card, layout-card and bubble-card) must not come back.
+
+The rule I care most about comes from that one tap on the old dashboards. Anything that unlocks, starts a machine or sends a command to the car asks for confirmation, and a test fails when such an action lacks one. The feature buttons on a tile card cannot ask, so the car, the vacuum and the mower got cards of their own.
+
+![The Car view on a wide screen. Left: a picture of the Elroq, Locked with last report 1 h ago, battery 63 %, range 265 km, Not plugged in, Doors and windows closed. Right, under Commands: Unlock the car, Warm the cabin, Air conditioning, Window defrost and two charge limit buttons, 80 % Daily and 100 % Trip.](/blog-images/our-home-2026-car-status-commands.webp)
+
+Locking the car goes through a script. A bare lock command just flips back when the car refuses it, and the script reports to my phone whether the car confirmed. The [Elroq post](/en/blog/skoda-elroq-home-assistant/) has the details.
+
+### A sandbox dashboard takes the first hit
+
+A change never goes straight to the real dashboard. It is saved to a hidden copy first, and four checks run against that copy. Every Jinja template on it is rendered against the live state. Every entity it refers to is looked up. A headless Chrome takes screenshots at phone and tablet size and reports error cards, text that is cut off, tap targets that are too small and errors in the console. Then the same browser taps every card, on the body and on the icon, while a wrapper around the websocket drops every message that would change something. Four views take about five minutes, and afterwards the logbook has to show that nothing in the house moved.
+
+The four old dashboards are hidden from the sidebar and not deleted, and one command sends everyone back to the old phone dashboard. I had planned to run old and new side by side until 10 December. On 26 November I dropped that plan and switched the whole house the same day.
+
+## How heating, price and windows share the work
+
+The heating shows best how the devices cooperate. Four Mill panel heaters follow the electricity price. One automation works out a setpoint per room every ten minutes from three questions: is the room in its hours of use, is it warming up for them, and is this hour cheap, normal or expensive compared with the rest of the day? That automation only ever sets a temperature. Turning a heater off belongs to a second automation that [watches doors and windows](/en/blog/window-heating-automation/). A window open for one minute, or an outside door open for five, pauses the heater in that room, and the heat comes back 90 seconds after everything is closed. Since 29 November it finds every Matter window sensor by itself, and any door I label as an outside door. No room is allowed below 16 °C, because of mould.
+
+![The top row of the Climate view. Living room: the heat pump tile with mode buttons, Preheat 03:00 and Top-up 12:00, and the price 9.23 kr/kWh. Kitchen and Bedroom: a radiator tile, the wanted temperature, a card called Why this setting, and a button called Cold? Set it yourself.](/blog-images/our-home-2026-climate-why-this-setting.webp)
+
+The wanted temperature on a tile is your base value. The card below it shows what price control has set for this hour, which is why the two can differ.
+
+I wanted the dashboard to say why a room is set to 17.5 °C, so each room has a card called "Why this setting" that runs the same rules as the automation. In the screenshot the kitchen says "Comfort until 20:00 · price high, slightly lower · set to 17.5 °C now". Below it sits "Cold? Set it yourself", which takes that room out of price control. If a room stays manual for more than 18 hours, Home reminds me.
+
+The other pairings follow the same idea of one source and several readers. A single sensor decides whether somebody is watching TV, and both the [film light](/en/blog/wiz-movie-lights/) and the TV cards on Home read it. One price sensor, with all tariffs and VAT included, feeds the heating, the dishwasher's cheapest start and the Energy view.
+
+![The Energy view. Left: the price now, 9.23 kr/kWh and marked Expensive now, the cheapest hours for the rest of today and for tomorrow, the peak grid tariff from 17 to 21, and consumption for yesterday and this month. Right: the price curve for today in orange and tomorrow in green, with a line at Now just before the evening peak.](/blog-images/our-home-2026-energy-price.webp)
+
+That price carried a bug of my own making until 26 November. My price level and my graphs added the grid tariff on top of a sensor that already contained it. On the day of the screenshot the real price ran from 2.32 kr/kWh at night to 9.28 at 18:00, which is high enough without counting anything twice.
+
+Today I also added individual devices to the Energy dashboard: car charging, the four heaters, the washing machine and two garden plugs. Consumption for the whole house comes from Eloverblik, and it arrives with a delay.
+
+The newest part is parcel tracking, finished today. A GLS account and tracking-code entries for DAO, PostNord and DHL feed one integration, Parcel Aggregator. Home shows a parcel card only while something is on its way or waiting at a pickup point, and one automation tells my phone when a parcel is ready to collect.
+
+## How I find out that something is wrong
+
+Home shows what needs action now. The slower problems are on More under "House health": twelve checks that produce a card only when they fail, such as an overdue backup, a missing price feed or a fan that has stopped reporting. Below them, as admin, I see the automations that are switched off. Today that list has eight entries.
+
+Home Assistant also sends my phone a message when a door or window sensor has been silent for six hours, and the Proxmox host does the same when a backup or an update fails. Around every change I save the system log first and compare it afterwards, so a new error shows up next to the change that caused it.
+
+## Three mistakes with a date on them
+
+On 16 August the sensor for the price level stopped updating. It was a template sensor, it showed a valid value, the log was clean, and it had been stuck for more than two hours while the price moved. I replaced it with an automation that writes the level to a helper whenever the price changes, and every five minutes as well.
+
+On 1 October the morning briefing got one 403 from the text-to-speech service at 06:00. I moved five automations to another engine. The error never came back, and the next day I moved all five back. Since then I look at the count and at the automation traces before I change anything.
+
+On 19 November I measured the price-controlled heating for the first time with all four heaters on. A rule that raised empty rooms a little when power was cheap cost up to 4 kr a day, and the price advantage it chased was about 0.8 kr a day. Panel heaters store nothing, so the cheap heat was gone by morning. I deleted the rule.
+
+## What does not work on 3 December
+
+The two bathroom fans have been offline since 29 October and 3 November. The Bluetooth proxy hears other devices and not these two, and three restarts of Home Assistant changed nothing. The next step is to cut their power for a moment, and I have not done it yet. Until then the Climate view says "fan offline" for both.
+
+The robot mower is in winter storage, so its cards are hidden until it reports online again. The robot vacuum is switched off at the moment, and its page says so.
+
+Two automations were wrong until today. The film light turned the living room lamps on at sunset with the TV off, because the branch that restores the light after the TV is switched off also ran on the sunset trigger. And the automation that [pauses the TV for a phone call](/en/blog/tv-pause-phone-calls/) checked whether the TV was off by asking the Cast entity, which reads "off" in every app that does not use Cast. It now asks the Android TV Remote entity.
+
+The Home view still takes its window sensors from a fixed list in the inventory file, although the automations find new sensors themselves. A new sensor would pause the heating and stay invisible on the dashboard.
+
+Parcel tracking has not seen a real parcel through the new entries. DAO's public tracking page answered a request from my PC with HTTP 403, so DAO is unproven, and Bring is not set up.
+
+And the price control saves little. I measured it again this afternoon with a script that only reads history. It covers five and a half days with 3.2 °C outside on average, which is a short window. The bedroom paid 34 % less than the plain average price, the kitchen 21 %, the office 5 % and a fourth room 2 %. The two big percentages belong to rooms that used 0.9 and 3.7 kWh. The two rooms that used real energy, almost 16 kWh each, are the ones at 5 % and 2 %. In money that is about 6 kr for all four rooms.

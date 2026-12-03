@@ -1,0 +1,122 @@
+---
+title: "Mit Home Assistant-setup i 2026: ét dashboard, bygget af Python-kode"
+seoTitle: "Home Assistant-setup 2026: ét dashboard fra Python-kode"
+description: "Mit Home Assistant-setup i december 2026: HA OS på Proxmox, lokale protokoller først og ét dashboard genereret fra Python til telefon, tablet og pc."
+pubDate: 2026-12-03
+tags: ["dashboard", "automatisering", "infrastruktur"]
+lang: "da"
+translationKey: "our-home-dashboard-2026"
+heroImage: "/blog-images/our-home-dashboard-2026-wide.jpg"
+verifiedOn: "HA 2026.12"
+faqs:
+  - question: "Kan ét Home Assistant-dashboard bruges på både telefon, vægtablet og pc?"
+    answer: "Ja. En sektionsvisning står i én kolonne på en telefon og i tre på en bred skærm, og skærmbetingelser flytter eller skjuler de få kort, der kun passer til én størrelse. Mit dashboard har 13 visninger og ingen særskilt tabletudgave."
+  - question: "Hvorfor generere et Home Assistant-dashboard fra Python i stedet for at bruge editoren?"
+    answer: "Fælles lister og regler står ét sted og kan testes. Hos mig styrer én liste over lamper alle optællinger og alle sluk alt-knapper, og 20 test stopper byggescriptet, hvis et kort, der låser op eller starter noget, ikke beder om bekræftelse."
+  - question: "Hvad virker ikke i den her opsætning?"
+    answer: "Enhederne i skyen er det svage led. Mills cloudtjeneste afviser jævnligt forespørgsler, to Bluetooth-ventilatorer på badeværelserne har været offline i ugevis, og prisstyringen af panelovnene sparede kun cirka 6 kr. på fem og et halvt døgn."
+---
+
+Den 3. oktober skrev jeg et script, der kopierede klima- og robotvisningen fra telefonens dashboard til vægtablettens, fordi de to hele tiden kom ud af trit. Mit Home Assistant havde dengang fire dashboards: ét til telefonen, ét til tabletten på væggen, et overblik på én side og ét til bilen. Telefon og tablet havde de samme elleve visninger, bygget to gange og rettet i hånden.
+
+Den 26. november holdt jeg op med at vedligeholde kopier. Nu er der ét dashboard, Our Home, som bliver genereret fra Python-kode og er standard for alle i huset. Resten af opsætningen har også flyttet sig, siden jeg sidst beskrev den, så den 3. december 2026 har jeg holdt alt herunder op mod det kørende system.
+
+## Ét dashboard til telefon, vægtablet og pc
+
+Our Home har 13 visninger. Fem af dem ligger på en bjælke nederst på skærmen: Home, Lights, Climate, Car og More. De otte andre (sikkerhed, energi, hvidevarer, robotter, kalender, indkøb, varmeindstillinger og tidsplanen for udelyset) åbnes fra et kort og har en tilbagepil. Pop op-vinduer er der ingen af. Teksterne på dashboardet er engelske, så det er de også på billederne her.
+
+![Our Home på en telefon, to skærme ved siden af hinanden. Til venstre forsiden: dato og vejr, ét varsel med teksten Bins today, seks kort med scener og tv, og felter for lys, klima, bil, sikkerhed, elpris og indkøb. Til højre lysvisningen med skydere til stuen, scener og udelys. Begge slutter med bundbjælken Home, Lights, Climate, Car og More.](/blog-images/our-home-2026-phone-home-lights.webp)
+
+Alle visninger er Home Assistants egne sektionsvisninger, så samme side står i én kolonne på telefonen og i tre på tabletten. Billedet øverst i indlægget er forsiden på en bred skærm. Næsten alle kort er af to slags: det indbyggede `tile`-kort, som der er 120 af, og Mushrooms skabelonkort, som der er 187 af, til tekst, der skal regnes ud. Glasudseendet kommer fra temaet Frosted Glass Dark og ikke længere fra [CSS på hvert enkelt kort](/da/blog/ha-glassmorphism-dashboard-design/). card-mod har to opgaver tilbage: fremdriftsbjælkerne og bundbjælken.
+
+Forsiden bygger på én liste med 26 betingelser. Hver betingelse er et kort, der kun findes, mens den er opfyldt: en person ved havekameraet, en ulåst bil, afhentning af affald i dag, en færdig opvask, et lavt batteri. Er ingen af dem opfyldt, giver samme liste ét grønt kort med teksten «All good». Er nogle enheder offline, uden at noget haster, står der «Nothing urgent» og antallet af enheder med problemer.
+
+Telefonbilledet er fra en torsdag kl. 17.40. Der bliver hentet affald i dag, og det er det eneste varsel. Fjernsynet er tændt. Derfor står scenen Movie på «On», og der er kommet to ekstra kort under scenerne: ét, der sætter fjernsynet på pause, og ét, der giver mere lys i en pause. Er fjernsynet slukket, findes de to kort ikke. På samme måde er der kun et robotkort, mens en robot arbejder, og kortet, der tilbyder at varme bilen op, kommer kun mellem kl. 5 og 10 på morgener under 3 grader.
+
+En enhed, der er offline, forsvinder enten eller siger, at den er offline. Den bliver aldrig vist som slukket, for det ved jeg ikke, om den er. Pærerne i stuen sidder på en vægkontakt, og når nogen slukker på den, står der «Living room lights are switched off» i lysvisningen, der hvor skyderne var.
+
+## Derfor er dashboardet kode og ikke klik i editoren
+
+Dashboardet er cirka 1.300 linjer Python. Én fil er inventaret: rum, lamper, vinduer, kalendere og sundhedstjek. Filerne med visningerne laver det om til kort, og et byggescript skriver én JSON-fil, som i dag fylder 378 kB, og gemmer den i Home Assistant gennem websocket-API'et. Dashboard-editoren åbner jeg ikke længere. Det, jeg rettede der, ville blive overskrevet, næste gang jeg bygger.
+
+Det første, jeg fik ud af det, var én liste over lamper. Den styrer hver eneste optælling af tændte lamper og hver knap, der slukker det hele, så de ikke kan være uenige.
+
+Det andet var, at regler blev til test. Tyve test kører uden forbindelse til huset, før noget bliver bygget. Alle visninger skal have bundbjælken og en vej tilbage. Intet må linke til et af de gamle dashboards. Ikonet på et kort skal gøre det samme som kortet. Og de korttyper, jeg har droppet (stack-in-card, layout-card og bubble-card), må ikke snige sig ind igen.
+
+Den regel, der betyder mest for mig, handler om bilen. På de gamle dashboards var ét tryk nok til at låse den op. Nu spørger alt, der låser op, starter en maskine eller sender en kommando til bilen, om jeg er sikker, og en test fejler, hvis sådan en handling mangler spørgsmålet. Knapperne inde i et tile-kort kan ikke spørge, så bilen, støvsugeren og plæneklipperen har fået deres egne kort.
+
+![Bilvisningen på en bred skærm. Til venstre et billede af Elroq'en, Locked med seneste melding for 1 time siden, batteri 63 %, rækkevidde 265 km, Not plugged in, Doors and windows closed. Til højre under Commands: Unlock the car, Warm the cabin, Air conditioning, Window defrost og to knapper til ladegrænsen, 80 % Daily og 100 % Trip.](/blog-images/our-home-2026-car-status-commands.webp)
+
+Låsningen går gennem et script og ikke direkte til låsen. En ren låsekommando hopper bare tilbage, hvis bilen afviser den. Scriptet giver telefonen besked om, hvorvidt bilen har bekræftet. Detaljerne står i [indlægget om Elroq'en](/da/blog/skoda-elroq-home-assistant/).
+
+### Først på et skjult prøvedashboard
+
+En ændring går aldrig direkte ud på det rigtige dashboard. Den bliver først gemt på en skjult kopi, og dér kører fire tjek. Hver Jinja-skabelon bliver regnet ud med husets aktuelle tilstande. Hver entitet, dashboardet peger på, bliver slået op. En headless Chrome tager skærmbilleder i telefon- og tabletstørrelse og melder fejlkort, afkortet tekst, for små trykflader og fejl i konsollen. Til sidst trykker samme browser på hvert eneste kort, både på selve kortet og på ikonet, mens et filter på websocket-forbindelsen smider alle de beskeder væk, der ville ændre noget. Fire visninger tager cirka fem minutter, og bagefter skal logbogen vise, at intet i huset har rørt sig.
+
+De fire gamle dashboards er skjult i sidemenuen, ikke slettet, og én kommando sender alle tilbage til det gamle telefondashboard. Planen var at lade gammelt og nyt køre side om side til den 10. december. Den plan droppede jeg den 26. november og skiftede hele huset samme dag.
+
+## Maskinen nedenunder
+
+Home Assistant OS med Core 2026.12 kører som virtuel maskine på [Proxmox](/da/blog/proxmox-home-assistant-setup/), på en brugt Dell OptiPlex Micro i teknikskabet. Den er den eneste gæst på serveren.
+
+Ved siden af kører syv apps (det, der før hed add-ons): Matter Server, OpenThread Border Router, Mosquitto, en bro fra Govee til MQTT, Cloudflared, Studio Code Server og Google Drive Backup. Home Assistant tager backup hver dag og gemmer de tre nyeste, Drive-appen lægger dem op, og en gang om ugen [kopierer Proxmox hele den virtuelle maskine til Google Drive](/da/blog/proxmox-self-maintaining-backups-updates/).
+
+I tal, i dag: 230 enheder i registret, 76 automationer, hvoraf 65 er slået til, og omkring tres integrationer.
+
+## Lokalt først, sky hvor der ikke er noget valg
+
+Det her bliver i huset. En Home Assistant Connect ZBT-2 er Thread-radio, og tre IKEA MYGGBETT på døre og vinduer melder sig gennem den som Matter-enheder. Tre udendørs LEDVANCE-stik og en lyskæde fra Govee er også Matter. De fire WiZ-pærer i stuen styres over lokalnettet, Reolink-kameraet i haven streamer lokalt, og Sonos Beam og Nest-højttalerne er også lokale. To Fresh Intellivent Sky på badeværelserne taler Bluetooth med [en ESP32, der fungerer som proxy](/da/blog/fresh-intellivent-sky-ble-proxy-home-assistant/).
+
+Listen over ting i skyen er længere, end jeg bryder mig om. Škoda Elroq, de fire panelovne fra Mill, Daikin-varmepumpen (gennem Tado), Bosch-opvaskemaskinen, Miele-vaskemaskinen og robotplæneklipperen fra Mammotion svarer alle gennem producentens servere. Det samme gælder data udefra: timepriser på el fra Energi Data Service, måleraflæsninger fra Eloverblik, vejrudsigten, vejrvarsler, afhentning af affald, kalendere og pakker.
+
+Det er også enhederne i skyen, der driller. Mills cloudtjeneste afviser jævnligt integrationens forespørgsler efter statistik, og da jeg kiggede i dag, lå der fem af den slags fejl i loggen. Kommandoerne til ovnene kommer stadig igennem. I november prøvede jeg det lokale API på de to nyeste ovne. Den ene svarede på en enkelt forespørgsel og blev så tavs, og den anden fandt jeg aldrig på nettet, så alle fire kører stadig gennem skyen.
+
+Udefra når telefonen Home Assistant gennem en [Cloudflare-tunnel, der kræver et klientcertifikat](/da/blog/cloudflare-tunnel-mtls-home-assistant/). Der er ingen åben port i routeren, og en enhed uden certifikatet bliver stoppet hos Cloudflare, før den ser en login-side. Indenfor har IoT-enhederne deres egen netværkszone. De må tale med Home Assistant, men ikke med bærbare og telefoner på hovednettet.
+
+## Varme, elpris og vinduer deler arbejdet
+
+Varmen er det bedste eksempel på, at enhederne arbejder sammen. De fire Mill-ovne følger elprisen. Én automation regner hvert tiende minut et setpunkt ud for hvert rum ud fra tre spørgsmål: Er rummet i brug nu, er det ved at blive varmet op til brug, og er denne time billig, normal eller dyr i forhold til resten af døgnet? Den automation sætter kun en temperatur. At slukke en ovn er en anden automations opgave, og den [holder øje med døre og vinduer](/da/blog/window-heating-automation/). Et vindue, der står åbent i et minut, eller en yderdør, der står åben i fem, sætter ovnen i det rum på pause, og varmen kommer igen, 90 sekunder efter at alt er lukket. Siden den 29. november finder den automation selv alle Matter-sensorer på vinduerne og de døre, jeg har mærket som yderdøre. Intet rum må komme under 16 grader på grund af risikoen for skimmel.
+
+![Øverste række i klimavisningen. Stuen: varmepumpens kort med knapper til tilstand, Preheat 03:00 og Top-up 12:00 og prisen 9.23 kr/kWh. Køkken og soveværelse: et kort for ovnen, den ønskede temperatur, et kort med titlen Why this setting og en knap med teksten Cold? Set it yourself.](/blog-images/our-home-2026-climate-why-this-setting.webp)
+
+Den ønskede temperatur på kortet er udgangspunktet. Why this setting viser, hvad prisstyringen har sat for den aktuelle time, og derfor kan de to tal være forskellige.
+
+Jeg ville have, at dashboardet selv kunne fortælle, hvorfor et rum står på 17,5 grader. Derfor har hvert rum et kort, der hedder «Why this setting» og bruger de samme regler som automationen. På billedet siger køkkenet «Comfort until 20:00 · price high, slightly lower · set to 17.5 °C now». Nedenunder står «Cold? Set it yourself», som tager rummet ud af prisstyringen. Har et rum stået på manuel i mere end 18 timer, minder forsiden mig om det.
+
+De andre samspil følger samme tanke: én kilde og flere, der læser den. Én sensor afgør, om nogen ser fjernsyn, og både [filmlyset](/da/blog/wiz-movie-lights/) og tv-kortene på forsiden læser den. Én prissensor, med alle tariffer og moms, bruges af varmen, af opvaskemaskinens billigste start og af energivisningen.
+
+![Energivisningen. Til venstre prisen lige nu, 9.23 kr/kWh med teksten Expensive now, de billigste timer resten af i dag og i morgen, spidslasttariffen kl. 17 til 21 og forbruget i går og i denne måned. Til højre priskurven for i dag i orange og i morgen i grøn, med en streg ved Now lige før aftentoppen.](/blog-images/our-home-2026-energy-price.webp)
+
+Den pris havde jeg selv regnet forkert frem til den 26. november. Mit prisniveau og mine grafer lagde nettariffen oven i en sensor, der allerede indeholdt den. Den dag, billedet blev taget, gik den rigtige pris fra 2,32 kr./kWh om natten til 9,28 kl. 18, og det er rigeligt uden at tælle noget to gange.
+
+I dag har jeg også lagt apparater ind enkeltvis på Energy-dashboardet: opladning af bilen, de fire ovne, vaskemaskinen og to stik i haven. Husets samlede forbrug kommer fra Eloverblik og er forsinket.
+
+Det nyeste er pakkesporing, som blev færdig i dag. En GLS-konto og poster med sporingsnumre for DAO, PostNord og DHL samles i én integration, Parcel Aggregator. Forsiden viser kun et pakkekort, mens noget er på vej eller ligger klar til afhentning, og én automation giver telefonen besked, når en pakke kan hentes.
+
+## Sådan opdager jeg, at noget er galt
+
+Forsiden viser det, der skal gøres noget ved nu. De langsomme problemer står under «House health» i visningen More: tolv tjek, som kun giver et kort, når de slår ud, for eksempel en backup, der er for gammel, en elpris, der mangler, eller en ventilator, der er holdt op med at melde sig. Under dem ser jeg som administrator de automationer, der er slået fra. I dag står der otte på listen.
+
+Home Assistant sender også en besked til min telefon, når en dør- eller vinduessensor har været tavs i seks timer, og Proxmox-serveren gør det samme, når en backup eller en opdatering fejler. Før hver ændring gemmer jeg systemloggen og sammenligner bagefter, så en ny fejl står lige ved siden af den ændring, der gav den.
+
+## Tre fejl med dato på
+
+Den 26. november opdagede jeg, at knappen til billigste start satte opvaskemaskinen i gang med det samme. En opdatering af integrationen havde fjernet den entitet, scriptet skrev forsinkelsen til, og scriptet gik bare videre til start. Nu sætter det et klokkeslæt og nægter at starte, hvis maskinen ikke bekræfter det. Resten står i [indlægget om opvaskemaskinen](/da/blog/ha-appliances-dashboard/).
+
+Indtil den 29. november stod der «2452 kWh · 4144 kr · saved 355 kr» ud for oktober. Det rigtige forbrug var 1412 kWh. Den daglige prisberegning havde talt de samme døgn flere gange. Nu skriver den først, hvor langt den er nået, og tæller bagefter, så en fejl midt i en kørsel koster et døgn i stedet for at lægge det til igen hver time. Oktober blev rettet til «1412 kWh · cost unknown».
+
+Den 19. november målte jeg den prisstyrede varme for første gang med alle fire ovne tændt. En regel, der hævede temperaturen lidt i tomme rum, når strømmen var billig, kostede op mod 4 kr. i døgnet. Den prisfordel, den jagtede, var cirka 0,8 kr. i døgnet. Panelovne gemmer ikke på varmen, så den billige varme var væk om morgenen. Reglen er slettet.
+
+## Det, der ikke virker den 3. december
+
+Prisstyringen sparer ikke meget. Jeg målte den igen i eftermiddag med et script, der kun læser historik. Målingen dækker fem og et halvt døgn med 3,2 grader udenfor i snit, og det er et kort vindue. Soveværelset betalte 34 % under den simple gennemsnitspris, køkkenet 21 %, kontoret 5 % og et fjerde rum 2 %. De to store procenter hører til rum, der brugte 0,9 og 3,7 kWh. De to rum, der brugte noget, der kan mærkes, knap 16 kWh hver, er dem med 5 % og 2 %. I kroner er det omkring 6 kr. for alle fire rum.
+
+To automationer var forkerte indtil i dag. Filmlyset tændte lamperne i stuen ved solnedgang, selv om fjernsynet var slukket, fordi den gren, der giver lyset tilbage, når fjernsynet bliver slukket, også kørte, når solnedgangen udløste automationen. Og automationen, der [sætter fjernsynet på pause ved et opkald](/da/blog/tv-pause-phone-calls/), spurgte Cast-entiteten, om fjernsynet var slukket. Den står på «off» i alle apps, der ikke bruger Cast. Nu spørger automationen entiteten fra Android TV Remote.
+
+Forsiden tager stadig sine vinduessensorer fra en fast liste i inventarfilen, mens automationerne selv finder nye sensorer. En ny sensor ville sætte varmen på pause og være usynlig på dashboardet.
+
+Pakkesporingen har endnu ikke set en rigtig pakke gennem de nye poster. Den offentlige sporingsside hos DAO svarede med HTTP 403 på en forespørgsel fra min pc, så det er uvist, om DAO virker, og Bring er ikke sat op.
+
+Robotplæneklipperen er stillet væk for vinteren, så dens kort er skjult, til den melder sig online igen. Robotstøvsugeren er slukket lige nu, og det står der på dens side.
+
+Og så er der de to ventilatorer i badeværelserne. De har været offline siden den 29. oktober og den 3. november. Bluetooth-proxyen hører andre enheder, bare ikke de to, og tre genstarter af Home Assistant ændrede ingenting. Næste skridt er at tage strømmen fra dem et øjeblik, og det har jeg ikke fået gjort. Indtil da står der «fan offline» to gange i klimavisningen.
