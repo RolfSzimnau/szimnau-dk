@@ -3,16 +3,19 @@ title: "Running Sonos and Google Nest Speakers as One System in Home Assistant"
 seoTitle: "Sonos and Google Nest as One System in Home Assistant"
 description: "Unifying a Sonos speaker with four Google Nest Audio speakers via Home Assistant scripts. No third-party bridges, no subscription."
 pubDate: 2026-01-23
+updatedDate: 2026-12-03
 tags: ["media", "automation"]
 lang: "en"
 translationKey: "sonos-google-nest-home-assistant"
 heroImage: "/blog-images/szimnau-smart-speaker-automation-ha.jpg"
 faqs:
   - question: "Can Sonos and Google Nest speakers play together via Home Assistant?"
-    answer: "Yes. HA integrates both natively, and three scripts (join, unjoin, transfer) present a Sonos living-room speaker and four Nest Audios as one controllable system without bridges or subscriptions."
+    answer: "Yes. HA integrates both natively, and three scripts (pause all, stop all and set volume) treat a Sonos living-room speaker and four Google speakers as one group of players, without bridges or subscriptions. They control playback; they do not group the audio."
   - question: "What doesn't work when unifying Sonos and Google speakers?"
     answer: "TTS announcements interrupt playback without resuming on Google speakers (Sonos has an announce workaround), so TTS is best routed only to rooms where music isn't usually playing."
 ---
+
+**Update, December 2026:** I checked this post against my installation. The three scripts exist as shown, except that Stop all now turns the players off. No automation and none of my dashboards call them any more, so the automation and chip examples below are labelled for what they are.
 
 Sonos and Google are competitors. Their apps don't talk to each other. If you have a Sonos speaker in the living room and Google Nest Audio speakers in the bedrooms and kitchen, you have two separate music systems with no shared control.
 
@@ -30,13 +33,13 @@ Everything else is Google Nest Audio or Google Home:
 - Kitchen (`media_player.hojtaler_kokken`)
 - Workshop (`media_player.vaerksted`)
 
-Five speakers, two brands, zero native cross-compatibility.
+Five speakers, two brands, zero native cross-compatibility. There are more Google speakers in the house now than the scripts cover.
 
 ## How HA Integrates Both
 
 The **Sonos** integration in HA is built-in and excellent. It finds the speaker automatically over the local network, with no Sonos cloud dependency for basic playback control, grouping, or volume.
 
-Google speakers integrate through the **Google Home** integration (built-in) or, if you prefer, the older **Cast** integration. Both are in HA's integration list. Either way you get `media_player` entities with standard play/pause/volume services.
+Google speakers come in through the built-in **Google Cast** integration. Both give you `media_player` entities with the standard play, pause and volume actions.
 
 Because HA maps everything to the same `media_player` domain, you can control a Sonos and a Google speaker with identical service calls:
 
@@ -71,10 +74,13 @@ sequence:
 ```
 
 **Stop all:**
+
+The live script turns the players off rather than sending a stop command.
+
 ```yaml
 alias: alle_hojtalere_stop
 sequence:
-  - service: media_player.media_stop
+  - service: media_player.turn_off
     target:
       entity_id:
         - media_player.stue
@@ -104,9 +110,11 @@ sequence:
         - media_player.vaerksted
 ```
 
-I call these from automations, dashboard buttons, and voice commands. The volume script is especially useful at night: one voice command drops everything to 15% without hunting for individual speaker controls in three different apps.
+The scripts are meant to be called from a button, an automation or by hand. The volume script is the handy one at night: one call with 0.15 turns all five down without opening three apps.
 
 ## Practical Automations
+
+Two patterns that fit on top of the scripts. Neither runs in my house today, and `group.family` and `media_player.samsung_tv` stand in for your own entities.
 
 **Leaving home.** When the last person leaves, pause everything that's playing:
 
@@ -142,7 +150,7 @@ action:
 
 ## Dashboard Control
 
-I put a `custom:mushroom-chips-card` (HACS, Mushroom suite) in the main Hjem view for quick one-tap control:
+For one-tap control I used to have a `custom:mushroom-chips-card` (Mushroom suite) on my old Hjem view. It is not on any of my dashboards now, but the card works like this:
 
 ```yaml
 type: custom:mushroom-chips-card
@@ -166,14 +174,14 @@ chips:
         volume: 0.2
 ```
 
-Three chips, all speakers handled. It lives next to the WiZ lighting controls and has become one of the most-used parts of the dashboard.
+Three chips, one for each script.
 
 ## What HA Doesn't Solve
 
-Native grouping between Sonos and Google is still impossible through HA. You can't send audio from the Sonos to a Google speaker or vice versa, because they use different streaming protocols (RAAT vs Cast). HA can control them simultaneously but it cannot synchronize audio playback between the two brands.
+Native grouping between Sonos and Google is still impossible through HA. You can't send audio from the Sonos to a Google speaker or vice versa, because each brand groups speakers with its own system (Sonos grouping and Google Cast). HA can control them simultaneously but it cannot synchronize audio playback between the two brands.
 
 For synchronized music across the whole house I still use either Sonos alone (via Sonos grouping) or Google alone (via Cast). The HA scripts handle control, not streaming.
 
 The other gap is TTS. HA's TTS engine can send to any `media_player`, which sounds useful. In practice, TTS interrupts whatever's playing, delivers the message, then doesn't resume. For Sonos there's a workaround using the `tts.speak` action with the `announce` option. For Google speakers there isn't a clean equivalent yet. I've settled on routing TTS notifications only to rooms where music isn't usually playing.
 
-Despite those limitations, having five speakers from two manufacturers under one control layer is genuinely useful. The two-app juggling act was quietly annoying every single day, and now it's just gone.
+Even with those limits, one set of scripts that reaches five speakers from two manufacturers is worth the twenty lines of YAML.

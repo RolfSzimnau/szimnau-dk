@@ -3,7 +3,7 @@ title: "KI-Kamera in Home Assistant: Benachrichtigungen, die keinen verrückt ma
 seoTitle: "KI-Kamera in Home Assistant: Meldungen ohne Alarmflut"
 description: "Die Sentinel-Kamera schickt nützliche Meldungen statt 40 Bewegungsalarme am Tag: eine Automatisierung, Stumm-Schalter und Aktionsknöpfe."
 pubDate: 2025-02-07
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 tags: ["kamera", "sicherheit"]
 lang: "de"
 translationKey: "sentinel-ai-camera-ha"
@@ -12,10 +12,12 @@ faqs:
   - question: "Wie verhindert man, dass eine Überwachungskamera mit Bewegungsmeldungen nervt?"
     answer: "Lass die Automatisierung auf die KI-Sensoren der Kamera für Person und Fahrzeug reagieren statt auf rohe Bewegung, ergänze einen input_boolean zum Stummschalten und gib der Benachrichtigung Buttons zum Öffnen der Kamera, Einschalten des Flutlichts und Stummschalten. Dann sind die Meldungen nützlich statt Lärm."
   - question: "Kann die Kamerameldung auch auf dem Fernseher erscheinen?"
-    answer: "Ja. Dieselbe Automatisierung schickt mit nfandroidtv.send_message ein frisches Kamerabild an einen Fire TV, und interactive: true sorgt dafür, dass es auch während der Wiedergabe erscheint."
+    answer: "Ja. Dieselbe Automatisierung schickt mit nfandroidtv.send_message ein frisches Kamerabild an einen Fire TV. In der Aktion selbst legt man fest, wo die Meldung sitzt, wie lange sie bleibt und wie durchsichtig der Hintergrund ist."
 ---
 
 **Update, November 2026:** Home Assistant 2026.11 hat die alte Aktion `notify.android_tv_*` als veraltet markiert, ab Version 2027.5 funktioniert sie nicht mehr. Deshalb nutzt das TV-Beispiel jetzt `nfandroidtv.send_message`. Auch der Rest des Beitrags ist korrigiert und passt zu meinem heutigen Setup: Diese Änderungen haben nichts mit der neuen Version zu tun. Außerdem speichert die Automatisierung kein Standbild mehr unter `/local`, denn Dateien dort lassen sich ohne Anmeldung abrufen.
+
+**Update, Dezember 2026:** Ich hatte geschrieben, `interactive: true` sorge dafür, dass die Meldung auch während der Wiedergabe auf dem Fernseher erscheint. Belegen kann ich das nicht. Die Bibliothek beschreibt den Schalter so, dass er die Benachrichtigung interaktiv macht, und bei mir kommen die Meldungen auch ohne ihn an. Deshalb steht er weder in meiner Automatisierung noch in diesem Beitrag. Die Schaltflächen öffnen inzwischen außerdem die Sicherheitsansicht in meinem neuen Dashboard.
 
 Die ersten zwei Wochen nach der Installation der Sentinel-Kamera hatte ich Bewegungsbenachrichtigungen aktiviert. Jede einzelne sagte "Bewegung erkannt." Vögel, Schatten, eine Plastiktüte, die nachts um drei an der Linse vorbeiwehte. Ich schaltete alle aus und ließ die Kamera für einen weiteren Monat nutzlos herumstehen.
 
@@ -84,12 +86,12 @@ action:
         actions:
           - action: URI
             title: Kamera anzeigen
-            uri: homeassistant://navigate/nyt-mobil/overvagning
+            uri: homeassistant://navigate/daily-flow/security
           - action: sentinel_flood_on
             title: Flutlicht einschalten
           - action: sentinel_mute_30
             title: 30 Min. stumm
-        clickAction: /nyt-mobil/overvagning
+        clickAction: /daily-flow/security
   # derselbe Aufruf geht an die beiden anderen Geräte
   # hier folgt der TV-Schritt, siehe unten
   - action: input_datetime.set_datetime
@@ -119,6 +121,7 @@ Die Stumm-Schaltfläche schaltet den Schalter nur ein. Das Zurücksetzen ist ein
 
 ```yaml
 alias: "Sentinel: Stummschaltung zurücksetzen"
+mode: restart
 trigger:
   - platform: state
     entity_id: input_boolean.sentinel_notifikation_lydlos
@@ -131,6 +134,8 @@ action:
       entity_id: input_boolean.sentinel_notifikation_lydlos
 ```
 
+Durch `mode: restart` beginnen die 30 Minuten von vorn, wenn der Schalter aus- und wieder eingeschaltet wird.
+
 ## Fire TV-Benachrichtigung
 
 Dieselbe Automatisierung sendet auch an den Fernseher im Wohnzimmer:
@@ -139,26 +144,34 @@ Dieselbe Automatisierung sendet auch an den Fernseher im Wohnzimmer:
   - action: nfandroidtv.send_message
     continue_on_error: true
     target:
-      entity_id: notify.android_tv_fire_tv_192_168_1_40
+      entity_id: notify.android_tv_fire_tv_192_168_x_x
     data:
       message: "{{ '\U0001F697 Fahrzeug an der Einfahrt erkannt' if trigger.id == 'fahrzeug' else '\U0001F464 Person draußen erkannt' }}"
       image:
         media_content_id: media-source://camera/camera.sentinel_fluent
         media_content_type: image/jpeg
-      interactive: true
+      position: bottom-right
+      duration:
+        seconds: 10
+      background_color: black
+      transparency: 25%
 ```
 
-HA holt selbst ein frisches Bild von der Kamera und schickt das Bild direkt an den Fernseher. Es gibt also keine URL und kein altes Bild aus dem Cache. `interactive: true` lässt es auch während der Wiedergabe erscheinen. `continue_on_error: true` muss bleiben: Ohne den Parameter stoppt ein ausgeschalteter Fernseher die Automatisierung, und die folgenden Schritte laufen nicht mehr.
+HA holt selbst ein frisches Bild von der Kamera und schickt das Bild direkt an den Fernseher. Es gibt also keine URL und kein altes Bild aus dem Cache. Die letzten vier Einstellungen betreffen nur die Optik: unten rechts, 10 Sekunden, schwarzer Hintergrund mit 25 % Transparenz. Früher stand hier `interactive: true` samt der Behauptung, damit erscheine die Meldung auch während der Wiedergabe. Diese Erklärung trägt nicht, und ich schicke den Parameter nicht mehr mit. `continue_on_error: true` muss bleiben: Ohne den Parameter stoppt ein ausgeschalteter Fernseher die Automatisierung, und die folgenden Schritte laufen nicht mehr.
+
+Auf der TV-Seite hängt alles an der App Notifications for Android TV (Port 7676) und der passenden Integration in HA. HA kann eine Erfolgsantwort bekommen, obwohl auf dem Bildschirm nichts passiert. Als ich am 5. November an der Position herumprobiert habe, landete `bottom-left` oben links oder mitten am linken Rand, und schließlich kam trotz Status 200 gar nichts mehr. Erst nachdem ich die App auf dem Fernseher geöffnet hatte, saß die Meldung richtig. Fehlt eine Meldung, fang also bei der App an.
 
 ## Das Dashboard
 
-![Die Sicherheitsansicht auf dem Tablet: links das Live-Bild der Gartenkamera, rechts sechs Status-Chips und die Liste „Recent events“](/blog-images/sentinel-security-view.webp)
+Seit dem 26. November 2026 benutze ich nur noch ein Dashboard, Our Home. Die Ansicht Security zeigt das Live-Bild aus dem Garten (`custom:advanced-camera-card` mit `camera.sentinel_fluent`) und je eine Kachel für Person, Vehicle, Animal und Motion. Schalten lassen sich das Flutlicht der Kamera, die Stummschaltung (derselbe Schalter wie die Stumm-Schaltfläche, ein Antippen startet also auch das Zurücksetzen nach 30 Minuten) und die Audioaufnahme, die jetzt erst nach einer Bestätigung umschaltet. Weiter unten gibt eine Markdown-Karte unter der Überschrift Recent detections den Inhalt von `input_text.sentinel_event_log` aus, das Neueste zuerst. Das Standbild in den Benachrichtigungen kommt weiterhin von einer anderen Entität, `camera.sentinel_snapshots_clear`.
 
-Auf dem Tablet hat die Sicherheitsansicht zwei Spalten. Links sitzt die Kamerakarte mit dem Live-Stream von `camera.sentinel_fluent`. Die Benachrichtigungen hängen dagegen ein Standbild einer anderen Entität an, `camera.sentinel_snapshots_clear`. Die Menüzeile über dem Bild gehört zur Karte selbst, nicht zu meinen Automatisierungen.
+Der Screenshot unten zeigt die alte Tablet-Ansicht, die Our Home ersetzt hat.
 
-Die rechte Spalte hat zwei Teile. Die Chips zeigen, was die Sensoren gerade melden: grau und „Person clear“, solange ein Sensor `off` ist, farbiges Symbol und „Person detected“, solange er `on` ist. Das Template folgt dem Sensor, also muss den Chip nichts zurücksetzen. Flood und Audio sind Schaltflächen: Sie schalten das Flutlicht um (dasselbe wie die Schaltfläche „Flutlicht einschalten“ in der Benachrichtigung) und die Audioaufnahme der Kamera. Darunter ist „Recent events“ das Log. Eine Markdown-Karte gibt die zehn Einträge aus `input_text.sentinel_event_log` aus, den neuesten zuerst. Die Automatisierung Sentinel event log fügt jedes Mal einen Eintrag hinzu, wenn einer der vier Sensoren auf `on` springt, nie beim Zurückfallen. Wie das funktioniert, steht im Beitrag über eine [Ereignisliste nur mit Detektionen](/de/blog/detection-event-log-home-assistant/). Im Screenshot passiert nichts, deshalb sind alle vier Chips grau und die Liste ist voll mit älteren Erkennungen.
+![Die alte Sicherheitsansicht auf dem Tablet, im November 2026 abgelöst: links das Live-Bild der Gartenkamera, rechts sechs Status-Chips und die Liste „Recent events“](/blog-images/sentinel-security-view.webp)
 
-Auf dem Telefon steht oben die Kamera, darunter vier Status-Chips für Bewegung, Person, Tier und Fahrzeug und dieselbe Liste der letzten Ereignisse. Die Chips folgen alle demselben Muster:
+Dort zeigten die Chips, was die Sensoren gerade meldeten: grau mit „Person clear“, solange ein Sensor `off` war, farbig mit „Person detected“, solange er `on` war. Flood und Audio waren Schaltflächen für Flutlicht und Audioaufnahme. Die Liste darunter ist dasselbe Log, das Our Home heute anzeigt. Die Automatisierung Sentinel event log fügt jedes Mal einen Eintrag hinzu, wenn einer der vier Sensoren auf `on` springt, nie beim Zurückfallen. Wie das funktioniert, steht im Beitrag über eine [Ereignisliste nur mit Detektionen](/de/blog/detection-event-log-home-assistant/).
+
+Wer die Chips nachbauen will: Alle vier folgten diesem Muster.
 
 ```yaml
 type: custom:mushroom-chips-card

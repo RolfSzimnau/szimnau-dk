@@ -2,7 +2,7 @@
 title: "Home Assistant-forsiden der kun viser det, der betyder noget"
 description: "En HA-forside, hvor hvert kort skal gøre sig fortjent: betingede kort, en prioriteret alert-ticker og en Škoda-sektion, der følger laderens status."
 pubDate: 2025-06-27
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 tags: ["dashboard", "automatisering"]
 lang: "da"
 translationKey: "ha-context-aware-home-screen"
@@ -16,7 +16,9 @@ faqs:
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Opdatering, november 2026:** Jeg har gennemgået forsiden igen og rettet det, der var drevet væk fra virkeligheden. Kortet «Quick actions» handler nu om hvidevarer og tv, ikke om lys. Renovationskortet vises altid, og varslet om afhentning i morgen kommer fra alert-tickeren. Knappen til ladekablet står ikke længere ved siden af «Klima Boost». Skærmbilledet øverst viser forsiden, som den så ud i 2025. Nederst i indlægget er der et nyt afsnit om Quick actions og renovationsbanneret med et skærmbillede af forsiden i dag.
+**Opdatering, december 2026:** Siden den 26. november har jeg haft et nyt hoveddashboard, som hedder Our Home, og indlægget her beskriver forsiden, som den var før. Alert-tickeren er væk. Den nye forside bruger Mushroom-skabelonkort, ét for hver ting, der kræver noget af mig, og når der ikke er noget, står der nu «All good», eller «Nothing urgent» med antallet af enheder, der driller. Reglen om aldrig at sige, at alt er fint, holder altså ikke længere. Kortet «Quick actions» er også væk. Tv-rækkerne (play/pause og pauselys) dukker op, mens der bliver set tv, og i stedet for to varsler pr. spand er der ét, «Bins today» eller «Bins tomorrow». Lys, bil, sikkerhed og elpris er små felter, der altid står der. Knappen til ladekablet er flyttet til bilvisningen og beder om bekræftelse, og på kolde morgener med bilen hjemme kommer der et kort, der kan varme kabinen op. [Indlægget om Our Home](/da/blog/our-home-dashboard-2026/) beskriver opsætningen, som den er nu.
+
+**Opdatering, november 2026:** Jeg har gennemgået forsiden igen og rettet det, der var drevet væk fra virkeligheden. Kortet «Quick actions» handler nu om hvidevarer og tv, ikke om lys. Renovationskortet vises altid, og varslet om afhentning i morgen kommer fra alert-tickeren. Knappen til ladekablet står ikke længere ved siden af «Klima Boost». Skærmbilledet øverst viser forsiden, som den så ud i 2025. Nederst i indlægget er der et nyt afsnit om Quick actions og renovationsbanneret med et skærmbillede af forsiden, som den så ud den måned.
 
 </div>
 
@@ -34,10 +36,12 @@ Skærmbilledet ovenfor er fra i dag. Opvaskemaskinen kører (blåt kort). Kablet
 type: custom:alert-ticker-card
 show_when_clear: false
 cycle_interval: 6
+cycle_animation: fade
 alerts:
   - entity: binary_sensor.sentinel_person
     state: "on"
     message: "👤 Person registreret ved Sentinel"
+    theme: warning
     priority: 1
     tap_action:
       action: navigate
@@ -46,10 +50,12 @@ alerts:
     operator: "=="
     state: "1"
     message: "🗑️ Renovation hentes i morgen"
+    theme: warning
     priority: 3
   - entity: lawn_mower.flora
     state: error
     message: "⚠️ Flora fejl"
+    theme: emergency
     priority: 1
 ```
 
@@ -64,6 +70,18 @@ Det tog tid at få rigtigt. Opvaskemaskinens kort ser helt forskelligt ud afhæn
 **Klar**, når `OperationState` er `Ready`, og fjernstart er tilladt. Viser et felt med «Opvaskemaskine klar, indstil sluttid». Det dukker op præcis i det tidsrum, hvor du har fyldt den, men ikke startet den endnu.
 
 **Kører**, når `OperationState` er `Run`. Et andet kort med blåt ikon, der viser, hvornår den er færdig, og hvor langt den er nået. Der skal ikke gøres noget, det er kun til orientering.
+
+```yaml
+- type: conditional
+  conditions:
+    - entity: sensor.dishwasher_operation_state
+      state: BSH.Common.EnumType.OperationState.Run
+  card:
+    type: custom:mushroom-template-card
+    entity: sensor.dishwasher_operation_state
+    name: Dishwasher running
+    icon_color: blue
+```
 
 Tre tilstande, tre forskellige kort, intet dobbelt.
 
@@ -154,7 +172,7 @@ Flere kort er betingede. Alle kræver, at noget er i gang:
 
 Kortet «Quick actions» har sin egen betingelse. Det vises, når opvaskemaskinen er klar eller kører, når vaskemaskinen er programmeret, kører eller er færdig, når en badeværelsesventilator er tændt, eller når tv'et er i gang. Er intet af det tilfældet, er hele kortet væk, også overskriften. Når det vises, har hver række sin egen betingelse, så der kun står det, der gælder lige nu.
 
-![Forsiden i dag: et renovationsvarsel i alert-tickeren, kortet Quick actions med opvaskemaskine, tv og pauselys, og det ravgule kort Turn All Lights Off](/blog-images/home-screen-conditional-cards.webp)
+![Forsiden i november 2026: et renovationsvarsel i alert-tickeren, kortet Quick actions med opvaskemaskine, tv og pauselys, og det ravgule kort Turn All Lights Off](/blog-images/home-screen-conditional-cards.webp)
 
 På skærmbilledet vises det, fordi opvaskemaskinen er fyldt, og tv'et kører Prime Video. Tv'et giver to rækker: en, der sætter afspilningen på pause og i gang igen, og en, der hedder «Pause light». Den tænder lyset op til en pause og dæmper det igen ved næste tryk. Jeg skal hverken ind i hvidevarevisningen eller finde fjernbetjeningen.
 

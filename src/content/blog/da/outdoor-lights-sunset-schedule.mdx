@@ -1,42 +1,66 @@
 ---
 title: "Julelys i haven styret af solnedgangen i Home Assistant"
-description: "Mit julelys i haven tænder 15 minutter efter solnedgang og slukker kl. 23 og ved solopgang. Det kører kun fra november til januar. Sådan er det sat op."
+description: "Mit julelys i haven følger solen: en automation tænder de lys, jeg har hakket af, Scheduler slukker dem, og der er taget højde for strømsvigt."
 pubDate: 2025-11-28
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
+verifiedOn: "HA 2026.12"
 tags: ["lys", "automatisering"]
 lang: "da"
 translationKey: "outdoor-lights-sunset-schedule"
 heroImage: "/blog-images/outdoor-lights-schedule-2026.jpg"
 faqs:
   - question: "Hvordan får man julelyset til at tænde ved solnedgang i Home Assistant?"
-    answer: "Lav en tidsplan i HACS-komponenten Scheduler med tidspunktet sunset+00:15:00, og tilføj en betingelse på en sæsonhjælper, for eksempel en template-binary_sensor, der er tændt i november, december og januar. En anden tidsplan slukker lyset kl. 23 og ved solopgang. Uden for sæsonen sker der ingenting."
+    answer: "Jeg bruger en automation med en soludløser 15 minutter efter solnedgang og en tidsudløser kl. 05.30, med en betingelse på en sæsonsensor, der er tændt i november, december og januar. Den tænder kun de lys, der er hakket af i en håndfuld input_boolean-hjælpere. En tidsplan i HACS-komponenten Scheduler slukker det hele kl. 23 og ved solopgang."
   - question: "Hvordan får man udelyset til at tænde igen, når strømmen har været væk?"
-    answer: "Brug en tilstandsudløser på hvert lys, der udløses, når lyset er gået fra unavailable til on eller off og har holdt den tilstand i 15 sekunder. Tilføj betingelser for tidsvinduerne (efter solnedgang plus 15 minutter og før kl. 23, eller efter kl. 05.30 med solen under horisonten), og kald light.turn_on på det lys, der udløste automationen."
+    answer: "Brug en tilstandsudløser på hvert lys, der udløses, når lyset er gået fra unavailable til on eller off og har holdt den tilstand i 15 sekunder. Tilføj betingelser for sæsonen, tidsvinduerne (efter solnedgang plus 15 minutter og før kl. 23, eller efter kl. 05.30 med solen under horisonten) og lysets eget flueben, og kald light.turn_on på det lys, der udløste automationen."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Opdatering, november 2026:** Govee- og LEDVANCE-lyset og de to automationer fra første udgave er væk. Udelyset er nu julelys på tre Scheduler-tidsplaner, der kun kører fra november til januar, og en automation, der tænder et lys igen efter strømsvigt. Jeg har skrevet indlægget om og lagt et nyt skærmbillede af dashboardet ind.
+**Opdatering, december 2026:** Scheduler tænder ikke længere lyset. Siden 9. november har en automation gjort det, så jeg kan hakke af, hvilke lys der skal med, uden at rette i en tidsplan. Scheduler slukker stadig. Afsnittet om dashboardet er også skrevet om, fordi lyset flyttede til et nyt hoveddashboard 26. november. Topbilledet og det ældre skærmbillede viser det gamle dashboard.
 
 </div>
 
-I dag tænder udelyset kl. 16.44. Midt i december sker det omkring kl. 15.55, og i juni først efter kl. 22. Et fast klokkeslæt kan ikke følge med, og det var hele pointen med første udgave af indlægget. Siden da har haven fået julelys i stedet for terrasselys, og så skulle opsætningen også kunne finde ud af, at lyset kun hører til tre måneder af året.
+Julelys, der tænder i juni, ville se fjollet ud, og første udgave af det her indlæg ville have gjort netop det. Den kørte to automationer hver eneste dag året rundt og slukkede ved midnat. Da terrasselyset blev til julelys, måtte opsætningen laves om, og den er ændret en gang til siden.
 
-## Tre lys, to stikkontakter, tre tidsplaner
+## Tre lys og to stikkontakter
 
-Projektører, havespots og en lyskæde ligger i én lysgruppe, `light.udendors_lys`. Ved siden af står to Matter-stikkontakter, `switch.garden_plug_1` og `switch.garden_plug_2`. Tre tidsplaner i HACS-komponenten Scheduler styrer gruppen og begge stikkontakter:
+Projektører, havespots og en lyskæde ligger i én lysgruppe, `light.udendors_lys`. Ved siden af står to Matter-stikkontakter, `switch.garden_plug_1` og `switch.garden_plug_2`. Nu er der to om at styre dem:
 
-| Tidsplan | Hvornår | Kun hvis | Hvad sker der |
+| Hvem | Hvornår | Kun hvis | Hvad sker der |
 |---|---|---|---|
-| Tænd | solnedgang +15 min | sæsonen er på | gruppen på lysstyrke 255, begge stikkontakter tændt |
-| Sluk | kl. 23.00 og igen ved solopgang | sæsonen er på | gruppen og begge stikkontakter slukket |
-| Tænd om morgenen | kl. 05.30 | sæsonen er på, og solen er under horisonten | som Tænd |
+| Automationen | solnedgang +15 min | sæsonen er på | de afhakkede lys tændes på lysstyrke 255, og de afhakkede stik tændes |
+| Automationen | kl. 05.30 | sæsonen er på, og solen er under horisonten | det samme som om aftenen |
+| Scheduler-tidsplan | kl. 23.00 og igen ved solopgang | sæsonen er på | gruppen og begge stikkontakter slukkes |
+
+De to gamle tidsplaner, der tændte lyset, ligger stadig i Scheduler, men er slået fra, så jeg kan gå tilbage, hvis automationen svigter.
+
+## Hvilke lys skal med?
+
+En tidsplan i Scheduler nævner sine entiteter ved navn. Skulle projektørerne holde fri en aften, måtte jeg rette tidsplanen og huske at rette den tilbage. Derfor er der fem `input_boolean.outdoor_auto_*`, en til hvert lys og stik, og automationen tjekker hver af dem, før den rører noget:
+
+```yaml
+- if:
+    - condition: state
+      entity_id: input_boolean.outdoor_auto_flood_lights
+      state: "on"
+  then:
+    - action: light.turn_on
+      target:
+        entity_id: light.smart_flood_lights
+      data:
+        brightness: 255
+```
+
+Den samme blok gentages for de andre fire. Blokkene til stikkene springer desuden et stik over, der er `unavailable`, så loggen ikke fyldes med advarsler, når et stik er trukket ud.
+
+Der er også en hjælper, `input_boolean.outdoor_auto_next_run_only`. Slår jeg den til, gemmer en anden automation de aktuelle flueben med `scene.create`. Efter næste kørsel gendanner hovedautomationen den scene og slår hjælperen fra igen. Scenen overlever ikke en genstart af Home Assistant. Er den væk, bliver alle fem hakket af.
 
 ## Solen bestemmer aftenen
 
-Tændetidspunktet står som `sunset+00:15:00`. Scheduler tager solforskydningen direkte i tidspunktet, så der er ingen udløser at bygge. I dag giver det kl. 16.44. Jeg beholder de 15 minutter, fordi himlen stadig er lys i det øjeblik, solen teknisk set går ned, og julelys forsvinder i det lys.
+Aftenudløseren er en almindelig soludløser med `offset: "00:15:00"`. Den 3. december udløste den kl. 16.12. Jeg beholder de 15 minutter, fordi himlen stadig er lys i det øjeblik, solen teknisk set går ned, og julelys forsvinder i det lys.
 
-Slukketidspunktet er et fast kl. 23. Morgenkørslen skal også have en ende, så der er en ekstra slukning ved solopgang. Den er kl. 07.42 i morgen.
+Slukketidspunktet er fast: kl. 23. Morgenkørslen skal også have en ende, så tidsplanen har et ekstra tidspunkt ved solopgang.
 
 ## Hvorfor kl. 05.30 kun i mørke
 
@@ -50,42 +74,49 @@ Fra november til januar er det altid mørkt kl. 05.30, for solen står ikke op f
 {{ now().month in [11, 12, 1] }}
 ```
 
-Det er et månedstjek og ikke mere end det. Alle tre tidsplaner har den som betingelse, så uden for sæsonen kører der ingenting. Det virker begge veje. Lyset tænder ikke i juli, og hvis jeg selv tænder havens stikkontakter en sommeraften, slukker intet dem kl. 23.
+Det er et månedstjek og ikke mere end det. Tændingen, slukkeplanen og automationen til strømsvigt bruger den alle, så uden for sæsonen kører der ingenting. Det virker begge veje. Lyset tænder ikke i juli, og hvis jeg selv tænder havens stikkontakter en sommeraften, slukker intet dem kl. 23.
 
 ## Når strømmen har været væk
 
-Et lys, der mister strømmen, kan komme tilbage slukket. En tidsplan, der allerede er kørt, prøver ikke igen før næste tidspunkt. Derfor er der en lille automation, `automation.outdoor_lights_turn_on_after_power_restore`. Den udløses, når et lys i gruppen går fra unavailable til on eller off og bliver der i 15 sekunder, så lyset har nået at falde til ro, før kommandoen kommer. Så tænder den lyset på 255, hvis et af to vinduer er åbent:
+Et lys, der mister strømmen, kan komme tilbage slukket, og en kørsel, der allerede er sket, gentager sig ikke. Derfor er der en lille automation, `automation.outdoor_lights_turn_on_after_power_restore`. Den udløses, når et af de tre lys går fra unavailable til on eller off og bliver der i 15 sekunder, så lyset har nået at falde til ro, før kommandoen kommer. Så tænder den lyset på 255, hvis sæsonen er på, lyset er hakket af, og et af to vinduer er åbent:
 
 - efter solnedgang +15 min og før kl. 23
 - efter kl. 05.30 og før kl. 12, mens solen er under horisonten
 
-Tilstanden er `parallel`, så to lys, der kommer tilbage samtidig, begge bliver håndteret. Sidst kørte den 6. november kl. 17.54, omkring en time efter, at aftenens tidsplan var kørt.
+Tilstanden er `parallel`, så to lys, der kommer tilbage samtidig, begge bliver håndteret. Den 6. november kl. 17.54 kørte den, omkring en time efter aftentændingen. Et lys var kommet sent tilbage, og ingen behøvede at gøre noget.
 
-Den tjekker også sæsonsensoren, så et lys, der kommer tilbage efter strømsvigt i februar, forbliver i den tilstand, det er i, fordi ingen tidsplan kører. Jeg tilføjede betingelsen den 8. november, da jeg opdagede hullet, mens jeg skrev indlægget.
+## Hvorfor halvdelen blev i Scheduler
 
-## Scheduler eller automation?
-
-I Scheduler kan jeg ændre et tidspunkt på et kort i dashboardet uden at åbne YAML, og næste udløsning ligger som en attribut på hver tidsplans kontakt, så dashboardet kan vise den uden at regne noget ud.
-
-En automation kan løse den samme opgave. En automation gemmer desuden spor, hvilket Scheduler ikke gør, så når en tidsplan ikke udløses, har jeg færre ledetråde. Schedulers betingelser er enkle tjek af, om en entitet har en bestemt værdi, og tidsplanerne ligger i Home Assistants interne lagring (`.storage`) og ikke i en YAML-fil, jeg kan lægge ind i versionsstyring. Det er desuden en brugerdefineret komponent. Er du fortrolig med YAML, virker de to automationer fra første udgave stadig fint.
+Ved slukningen er der intet at vælge: alt skal slukkes. Det klarer en tidsplan fint, og jeg kan ændre klokkeslættet på et kort uden at åbne YAML. Tændingen kræver en betingelse pr. lys og en undtagelse, der kun gælder næste gang, og den skal springe stik over, der er offline. Det er en opgave for en automation. Den gemmer desuden spor, så når noget ikke tænder, kan jeg se, hvilken betingelse der sagde nej.
 
 ## Dashboardet
 
-Hver tidsplan er et Mushroom-skabelonkort, der læser `next_trigger` fra sin kontakt. Teksten på første række kommer fra denne skabelon (teksterne er engelske, som på resten af mine dashboards):
+I visningen Lights ligger ét kort, «Automatic outdoor lights», med næste tidspunkt og de afhakkede lys. Et tryk åbner undersiden «Outdoor schedule» med kort for aften, nat og morgen, de fem flueben, knappen «Select all», «Use this choice next time only» og Scheduler-kortet til slukketiderne. De grå planer i det kort er de gamle tændeplaner, og en linje ovenover siger, at de skal forblive slået fra.
+
+Aftenkortet er et Mushroom-skabelonkort, og anden linje ser sådan ud (teksterne er engelske, som på resten af dashboardet):
 
 ```jinja
-{% set nt = state_attr('switch.schedule_afaff2', 'next_trigger') %}
-{% if is_state('switch.schedule_afaff2', 'off') %}Disabled
+{% set m = {'input_boolean.outdoor_auto_flood_lights': 'Flood',
+            'input_boolean.outdoor_auto_ground_lights': 'Ground',
+            'input_boolean.outdoor_auto_string_lights': 'String',
+            'input_boolean.outdoor_auto_garden_plug_1': 'Plug 1',
+            'input_boolean.outdoor_auto_garden_plug_2': 'Plug 2'} %}
+{% set ns = namespace(l=[]) %}
+{% for e, n in m.items() %}{% if is_state(e, 'on') %}{% set ns.l = ns.l + [n] %}{% endif %}{% endfor %}
+{% set nx = state_attr('sun.sun', 'next_setting') %}
+{% if is_state('automation.outdoor_lights_turn_on_selected_lights', 'off') %}Disabled
 {% elif is_state('binary_sensor.julelys_saeson', 'off') %}Out of season (Nov–Jan)
 {% elif is_state('light.udendors_lys', 'on') %}Active · lights on
-{% elif nt %}Next: {{ as_local(as_datetime(nt)).strftime('%H:%M') }} · sunset +15 min
+{% elif ns.l | length == 0 %}No lights selected
+{% elif nx %}Next: {{ as_local(as_datetime(nx) + timedelta(minutes=15)).strftime('%H:%M') }} · {{ ns.l | join(', ') }}
+  {%- if is_state('input_boolean.outdoor_auto_next_run_only', 'on') %} · once{% endif %}
 {% else %}Disabled{% endif %}
 ```
 
-![Afsnittet Schedule i visningen Lights: Outdoor lights turn on er aktiv, turn off er næste kl. 23.00, morning on er næste kl. 05.30 hvis mørkt](/blog-images/glass-lights-schedule.webp)
+Skabelonen læser automationen og `sun.sun`, for aftentændingen har ikke længere en tidsplanskontakt med `next_trigger`. Natkortet læser stadig den attribut fra slukkeplanen.
 
-Knappen «Manage schedules» under rækkerne åbner en pop-up med Scheduler-kortet, hvor tidspunkterne kan rettes.
+![Det tidligere afsnit Schedule på det forrige dashboard, november 2026: tre tidsplaner i Scheduler til tænd, sluk og morgentænding](/blog-images/glass-lights-schedule.webp)
 
 ## Faldgruben: at omdøbe en tidsplan
 
-Jeg omdøbte de tre tidsplaner med `scheduler.edit` og et nyt `name`. Så forsvandt kontakterne fra Home Assistant. De kom først tilbage efter `scheduler.reload_storage`, og da var de slået fra. Rækkefølgen, der virker: ret, genindlæs lagringen, tænd dem igen og tjek, at alle tre er tændt.
+Da det stadig var tre tidsplaner, omdøbte jeg dem med `scheduler.edit` og et nyt `name`. Så forsvandt kontakterne fra Home Assistant. De kom først tilbage efter `scheduler.reload_storage`, og da var de slået fra. Rækkefølgen, der virker: ret, genindlæs lagringen, tænd dem igen og tjek tilstanden på hver enkelt.

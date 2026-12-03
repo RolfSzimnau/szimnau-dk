@@ -3,17 +3,24 @@ title: "eTilbudsavis in Home Assistant: Nach Geschäft sortiert mit Benachrichti
 seoTitle: "eTilbudsavis in Home Assistant: nach Geschäft sortiert"
 description: "eTilbudsavis in Home Assistant: nach Geschäft sortierte Liste mit Preis in der Beschreibung und Push-Benachrichtigung beim Betreten relevanter Geschäfte."
 pubDate: 2026-06-09
-verifiedOn: "HA 2026.7"
+updatedDate: 2026-12-03
+verifiedOn: "HA 2026.12"
 tags: ["einkauf", "automatisierung"]
 lang: "de"
 translationKey: "etilbudsavis-shopping-list"
 heroImage: "/blog-images/etilbudsavis-notification.webp"
 faqs:
   - question: "Was bringt die eTilbudsavis-Integration für die Einkaufsliste in Home Assistant?"
-    answer: "Die HACS-Integration von CagosDk legt eine Todo-Liste an, bei der jeder Artikel den Laden und den aktuellen Angebotspreis in der Beschreibung trägt. Die Liste ist nach Laden sortiert, also ordnet sie sich danach, wo das Angebot gilt."
+    answer: "Mein Fork der Integration von CagosDk legt eine To-do-Liste an, bei der jeder Artikel Laden, Preis und Angebotsdatum in der Beschreibung trägt. Die Liste ist nach Läden sortiert, sodass beisammensteht, was im selben Geschäft im Angebot ist."
   - question: "Wie funktionieren die Benachrichtigungen in der Nähe eines Ladens?"
     answer: "Um jeden Laden liegt eine Zone in HA. Beim Ankommen vergleicht eine Automatisierung den Zonennamen mit den Beschreibungen der Artikel. Wer zu Bilka kommt, bekommt nur die Artikel angezeigt, die genau dort im Angebot sind. Dafür musst du für jeden Laden, in dem du einkaufst, eine Zone pflegen."
 ---
+
+<div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Update, Dezember 2026:** Meine Änderungen an `todo.py` liegen jetzt in einem eigenen Fork, ein Update des Originals überschreibt sie also nicht mehr. HACS heißt seit Home Assistant 2026.11 Marketplace. Der Zonen-Trigger und die Zuordnung der Geschäfte unten entsprechen nun dem, was läuft: Die alte Zuordnung nutzte `trigger.zone` als Schlüssel und hätte nicht gegriffen.
+
+</div>
 
 Acht Artikel. Vier Geschäfte. Ich stand vor dem Eingang zum Bilka und wusste nicht mehr, welche davon von hier waren. Ich öffnete die eTilbudsavis-App, scrollte durch die gesamte Liste, suchte die zwei Bilka-Artikel heraus. Der ganze Vorgang dauerte länger als das Einkaufen selbst.
 
@@ -21,7 +28,7 @@ Einige Tage zuvor hatte jemand in einer dänischen Facebook-Gruppe erwähnt, das
 
 ## Die Integration: CagosDk auf GitHub
 
-Der Ausgangspunkt ist eine HACS-Integration von [CagosDk](https://github.com/CagosDk/hacs-etilbudsavis). Sie wird über HACS → Integrationen → Benutzerdefinierte Repositories hinzugefügt. Die Integration erzeugt eine `todo`-Entität für jede eTilbudsavis-Einkaufsliste (bei mir `todo.min_indkobsliste`). Sie erscheint dann als native HA-Todo-Karte und in der Companion-App.
+Der Ausgangspunkt ist eine Custom Integration von [CagosDk](https://github.com/CagosDk/hacs-etilbudsavis). Ich nutze [meinen Fork](https://github.com/RolfSzimnau/hacs-etilbudsavis) mit den Änderungen weiter unten. Im Marketplace (vor Home Assistant 2026.11 HACS) fügt man das Repository als benutzerdefiniertes hinzu und richtet dann die Integration ein. Die Integration erzeugt eine `todo`-Entität für jede eTilbudsavis-Einkaufsliste (bei mir `todo.min_indkobsliste`). Sie erscheint dann als native HA-To-do-Karte und in der Companion-App.
 
 <img src="/blog-images/etilbudsavis-shopping-Chip.jpg" alt="Home Assistant Dashboard mit einem Einkaufswagen-Chip, der die Anzahl der ausstehenden Artikel anzeigt" style="max-width: 480px; display: block; margin: 2rem auto; border-radius: 12px;" />
 
@@ -95,39 +102,41 @@ Das Ergebnis: unerledigte Artikel vor erledigten, dann alphabetisch nach Geschä
 
 <img src="/blog-images/etilbudsavis-shopping-list.webp" alt="eTilbudsavis Einkaufsliste in der Home Assistant Companion-App, nach Geschäft sortiert mit Preis und Datum" style="max-width: 360px; display: block; margin: 2rem auto; border-radius: 16px;" />
 
-Zwei Dinge sind vor der Bearbeitung wichtig. Erstens liegt `todo.py` unter `/config/custom_components/etilbudsavis/todo.py` auf der HA-Maschine, und HACS-Updates überschreiben die Datei. Die Änderungen sind klein genug, um sie in wenigen Minuten erneut einzupflegen. Zweitens erfordert jede Änderung an Python-Dateien in Custom Components einen **vollständigen HA-Neustart**, denn `reload_config_entry` leert den Python-Modulcache nicht.
+Zwei Dinge sind vor der Bearbeitung wichtig. Erstens liegt `todo.py` unter `/config/custom_components/etilbudsavis/todo.py` auf der HA-Maschine, und ein Update der Integration überschreibt lokale Änderungen. Deshalb stehen meine im Fork. Zweitens erfordert jede Änderung an Python-Dateien in Custom Components einen **vollständigen HA-Neustart**, denn `reload_config_entry` leert den Python-Modulcache nicht.
 
 ## Zonen und Proximity-Benachrichtigungen
 
-Das ist der Teil aus dem Facebook-Kommentar. Home Assistant hat einen `zone`-Entitätstyp: Man legt einen Radius um eine Adresse fest, und die Companion-App trackt, wann das Telefon diese Zone betritt oder verlässt. Ich habe Zonen für die Geschäfte angelegt, in denen wir tatsächlich einkaufen: Min Kobmand, ABC Lavpris, Bilka, Lidl, Føtex und zwei Netto-Filialen.
+Das ist der Teil aus dem Facebook-Kommentar. Home Assistant hat einen `zone`-Entitätstyp: Man legt einen Radius um eine Adresse fest, und die Companion-App trackt, wann das Telefon diese Zone betritt oder verlässt. Ich habe Zonen für die Geschäfte angelegt, in denen wir tatsächlich einkaufen: Min Kobmand, ABC Lavpris, Bilka, zwei Lidl-Filialen, Føtex und zwei Netto-Filialen.
 
 Eine Automation löst aus, wenn mein Pixel 10 oder das Pixel 9a meiner Frau eine dieser Zonen betritt:
 
 ```yaml
-trigger:
-  - platform: zone
-    entity_id:
-      - device_tracker.pixel_10
-      - device_tracker.pixel_9a
+triggers:
+  - trigger: zone
+    entity_id: device_tracker.pixel_10
     zone: zone.bilka
     event: enter
-  # ... für jede weitere Geschäftszone wiederholen
+    id: bilka
+  - trigger: zone
+    entity_id: device_tracker.pixel_9a
+    zone: zone.bilka
+    event: enter
+    id: bilka
+  # ... dasselbe Paar für jede Geschäftszone
 ```
 
-Die Automation ordnet jede Zone einem Geschäftsnamen in einem `variables`-Block zu. Zwei Netto-Standorte zeigen auf denselben Namen und lösen dieselbe Benachrichtigung aus:
+Jeder Trigger hat eine ID, und ein `variables`-Block ordnet der ID ein Geschäft zu. Die beiden Netto-Zonen teilen sich eine ID, die beiden Lidl-Zonen ebenso, beide lösen also dieselbe Benachrichtigung aus:
 
 ```yaml
 variables:
   butik_lookup:
-    zone.min_kobmand: "Min Kobmand"
-    zone.abc_lavpris: "ABC Lavpris"
-    zone.bilka: "Bilka"
-    zone.lidl_1: "Lidl"
-    zone.lidl_2: "Lidl"
-    zone.fotex: "Føtex"
-    zone.netto_1: "Netto"
-    zone.netto_2: "Netto"
-  butik_navn: "{{ butik_lookup[trigger.zone] | default('') }}"
+    min_kobmand: "Min Kobmand"
+    abc_lavpris: "ABC Lavpris"
+    bilka: "Bilka"
+    lidl: "Lidl"
+    fotex: "Føtex"
+    netto: "Netto"
+  butik_navn: "{{ butik_lookup[trigger.id] | default('') }}"
 ```
 
 Die Aktion ruft dann `todo.get_items` ab, filtert Artikel deren `description` mit dem Geschäftsnamen beginnt, und sendet eine Push-Benachrichtigung wenn Treffer vorhanden sind:

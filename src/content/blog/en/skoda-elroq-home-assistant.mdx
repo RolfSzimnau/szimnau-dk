@@ -2,7 +2,7 @@
 title: "Škoda Elroq and Home Assistant, Six Months Later"
 description: "From MyŠkoda to VW Group Connect in Home Assistant: what the integration gives you, what is missing, and an EV dashboard with battery status and pre-heating."
 pubDate: 2026-04-13
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 verifiedOn: "HA 2026.11"
 tags: ["ev", "dashboard"]
 lang: "en"
@@ -19,6 +19,12 @@ faqs:
     answer: "Put the car picture in conditional cards, one per charging status, and give each a card_mod border and glow: green for CHARGING and CONSERVING, orange for CHARGING_INTERRUPTED and READY_FOR_CHARGING, none when the cable is out. In VW Group Connect the status is upper case, so compare it exactly."
 ---
 
+<div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Update, December 2026:** Since November 26 the car lives on the Car view of my main dashboard, [Our Home](/en/blog/our-home-dashboard-2026/), and the wall tablet page described below is hidden, ring and chips included. The new view puts status first (lock, battery, range, charging, doors, and a map when the car is away) and the commands after it. Locking, unlocking, warming the cabin, window defrost, releasing the charging cable and the two charge limit buttons (80% daily, 100% for a trip) all ask for confirmation. The lock button runs a script that tells my phone whether the car confirmed. I have also added a notification for a car that stands unlocked at home for 10 minutes between 21:30 and 07:00.
+
+</div>
+
 <div style="background:rgba(185,28,28,0.15);border:1px solid rgba(239,68,68,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
 **API restrictions (May 2026)**
@@ -31,7 +37,7 @@ VW Group has introduced app attestation requirements, gradually restricting thir
 
 Automations that rely on commands, such as calendar-triggered pre-conditioning, are unreliable. VW has stated that apps without a formal agreement with VW Group Info Services will lose access going forward. The EU Data Act (12 Sept. 2026) may change this legally.
 
-See [GitHub issues](https://github.com/skodaconnect/homeassistant-myskoda/issues) for the latest status.
+I have since removed the MySkoda integration, as the next box explains.
 
 </div>
 
@@ -45,9 +51,9 @@ I've now moved my own Elroq automations to [VW Group Connect](https://github.com
 
 </div>
 
-## The Elroq page on the wall tablet
+## The old Elroq page on the wall tablet
 
-The tablet in the hallway has one page for the car, built to answer a single question from the door: is the Elroq ready to drive? The code samples further down are from my MySkoda setup, so their entity names are old. This section uses the current VW Group Connect ones.
+Until November 26 the tablet in the hallway had one page for the car, built to answer a single question from the door: is the Elroq ready to drive? The code samples further down are from my MySkoda setup, so their entity names are old. This section uses the current VW Group Connect ones.
 
 ### The ring around the car
 

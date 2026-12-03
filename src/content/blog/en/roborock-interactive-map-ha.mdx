@@ -1,38 +1,48 @@
 ---
 title: "What's Actually Useful About the Roborock Map in Home Assistant"
 seoTitle: "Roborock Custom Map Card in Home Assistant (HACS)"
-description: "Roborock Q5 Pro in Home Assistant: set up the interactive map card from HACS, clean single rooms by segment and track brush and filter wear."
+description: "Roborock Q5 Pro in Home Assistant: the interactive map card, the extra map integration behind it, room buttons and brush and filter wear."
 pubDate: 2025-04-04
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 tags: ["vacuum", "dashboard"]
 lang: "en"
 translationKey: "roborock-interactive-map-ha"
 heroImage: "/blog-images/roborock-tablet-view.jpg"
 faqs:
   - question: "How do you get a live interactive Roborock map in Home Assistant?"
-    answer: "The built-in Roborock integration (cloud account required) provides the vacuum entity, and the Xiaomi Vacuum Map Card from HACS renders the live map with tap-to-clean room segments."
+    answer: "The built-in Roborock integration (you sign in with a Roborock account) provides the vacuum entity. I add the Roborock Custom Map integration for the map image, and the Xiaomi Vacuum Map Card draws it with zone cleaning and go-to."
   - question: "Does the Roborock integration work locally?"
-    answer: "Officially it is cloud polling at roughly 5-second refresh. Local communication requires extracting keys from device firmware. For starting cleans, battery and room segments, cloud polling is entirely adequate."
+    answer: "Home Assistant classes the built-in Roborock integration as local polling. You still need a Roborock account to set it up."
   - question: "How do you show brush and filter wear in Home Assistant?"
     answer: "If the Roborock integration reports hours left (sensor.*_filter_time_left and similar), divide by the part's rated life in a template and show both the percentage and the hours, for example 91% of 150 h for the filter. Clamp the result between 0 and 100."
 ---
 
+<div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Update, December 2026:** I checked this post against my installation. Two things were missing or wrong: the map image comes from a second custom integration, Roborock Custom Map, and Home Assistant classes the built-in integration as local polling, not cloud polling. The tablet layout, the percentage sensors and the last two automations are from earlier setups and do not run today.
+
+</div>
+
 The Roborock integration is built into HA. No HACS is needed, but you do need a Roborock cloud account to authenticate. Add the integration, sign in, and the vacuum appears. What it doesn't tell you is that the interesting part comes from a separate HACS card that renders the live map.
 
-## The Robot page on the wall tablet
+## The Robot page on my previous tablet view
 
-On the wall tablet the map takes the left half and everything else sits in one column on the right. The map is blurred in the pictures because it is my floor plan. The code further down is from the first version of this setup, so its entity names and the percentage sensors are old.
+Since 26 November the main dashboard has a Robots view instead: the same map card, a tile with the suction choices, Start, Pause and Go home, the four room buttons (each now asks for confirmation), mop mode and intensity, and plain tiles with the hours left on filter, brushes and sensors. When the robot is switched off, a card says so and the map is hidden.
+
+Before that, on the wall tablet, the map took the left half and everything else sat in one column on the right. The map is blurred in the pictures because it is my floor plan. The code further down is from the first version of this setup, so its entity names and the percentage sensors are old.
 
 ### Map: zones and go-to
 
 The map card draws a zone cleanup or sends the robot to a spot. Zone cleanup is a rectangle you draw on the map, go-to is a tap. The padlock in the corner locks panning and zooming, so a bump doesn't move the map. The calibration comes from the map image itself, so there are no points to set by hand, and `two_finger_pan` makes a one-finger swipe scroll the page instead of the map.
+
+The image behind the card comes from the custom integration Roborock Custom Map. `<map>` stands for the name in my entity id:
 
 ```yaml
 type: custom:xiaomi-vacuum-map-card
 entity: vacuum.robo
 vacuum_platform: Roborock
 map_source:
-  camera: image.robo_map
+  camera: image.robo_<map>_custom
 calibration_source:
   camera: true
 map_modes:
@@ -45,7 +55,7 @@ two_finger_pan: true
 
 The four buttons (Full, Living, Bedroom, Kitchen) press button entities that the Roborock integration creates from the routines saved in the Roborock app. A press is one `button.press` call, so there are no room ids to look up, and the Kitchen button runs a routine I named "After meals". The chips below set the suction: Quiet, Balanced, Turbo or Max, and the active one is coloured.
 
-![The right-hand column of the Robot page: status with battery and area chips, room buttons, suction chips, maintenance with hours left and the mop mode](/blog-images/roborock-tablet-cards.webp)
+![The right-hand column of the previous Robot page, November 2026: status with battery and area chips, room buttons, suction chips, maintenance with hours left and the mop mode](/blog-images/roborock-tablet-cards.webp)
 
 ### Maintenance as percent and hours
 
@@ -63,12 +73,12 @@ Mop mode is a select entity. The intensity row only shows when the robot reports
 
 ## The integration
 
-Cloud polling, 5-second refresh. Local communication is possible but requires extracting keys from the device firmware, which I didn't bother with. For anything that matters (starting a clean, checking battery, room segments), cloud polling is fast enough.
+Home Assistant classes the built-in integration as local polling. Setup still goes through a Roborock account.
 
-Entities after setup:
+The entities in the first version of this post looked like this. Mine are named after the robot today, for example `vacuum.robo` and `sensor.robo_filter_time_left`:
 
 ```
-vacuum.roborock_s5_max
+vacuum.robo
 sensor.roborock_battery
 sensor.roborock_status
 sensor.roborock_last_clean_area
@@ -84,7 +94,7 @@ sensor.roborock_sensor_dirty_left
 
 ```yaml
 type: custom:xiaomi-vacuum-map-card
-entity: vacuum.roborock_s5_max
+entity: vacuum.robo
 map_source:
   camera: camera.roborock_map
 calibration_source:
@@ -107,7 +117,7 @@ map_modes:
   - template: vacuum_goto
 ```
 
-Finding your room IDs: open Developer Tools → Template, and evaluate `{{ state_attr('vacuum.roborock_s5_max', 'room_list') }}`. The IDs are integers assigned when the map was created in the app. Mine started at 16, and yours will probably be different.
+Finding your room IDs: open Developer Tools → Template, and evaluate `{{ state_attr('vacuum.robo', 'room_list') }}`. The IDs are integers assigned when the map was created in the app. Mine started at 16, and yours will probably be different.
 
 The card lives inside a glass `stack-in-card`. Map cards need `border-radius: 0` on the inner card, and the outer container needs `overflow: hidden`. Otherwise the map's corners bleed outside the rounded glass wrapper.
 
@@ -134,6 +144,8 @@ cards:
 
 ## Maintenance sensors
 
+This section also describes the earlier setup, with percentage sensors my current entities don't have.
+
 The brush and filter sensors count down from 100% to 0%. I ignored them for too long, and then the main brush warning notification showed up at 8%. The brush turned out to be *much* more worn than I expected from a percentage.
 
 Now I have colored indicator cards for each component, using `custom:mushroom-template-card` (HACS, Mushroom suite) with `card_mod` (HACS) for the color logic:
@@ -158,7 +170,7 @@ trigger:
                 sensor.roborock_side_brush_left]
     below: 20
 action:
-  - service: persistent_notification.create
+  - action: persistent_notification.create
     data:
       title: "Roborock — check maintenance"
       message: >
@@ -167,7 +179,9 @@ action:
       notification_id: roborock_maintenance
 ```
 
-## The automation I use every day
+## Clean on departure, dock on return
+
+These two automations are from an earlier setup. I don't run them today, but the pattern works.
 
 Clean while I'm out, dock before I get back:
 
@@ -184,12 +198,12 @@ condition:
     after: "09:00:00"
     before: "18:00:00"
   - condition: state
-    entity_id: vacuum.roborock_s5_max
+    entity_id: vacuum.robo
     state: docked
 action:
-  - service: vacuum.start
+  - action: vacuum.start
     target:
-      entity_id: vacuum.roborock_s5_max
+      entity_id: vacuum.robo
 
 alias: Roborock — Dock on return
 trigger:
@@ -198,12 +212,12 @@ trigger:
     to: home
 condition:
   - condition: state
-    entity_id: vacuum.roborock_s5_max
+    entity_id: vacuum.robo
     state: cleaning
 action:
-  - service: vacuum.return_to_base
+  - action: vacuum.return_to_base
     target:
-      entity_id: vacuum.roborock_s5_max
+      entity_id: vacuum.robo
 ```
 
 The 5-minute delay on departure matters. Without it, a brief GPS blip triggers a clean, and the vacuum is halfway through the kitchen when I walk back through the door two minutes later.

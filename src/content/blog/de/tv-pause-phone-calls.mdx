@@ -1,63 +1,78 @@
 ---
 title: "Der Fernseher pausiert automatisch bei normalen Anrufen und Messenger"
 seoTitle: "Fernseher pausiert bei normalen Anrufen und Messenger"
-description: "Eine Automatisierung pausiert den TV, sobald ein Telefon klingelt. Normale Anrufe setzen automatisch fort, Messenger-Videoanrufe per Knopf."
+description: "Eine Automatisierung pausiert den TV, wenn mein Handy klingelt, und macht danach weiter. Ein Test zeigte, dass sie auch Messenger-Anrufe erfasst."
 pubDate: 2025-10-17
-updatedDate: 2026-10-01
+updatedDate: 2026-12-03
 tags: ["medien", "benachrichtigungen", "automatisierung"]
 lang: "de"
 translationKey: "tv-pause-phone-calls"
 heroImage: "/blog-images/tv-pause-on-phone-call-1200.jpg"
 faqs:
   - question: "Woher weiß Home Assistant, dass ein Handy klingelt?"
-    answer: "Die HA-Companion-App hat einen Sensor für den Telefonstatus (ringing, in_call, offhook und idle). Eine Automatisierung pausiert den Fernseher, sobald eines der Handys nicht mehr idle ist, und setzt die Wiedergabe nach dem Gespräch fort."
-  - question: "Warum brauchen Messenger-Anrufe eine Sonderbehandlung?"
-    answer: "Videoanrufe über Messenger ändern den Telefonstatus-Sensor von Android nicht, also werden sie über den Benachrichtigungssensor erkannt. Weil sich das Ende des Anrufs nicht zuverlässig erkennen lässt, hat die Benachrichtigung einen Button zum Weiterschauen."
+    answer: "Die HA-Companion-App hat einen Sensor für den Telefonstatus (ringing, in_call, offhook und idle). Eine Automatisierung pausiert den Fernseher, sobald der Sensor an meinem Handy idle verlässt, und setzt die Wiedergabe fort, wenn er wieder auf idle steht."
+  - question: "Brauchen Messenger-Anrufe eine Sonderbehandlung?"
+    answer: "Auf meinem Pixel 10 nicht. Bei einem Test am 9. Oktober 2026 meldete Android Messenger-Anrufe über den normalen Telefonstatus-Sensor, also laufen sie denselben Weg wie andere Anrufe. Den eigenen Zweig über die Benachrichtigungen hat es nicht gebraucht."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Update, Oktober 2026:** Normale Anrufe pausieren den Fernseher weiterhin wie beschrieben. Der Messenger-Teil läuft in meinem Setup derzeit nicht: Der Sensor `last_notification` ist in Home Assistant deaktiviert und braucht Zugriff der Companion-App auf die Benachrichtigungen des Telefons. Die Automation unten ist unverändert, aber dieser Teil löst erst wieder aus, wenn der Sensor aktiviert ist.
+**Update, Dezember 2026:** Ich habe den Beitrag an das angepasst, was heute läuft. Messenger-Anrufe kommen offenbar beim Telefonsensor an, nur mein eigenes Handy löst die Automatisierung aus, sie meldet sich beim Pausieren und beim Fortsetzen, und sie drückt nicht mehr auf Play, wenn der Fernseher zwischendurch ausgeschaltet wurde. Im Oktober hatte ich geschrieben, der Messenger-Teil laufe nicht. Das war der falsche Schluss: Der Zweig über die Benachrichtigungen ruht, die Anrufe wurden trotzdem erfasst.
 
 </div>
 
 Das Problem ist offensichtlich sobald man es oft genug erlebt hat. Jemand ruft an. Man sucht die Fernbedienung. Sie steckt unter einem Kissen. Man findet sie. Man pausiert den Film. Den ersten Satz des Gesprächs hat man bereits verpasst.
 
-Die Automatisierung hat eine einzige Bedingung: wenn ein Telefon klingelt und der TV läuft, pausieren. Wenn der Anruf endet, fortsetzen.
+Die Idee ist einfach: Klingelt mein Handy, während der Fernseher läuft, wird pausiert. Ist das Gespräch vorbei, geht es weiter. Auslöser ist nur mein Pixel 10. Der Telefonsensor des zweiten Handys im Haus ist deaktiviert.
 
 ## Der Telefonsensor
 
 Die HA Companion App (kostenlos für iOS und Android) stellt `sensor.pixel_10_phone_state` mit vier Zuständen bereit: `ringing`, `in_call`, `offhook`, `idle`. Sie muss auf dem Telefon installiert sein und HA-Benachrichtigungen zugelassen haben. Der Trigger erfasst alle drei Nicht-Idle-Zustände, denn der TV soll pausieren, sobald das Telefon klingelt, und nicht erst, nachdem man abgenommen hat.
 
-Die Automatisierung prüft zuerst, ob die TV-Fernbedienung tatsächlich eingeschaltet ist. `remote.tv_stuen` kommt aus der **Android TV**-Integration (in HA integriert, kein HACS). Es hat keinen Sinn, einen Pause-Befehl an einen TV zu schicken, der bereits aus oder bereits pausiert ist. `input_boolean.tv_was_playing` übernimmt Letzteres: Es wird beim Pausieren auf `on` gesetzt und vor dem Fortsetzen geprüft. Ohne es könnte ein Anruf etwas fortsetzen, das absichtlich vor dem Anruf pausiert wurde.
+Die Automatisierung prüft zuerst, ob der Fernseher laut `remote.tv_stuen` tatsächlich an ist. Diese Entität kommt aus der Integration **Android TV Remote**, die in HA eingebaut ist. `media_player.tv_stuen` ist eine zweite Entität für dasselbe Gerät und stammt von Google Cast. Es hat keinen Sinn, einen Pause-Befehl an einen TV zu schicken, der bereits aus oder bereits pausiert ist. Um Letzteres kümmert sich der Helfer `input_boolean.tv_was_playing`: Er wird beim Pausieren auf `on` gesetzt und vor dem Fortsetzen geprüft. Ohne ihn könnte ein Anruf etwas fortsetzen, das absichtlich vor dem Anruf pausiert wurde.
 
 ```yaml
-alias: TV — Pause bei Anruf
-trigger:
-  - platform: state
+alias: "TV: Pause bei Anruf"
+triggers:
+  - trigger: state
     entity_id: sensor.pixel_10_phone_state
     to: [ringing, in_call, offhook]
-    id: phone
-condition:
+conditions:
   - condition: state
     entity_id: remote.tv_stuen
     state: "on"
   - condition: state
     entity_id: input_boolean.tv_was_playing
     state: "off"
-action:
+actions:
   - action: input_boolean.turn_on
     target:
       entity_id: input_boolean.tv_was_playing
-  - action: remote.send_command
-    target:
-      entity_id: remote.tv_stuen
+  - parallel:
+      - action: media_player.media_pause
+        target:
+          entity_id: media_player.tv_stuen
+        continue_on_error: true
+      - action: remote.send_command
+        target:
+          entity_id: remote.tv_stuen
+        data:
+          command: MEDIA_PAUSE
+        continue_on_error: true
+  - action: notify.alle_enheder
     data:
-      command: MEDIA_PAUSE
+      title: "📞 Anruf erkannt"
+      message: "TV automatisch pausiert"
+      data:
+        tag: tv_pause_call
   - wait_for_trigger:
-      - platform: state
+      - trigger: state
         entity_id: sensor.pixel_10_phone_state
         to: idle
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: tv_resume_after_call
     timeout: "02:00:00"
     continue_on_timeout: true
   - delay:
@@ -65,67 +80,67 @@ action:
   - condition: state
     entity_id: input_boolean.tv_was_playing
     state: "on"
-  - action: remote.send_command
-    target:
-      entity_id: remote.tv_stuen
-    data:
-      command: MEDIA_PLAY
+  - if:
+      - condition: state
+        entity_id: media_player.tv_stuen_2
+        state: ["off", "unavailable"]
+    then:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.tv_was_playing
+      - stop: "TV während des Anrufs ausgeschaltet"
+  - parallel:
+      - action: media_player.media_play
+        target:
+          entity_id: media_player.tv_stuen
+        continue_on_error: true
+      - action: remote.send_command
+        target:
+          entity_id: remote.tv_stuen
+        data:
+          command: MEDIA_PLAY
+        continue_on_error: true
   - action: input_boolean.turn_off
     target:
       entity_id: input_boolean.tv_was_playing
+  - action: notify.alle_enheder
+    data:
+      title: "▶️ Anruf beendet"
+      message: "TV setzt die Wiedergabe fort"
+      data:
+        tag: tv_pause_call
 ```
+
+Hier ist sie leicht gekürzt: Zwei Template-Bedingungen, die eine Rückkehr des Sensors aus `unavailable` ignorieren, habe ich weggelassen.
+
+Dass zwei Pausenbefehle nebeneinander laufen, hat einen Grund. Am 28. August 2026 dauerte ein Anruf von 21:53 bis 22:06 Uhr. Der Trace meldete Erfolg, `media_player.tv_stuen` stand auf `paused`, aber das Bild lief weiter. Damals ging nur `remote.send_command` raus, das einen Tastendruck nachahmt und keine Rückmeldung bekommt. Jetzt läuft gleichzeitig die Pause über Cast, und `continue_on_error` sorgt dafür, dass ein Fehler den anderen Befehl nicht aufhält.
+
+Die Prüfung vor dem Play kam am 9. Oktober dazu, nachdem ein Messenger-Anruf den Fernseher wieder eingeschaltet hatte. Die erste Fassung fragte die Cast-Entität `media_player.tv_stuen` ab. Bei mir steht sie auf `off`, während eine App ohne Cast läuft, deshalb blieben diese Apps auf Pause. Seit dem 3. Dezember fragt die Prüfung stattdessen `media_player.tv_stuen_2` von Android TV Remote ab, das dem Stromzustand des Fernsehers folgt.
 
 Die 2-Sekunden-Verzögerung vor dem Fortsetzen ist absichtlich. Ohne sie feuert der Play-Befehl, während der Anruf technisch noch endet. Der Telefonsensor erreicht `idle` eine Millisekunde, bevor der Anruf wirklich abbricht, und der Ton kommt mitten ins Auf-Wiedersehen zurück.
 
 Das 2-Stunden-Timeout ist ein Sicherheitsnetz. Falls ein Anruf aus irgendeinem Grund nicht als beendet registriert wird, wartet die Automatisierung nicht ewig. `continue_on_timeout: true` bedeutet dass sie nach zwei Stunden trotzdem fortsetzt.
 
-## Messenger ist anders
+## Messenger war dann doch nicht anders
 
-Messenger-Videoanrufe registrieren sich nicht in `phone_state`. Sie kommen als Benachrichtigung. Die Companion App stellt `sensor.pixel_10_last_notification` bereit, und wenn der Zustand "opkald" (Anruf) enthält, ist es ein Messenger-Anruf.
+Für Messenger hatte ich einen eigenen Zweig gebaut, weil ich annahm, diese Videoanrufe kämen nie bei `phone_state` an. Er hört auf den Sensor der Companion-App für die letzte Benachrichtigung und sucht nach „opkald“ (Anruf). Am 9. Oktober 2026 habe ich das endlich mit einem echten Anruf geprüft. Android meldete ihn über den Telefonsensor (`ringing`, `offhook`, `idle`), also hat ihn der normale Zweig erledigt. Der Benachrichtigungssensor `sensor.huset_pixel_10_last_notification` ist in Home Assistant aktiviert, stand aber die ganze Zeit auf `unknown`.
 
-Die Behandlung ist anders weil das Ende eines Messenger-Anrufs weniger zuverlässig zu erkennen ist. Statt auf den Sensor zu warten sendet sie eine aktionierbare Benachrichtigung mit einer einzigen Schaltfläche: **TV fortsetzen**. Ein Tippen setzt sofort fort. Falls niemand innerhalb von 30 Minuten tippt, macht die Automatisierung trotzdem weiter.
+Der Zweig steckt noch in der Automatisierung und stört nicht. Meldet dein Handy Messenger-Anrufe wirklich nicht, ist das Besondere daran eine Benachrichtigung mit Schaltfläche und ein Timeout von 30 Minuten:
 
 ```yaml
-  - choose:
-      - conditions:
-          - condition: template
-            value_template: >
-              {{ 'opkald' in (trigger.to_state.state | lower) }}
-        sequence:
-          - action: remote.send_command
-            target:
-              entity_id: remote.tv_stuen
-            data:
-              command: MEDIA_PAUSE
-          - action: notify.alle_enheder
-            data:
-              title: "📞 Messenger-Anruf"
-              message: "TV pausiert — tippen zum Fortsetzen"
-              data:
-                actions:
-                  - action: tv_resume_after_call
-                    title: TV fortsetzen
-          - wait_for_trigger:
-              - platform: event
-                event_type: mobile_app_notification_action
-                event_data:
-                  action: tv_resume_after_call
-              - platform: state
-                entity_id: sensor.pixel_10_phone_state
-                to: idle
-            timeout: "00:30:00"
-            continue_on_timeout: true
-          - action: remote.send_command
-            target:
-              entity_id: remote.tv_stuen
-            data:
-              command: MEDIA_PLAY
+  - action: notify.alle_enheder
+    data:
+      title: "📞 Messenger-Anruf"
+      message: "TV pausiert, tippen zum Fortsetzen"
+      data:
+        tag: tv_pause_call
+        actions:
+          - action: tv_resume_after_call
+            title: TV fortsetzen
 ```
-
-30 Minuten Timeout bei Messenger gegenüber 2 Stunden bei normalen Anrufen spiegelt die Realität wider: Messenger-Videoanrufe dauern selten länger als eine halbe Stunde. Ein normales Telefonat mit den Eltern kann gut anderthalb Stunden gehen.
 
 ## Was das wirklich löst
 
 Die Suche nach der Fernbedienung. Das ist alles. Es klingt klein. Nach ein paar Wochen, in denen man es nicht mehr tun muss, merkt man, wie oft es früher passiert ist. Und dass man nach dem Anruf als Erstes die Fernbedienung gesucht hat, um die Pause aufzuheben. Daran will man in dem Moment nicht denken müssen.
 
-Die Automatisierung läuft still. Es gibt kein "TV pausiert"-Banner außer bei Messenger-Anrufen die den manuellen Fortsetzungsknopf brauchen. Normale Anrufe: sie pausiert, man redet, sie setzt fort. Nichts zu bestätigen, nichts zu tippen.
+Ganz still ist sie nicht: Jedes Pausieren und jedes Fortsetzen schickt eine Meldung an meine Gruppe `notify.alle_enheder`, beide mit demselben Tag, sodass die zweite die erste ersetzt. Zu bestätigen oder anzutippen gibt es sonst nichts. Sie pausiert, man redet, sie setzt fort.

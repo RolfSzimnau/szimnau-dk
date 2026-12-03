@@ -2,21 +2,25 @@
 title: "So richtet man Home Assistant auf Proxmox richtig ein"
 description: "Home Assistant vom Raspberry Pi 4 auf einen Dell OptiPlex 7060 mit Proxmox VE: VM-Setup, USB-Passthrough und Snapshots, die alles ändern."
 pubDate: 2024-11-15
-updatedDate: 2026-11-22
+updatedDate: 2026-12-03
 tags: ["infrastruktur"]
 lang: "de"
 translationKey: "proxmox-home-assistant-setup"
 heroImage: "/blog-images/proxmox-optiplex-1200.jpg"
 faqs:
   - question: "Warum Home Assistant auf Proxmox statt direkt auf der Hardware?"
-    answer: "Mit Proxmox gibt es vor jedem Update einen Snapshot der VM, USB-Passthrough für Zigbee- und Z-Wave-Sticks und die Möglichkeit, andere Dienste neben Home Assistant auf derselben Maschine laufen zu lassen."
+    answer: "Proxmox bringt Backups und Snapshots der VM mit, USB-Passthrough für Funksticks für Zigbee, Z-Wave oder Thread und die Möglichkeit, andere Dienste neben Home Assistant auf derselben Maschine laufen zu lassen."
   - question: "Welche Hardware eignet sich für Home Assistant auf Proxmox?"
-    answer: "Ein Dell OptiPlex 7060 mit 16 GB RAM und einer 256-GB-SSD läuft gut. Gib der Home-Assistant-VM 2 CPU-Kerne und 4 GB RAM. Eine SSD ist Pflicht, denn SD-Karten geben unter der Schreiblast von HA auf."
+    answer: "Ein gebrauchter Business-Mini-PC reicht völlig. Mein Server hat einen Intel Core i7-8700T, 16 GB RAM und eine SATA-SSD mit 256 GB, und die Home-Assistant-VM bekommt 2 Kerne, 7 GB RAM und 32 GB Plattenplatz. Nimm eine SSD, denn SD-Karten geben unter der Schreiblast von HA auf."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
 **Update, November 2026:** Ich habe das 2024 geschrieben, und Teile davon ergeben für mein heutiges Setup keinen Sinn mehr. Die Hardwaretabelle unten passt nicht zu dem Server, den ich jetzt betreibe: Er hat einen Intel Core i7-8700T, 16 GB RAM und eine einzelne SATA-SSD mit 256 GB. Den Rest habe ich so gelassen, wie ich ihn geschrieben habe.
+
+Wie der Server heute betrieben wird, steht im neueren Beitrag [Proxmox für Home Assistant: Backups außer Haus, sichere Updates und Meldungen aufs Handy](/de/blog/proxmox-self-maintaining-backups-updates/).
+
+**Ergänzung, Dezember 2026:** Seitdem hat sich noch mehr geändert. Die Home-Assistant-VM hat 2 Kerne, 7 GB RAM und eine 32-GB-Platte, also nicht die Werte weiter unten, und sie ist der einzige Gast auf dem Server. Der Runner, der Supervised-Testcontainer und die anderen Dienste aus dem letzten Abschnitt sind weg. Die community-scripts nutze ich nicht mehr, und vor Updates lege ich auch keinen Snapshot mehr von Hand an. Eine Automatisierung in Home Assistant erstellt in der Nacht zum Sonntag ein vollständiges Backup und installiert anstehende Updates, lässt aber Core-Versionen mit .0 am Ende aus. Der Server aktualisiert sich später am selben Morgen selbst, sobald ein Backup bestätigt ist. Der an die VM durchgereichte Funkstick ist ein Home Assistant Connect ZBT-2 mit Thread. Von den WiZ-Lampen sind heute noch vier in Home Assistant.
 
 </div>
 

@@ -1,63 +1,78 @@
 ---
 title: "TV'et går automatisk på pause ved almindelige opkald og Messenger"
 seoTitle: "TV på pause ved almindelige opkald og Messenger"
-description: "Én automation sætter TV'et på pause, når en telefon ringer. Almindelige opkald fortsætter selv bagefter, og Messenger-opkald får en knap i notifikationen."
+description: "Én automation sætter TV'et på pause, når min telefon ringer, og starter det igen bagefter. En test viste, at den også fanger opkald i Messenger."
 pubDate: 2025-10-17
-updatedDate: 2026-10-01
+updatedDate: 2026-12-03
 tags: ["medier", "notifikationer", "automatisering"]
 lang: "da"
 translationKey: "tv-pause-phone-calls"
 heroImage: "/blog-images/tv-pause-on-phone-call-1200.jpg"
 faqs:
   - question: "Hvordan ved Home Assistant, at en telefon ringer?"
-    answer: "HA Companion-appen har en sensor for telefonens tilstand (ringing, in_call, offhook og idle). Én automation sætter TV'et på pause, når en af telefonerne ikke længere er idle, og starter det igen, når samtalen er slut."
-  - question: "Hvorfor skal Messenger-opkald håndteres for sig?"
-    answer: "Videoopkald i Messenger ændrer ikke Androids sensor for telefonens tilstand, så de bliver opdaget via notifikationssensoren i stedet. Da slutningen af opkaldet ikke kan opdages pålideligt, har notifikationen en knap til at starte TV'et igen."
+    answer: "HA Companion-appen har en sensor for telefonens tilstand (ringing, in_call, offhook og idle). Én automation sætter TV'et på pause, når sensoren på min telefon forlader idle, og starter det igen, når den går tilbage til idle."
+  - question: "Skal Messenger-opkald håndteres for sig?"
+    answer: "Ikke på min Pixel 10. Ved en test den 9. oktober 2026 meldte Android opkald i Messenger på den almindelige sensor for telefonens tilstand, så de går samme vej som andre opkald. Den særlige gren til notifikationer har der ikke været brug for."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Opdatering, oktober 2026:** Almindelige opkald sætter stadig TV'et på pause som beskrevet. Messenger-delen kører ikke i øjeblikket i min opsætning: sensoren `last_notification` er slået fra i Home Assistant, og den kræver, at Companion-appen har adgang til telefonens notifikationer. Automationen nedenfor er uændret, men den del af den udløses først igen, når sensoren er slået til.
+**Opdatering, december 2026:** Indlægget er skrevet om, så det passer til det, der kører nu. Opkald i Messenger viser sig at nå frem til telefonsensoren, kun min egen telefon udløser automationen, den sender en besked ved både pause og genstart, og den trykker ikke længere play, hvis TV'et er blevet slukket imens. I oktober skrev jeg, at Messenger-delen ikke kørte. Det var den forkerte konklusion: grenen til notifikationer står stille, men opkaldene blev fanget alligevel.
 
 </div>
 
 Problemet er indlysende, når man har oplevet det nok gange. Nogen ringer. Man leder efter fjernbetjeningen. Den ligger under en pude. Man finder den og sætter på pause. Og man har allerede misset den første sætning.
 
-Automationen er én betingelse: hvis en telefon ringer, og TV'et er tændt, så sæt på pause. Når samtalen er slut, så fortsæt.
+Idéen er enkel: ringer min telefon, mens TV'et er tændt, så sæt på pause. Når samtalen er slut, så fortsæt. Det er kun min Pixel 10, der udløser automationen. Telefonsensoren på husets anden telefon er slået fra.
 
 ## Telefonsensoren
 
 **HA Companion App** (gratis, Google Play og App Store) opretter `sensor.pixel_10_phone_state` med fire tilstande: `ringing`, `in_call`, `offhook` og `idle`. Installer appen, log ind på din HA, og sensoren dukker op af sig selv. Udløseren dækker de tre tilstande, der ikke er `idle`. TV'et skal på pause i det øjeblik, telefonen ringer, ikke først når man har svaret.
 
-Entiteten for TV'ets fjernbetjening (`remote.tv_stuen`) kommer fra integrationen **Android TV**, som er indbygget i HA. Tilføj den under Integrationer med TV'ets IP-adresse. Automationen tjekker først, om TV'et faktisk er tændt. Det giver ingen mening at sende pause til et TV, der er slukket eller allerede står på pause. Det sidste klarer `input_boolean.tv_was_playing`: den sættes til `on`, når automationen sætter på pause, og tjekkes, før afspilningen fortsætter. Uden den kunne et opkald starte noget, der med vilje var sat på pause, før telefonen ringede.
+Entiteten for TV'ets fjernbetjening (`remote.tv_stuen`) kommer fra integrationen **Android TV Remote**, som er indbygget i HA. Tilføj den under Integrationer med TV'ets IP-adresse. `media_player.tv_stuen` er en anden entitet for det samme TV og kommer fra Google Cast. Automationen tjekker først, om TV'et faktisk er tændt. Det giver ingen mening at sende pause til et TV, der er slukket eller allerede står på pause. Det sidste klarer `input_boolean.tv_was_playing`: den sættes til `on`, når automationen sætter på pause, og tjekkes, før afspilningen fortsætter. Uden den kunne et opkald starte noget, der med vilje var sat på pause, før telefonen ringede.
 
 ```yaml
-alias: TV — Pause ved opkald
-trigger:
-  - platform: state
+alias: "TV: Pause ved opkald"
+triggers:
+  - trigger: state
     entity_id: sensor.pixel_10_phone_state
     to: [ringing, in_call, offhook]
-    id: phone
-condition:
+conditions:
   - condition: state
     entity_id: remote.tv_stuen
     state: "on"
   - condition: state
     entity_id: input_boolean.tv_was_playing
     state: "off"
-action:
+actions:
   - action: input_boolean.turn_on
     target:
       entity_id: input_boolean.tv_was_playing
-  - action: remote.send_command
-    target:
-      entity_id: remote.tv_stuen
+  - parallel:
+      - action: media_player.media_pause
+        target:
+          entity_id: media_player.tv_stuen
+        continue_on_error: true
+      - action: remote.send_command
+        target:
+          entity_id: remote.tv_stuen
+        data:
+          command: MEDIA_PAUSE
+        continue_on_error: true
+  - action: notify.alle_enheder
     data:
-      command: MEDIA_PAUSE
+      title: "📞 Opkald registreret"
+      message: "TV sat på pause automatisk"
+      data:
+        tag: tv_pause_call
   - wait_for_trigger:
-      - platform: state
+      - trigger: state
         entity_id: sensor.pixel_10_phone_state
         to: idle
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: tv_resume_after_call
     timeout: "02:00:00"
     continue_on_timeout: true
   - delay:
@@ -65,67 +80,67 @@ action:
   - condition: state
     entity_id: input_boolean.tv_was_playing
     state: "on"
-  - action: remote.send_command
-    target:
-      entity_id: remote.tv_stuen
-    data:
-      command: MEDIA_PLAY
+  - if:
+      - condition: state
+        entity_id: media_player.tv_stuen_2
+        state: ["off", "unavailable"]
+    then:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.tv_was_playing
+      - stop: "TV slukket under opkaldet"
+  - parallel:
+      - action: media_player.media_play
+        target:
+          entity_id: media_player.tv_stuen
+        continue_on_error: true
+      - action: remote.send_command
+        target:
+          entity_id: remote.tv_stuen
+        data:
+          command: MEDIA_PLAY
+        continue_on_error: true
   - action: input_boolean.turn_off
     target:
       entity_id: input_boolean.tv_was_playing
+  - action: notify.alle_enheder
+    data:
+      title: "▶️ Opkald afsluttet"
+      message: "TV genoptager afspilning"
+      data:
+        tag: tv_pause_call
 ```
+
+Udgaven her er en smule forkortet: jeg har udeladt to skabelonbetingelser, som ser bort fra, at sensoren vender tilbage fra `unavailable`.
+
+Der er en grund til, at de to pausekommandoer kører side om side. Den 28. august 2026 varede et opkald fra 21.53 til 22.06. Ifølge sporet var alt gået godt, og `media_player.tv_stuen` stod på `paused`, men billedet kørte videre. Dengang sendte jeg kun `remote.send_command`, som efterligner et tastetryk og ikke får nogen kvittering tilbage. Nu går pausen gennem Cast på samme tid, og `continue_on_error` sørger for, at den ene ikke spænder ben for den anden.
+
+Tjekket før play kom til den 9. oktober, efter at et opkald i Messenger havde tændt TV'et igen. Den første udgave spurgte Cast-entiteten, `media_player.tv_stuen`, som hos mig står på `off`, mens der spiller en app uden Cast. Derfor blev de apps stående på pause. Siden 3. december spørger tjekket i stedet `media_player.tv_stuen_2` fra Android TV Remote, som følger fjernsynets egen strømtilstand.
 
 Pausen på 2 sekunder, før afspilningen fortsætter, er med vilje. Uden den bliver play sendt, mens samtalen teknisk set stadig er ved at blive afsluttet. Telefonsensoren skifter til `idle` en brøkdel af et sekund, før forbindelsen faktisk afbrydes, og så kommer lyden tilbage midt i farvel.
 
 Grænsen på 2 timer er et sikkerhedsnet. Bliver en samtale af en eller anden grund ikke registreret som slut, venter automationen ikke for evigt. `continue_on_timeout: true` betyder, at afspilningen fortsætter efter to timer, uanset hvad.
 
-## Messenger er anderledes
+## Messenger var alligevel ikke anderledes
 
-Messenger-videoopkald bliver ikke registreret i `phone_state`. De kommer som en notifikation. Companion-appen opretter `sensor.pixel_10_last_notification`, og når den indeholder «opkald», er det et Messenger-opkald.
+Jeg byggede en ekstra gren til Messenger, fordi jeg gik ud fra, at de videoopkald aldrig ramte `phone_state`. Den lytter på Companion-appens sensor for seneste notifikation og leder efter ordet «opkald». Den 9. oktober 2026 fik jeg endelig prøvet det med et rigtigt opkald. Android meldte det på telefonsensoren (`ringing`, `offhook`, `idle`), så den almindelige gren tog sig af det. Notifikationssensoren, `sensor.huset_pixel_10_last_notification`, er slået til i Home Assistant, men stod på `unknown` hele vejen.
 
-De håndteres anderledes, fordi det er svært at registrere pålideligt, hvornår et Messenger-opkald slutter. I stedet for at vente på, at sensoren skifter, sender automationen en notifikation med én knap: **Genoptag TV**. Et tryk starter TV'et igen med det samme. Trykker ingen inden for 30 minutter, fortsætter automationen alligevel.
+Grenen sidder der stadig og gør ingen skade. Melder din telefon virkelig ikke opkald i Messenger, er det særlige ved grenen en notifikation med en knap og en grænse på 30 minutter:
 
 ```yaml
-  - choose:
-      - conditions:
-          - condition: template
-            value_template: >
-              {{ 'opkald' in (trigger.to_state.state | lower) }}
-        sequence:
-          - action: remote.send_command
-            target:
-              entity_id: remote.tv_stuen
-            data:
-              command: MEDIA_PAUSE
-          - action: notify.alle_enheder
-            data:
-              title: "📞 Messenger-opkald"
-              message: "TV sat på pause — tryk for at genoptage"
-              data:
-                actions:
-                  - action: tv_resume_after_call
-                    title: Genoptag TV
-          - wait_for_trigger:
-              - platform: event
-                event_type: mobile_app_notification_action
-                event_data:
-                  action: tv_resume_after_call
-              - platform: state
-                entity_id: sensor.pixel_10_phone_state
-                to: idle
-            timeout: "00:30:00"
-            continue_on_timeout: true
-          - action: remote.send_command
-            target:
-              entity_id: remote.tv_stuen
-            data:
-              command: MEDIA_PLAY
+  - action: notify.alle_enheder
+    data:
+      title: "📞 Messenger-opkald"
+      message: "TV sat på pause, tryk for at genoptage"
+      data:
+        tag: tv_pause_call
+        actions:
+          - action: tv_resume_after_call
+            title: Genoptag TV
 ```
-
-30 minutter for Messenger mod 2 timer for almindelige opkald afspejler virkeligheden. Messenger-videoopkald varer sjældent mere end en halv time, mens en almindelig samtale med forældrene sagtens kan tage halvanden time.
 
 ## Det, det faktisk løser
 
 Jagten på fjernbetjeningen. Det er det hele. Det lyder som en lille ting. Men efter et par uger uden lægger man mærke til, hvor tit det skete, og at det første, man gjorde, når samtalen var slut, var at finde fjernbetjeningen og trykke play. Det er ikke det, man vil tænke på.
 
-Automationen arbejder i stilhed. Der kommer ingen besked om, at TV'et er sat på pause, medmindre det er et Messenger-opkald, hvor knappen er nødvendig. Almindelige opkald: den sætter på pause, man taler, den fortsætter. Intet at bekræfte, intet at trykke på.
+Helt stille er den ikke: hver pause og hver genstart sender en besked til min gruppe `notify.alle_enheder`, med samme tag, så den anden afløser den første. Derudover er der intet at bekræfte og intet at trykke på. Den sætter på pause, man taler, den fortsætter.

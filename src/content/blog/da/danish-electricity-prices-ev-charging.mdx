@@ -3,7 +3,7 @@ title: "Elspotpriser i Home Assistant: find de billige timer til elbilen"
 seoTitle: "Elspotpriser i Home Assistant: billige timer til elbilen"
 description: "Energi Data Service til spotpriser i realtid, et trappediagram i ApexCharts og det billigste ladevindue, plus den Elroq-automation, jeg siden har stoppet."
 pubDate: 2025-05-02
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 tags: ["energi", "ev", "automatisering"]
 lang: "da"
 translationKey: "danish-electricity-prices-ev-charging"
@@ -16,6 +16,8 @@ faqs:
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Opdatering, december 2026:** Energivisningen flyttede den 26. november til mit nye hoveddashboard, [Our Home](/da/blog/our-home-dashboard-2026/). Jeg har skrevet afsnittet om den om.
 
 **Opdatering, november 2026**
 
@@ -142,21 +144,19 @@ content: >
 
 Logikken: find dagens laveste pris, og udvid tidsrummet med alle tilstødende timer, der ligger højst 25 % over den. Kortet opdaterer sig selv, når sensoren ændrer sig, så der skal ingen separat automation til.
 
-## Visningen på min tablet
+## Energivisningen i Our Home
 
-![Visningen Energy på vægtabletten: et trappediagram over elprisen i dag og i morgen, en række om spidstarif, rækker med gårsdagens forbrug og månedens besparelse og et prognosediagram fra Carnot](/blog-images/energy-prices-tablet-view.webp)
+Øverst står den aktuelle pris sammen med «Cheap now», «Normal price» eller «Expensive now», med alle tariffer og moms. «Cheapest rest of today» finder den længste række af kommende timer, hvor prisen højst ligger 25 procent over den laveste, og viser den som et tidsrum sammen med den laveste pris. «Cheapest tomorrow» gør det samme for det næste døgn og kommer kun frem, når `binary_sensor.energi_tomorrow_valid` er tændt.
 
-Det her er visningen Energy på vægtabletten. Diagrammet øverst er trappediagrammet fra eksemplet, bare som en almindelig orange linje. I november ligger prisen mellem 2 og 7 kr/kWh, for sensorens pris indeholder allerede nettariffen. Grænserne for grøn, orange og rød fra eksemplet ville give rødt hele døgnet, så jeg har droppet farverne.
+Det næste kort viser, i hvilke timer nettariffen topper, og hvor meget den lægger oveni. Det regnes ud fra attributten `tariffs`, hvor integrationen har mit netselskabs timetariffer. En skabelon tager de timer, der ligger inden for 10 procent af den højeste tarif, og trækker medianens tarif fra. I de timer skifter den anden linje til «Peak tariff right now: avoid heavy loads».
 
-Diagrammet viser i dag og i morgen. Før kl. 13 findes morgendagens priser ikke, så visningen har to diagramkort, ét over 24 timer og ét over 48, og `binary_sensor.energi_tomorrow_valid` afgør, hvilket der vises. Sensoren slår til omkring kl. 13, når integrationen har hentet morgendagens priser. På billedet er højre halvdel i morgen: 6,63 kr kl. 17, næsten tre gange så meget som de 2,30 kr kl. 4.
+Diagrammet er ét `apexcharts-card` over 48 timer fra midnat: i dag i orange og i morgen i grønt, begge som bløde flader med en prik på den billigste time og en streg ved nu. Under det ligger Carnots prognose fra attributten `forecast` som en stiplet grå linje fra i overmorgen med en grøn prik på hver dags billigste time. Det er ikke faste priser, så jeg bruger den til at se mønsteret.
 
-Rækken under diagrammet, «Peak grid tariff 17–21 · +0.32 kr/kWh», regnes ud fra attributten `tariffs`, hvor integrationen har min netvirksomheds timetariffer. En skabelon finder de timer, der ligger inden for 10 procent af den højeste tarif, og trækker tariffen for den time, der ligger på medianen fra. I dag giver det kl. 17 til 21 og 0,32 kr/kWh. Mens klokken er mellem 17 og 21, skifter rækkens anden linje til «Peak tariff right now: avoid heavy loads».
+Forbrugskortene kommer fra Eloverblik, som er mindst et døgn forsinket. En automation gemmer døgnets timepriser kl. 12.00 og igen kl. 23.55. Når måledata kommer, ganger en anden automation hver times kWh med den times pris, én gang for hvert helt døgn, og sammenligner med det samme forbrug til døgnets gennemsnitspris. Forskellen er tallet «saved», både for det senest beregnede døgn og lagt sammen for måneden, og sidste måned står ved siden af. Det viser, hvad det er værd at flytte forbruget, og er ikke en besparelse i forhold til en fast elpris.
 
-Rækkerne «Today» og «Tomorrow» viser laveste og højeste time og gennemsnittet, hentet fra `raw_today`, `raw_tomorrow` og `today_mean`. «Best time today» ser kun på timerne fra nu og frem, så sent på aftenen peger den på kl. 23, som på billedet. Ikonet er grønt, når den billigste time er nu, gult, når den ligger inden for to timer, og ellers blåt.
+Indtil den 26. november stod det samme på en tabletside, der så sådan ud:
 
-De to øverste rækker kommer fra Eloverblik, der leverer forbrug et døgn forsinket. Derfor står der 2026-11-07. En automation gemmer døgnets 24 priser kl. 23.55. Når måledata kommer, ganger en anden automation hver times kWh med den times pris og sammenligner med samme forbrug til døgnets gennemsnitspris. Forskellen er tallet «saved»: 8,98 kr for i går og 73 kr for måneden. Det er værdien af at flytte forbrug, ikke en besparelse i forhold til en fast elpris.
-
-Diagrammet til højre er Carnots prognose, som integrationen leverer i attributten `forecast` som timepriser for de kommende dage. Jeg tegner den fra i overmorgen, for de to dage før har rigtige priser. De grønne prikker er hver dags billigste time. På billedet ligger prognosen lavere end de rigtige priser, så jeg bruger den til at se mønsteret: hvilken dag der bliver billig. Den pris, der tæller, kommer kl. 13 dagen før.
+![Den gamle Energy-visning på vægtabletten i november 2026: et trappediagram over elprisen i dag og i morgen, en række om spidstarif, rækker med gårsdagens forbrug og månedens besparelse og et prognosediagram fra Carnot](/blog-images/energy-prices-tablet-view.webp)
 
 ## Automationen, der styrede opladningen
 

@@ -3,7 +3,7 @@ title: "Bathroom Fan Monitoring in Home Assistant: XIAO ESP32-C3 Bluetooth Proxy
 seoTitle: "Fresh Intellivent Sky Fan in Home Assistant via BLE Proxy"
 description: "Setting up a XIAO ESP32-C3 as a Home Assistant Bluetooth proxy, adding Fresh Intellivent Sky fans over BLE, and a crash that looked like bad range but wasn't."
 pubDate: 2026-07-08
-updatedDate: 2026-08-27
+updatedDate: 2026-12-03
 verifiedOn: "HA 2026.8"
 tags: ["esp32", "sensors", "automation"]
 lang: "en"
@@ -32,7 +32,7 @@ Once it's added as an ESPHome device, it registers itself as a Bluetooth adapter
 
 Home Assistant's host Bluetooth radio covers roughly one room, maybe two with clear line of sight. Everything past that is a dead zone for any BLE-only integration. There's no Zigbee-style mesh and no repeater logic, just "in range" or "not in range." A single $5 ESP32 board fixes an entire dead zone at once, and you can drop more of them anywhere you have USB power. Each one just adds coverage, with no pairing or per-device configuration required on the proxy side.
 
-I run this alongside a [Google Find My setup](/en/blog/google-find-my-home-assistant/) that also depends on Bluetooth. The FAQ there specifically calls out an ESP32 BLE proxy as the right tool when you need a reading in seconds rather than "whenever a phone walks past."
+I used to run this alongside a [Google Find My setup](/en/blog/google-find-my-home-assistant/) that also depends on Bluetooth, and removed that one in August 2026. Its FAQ calls out an ESP32 BLE proxy as the right tool when you need a reading in seconds rather than "whenever a phone walks past."
 
 ## Adding the Fresh Intellivent Sky fans
 

@@ -1,38 +1,40 @@
 ---
 title: "Den Bosch-Geschirrspüler in Home Assistant nach Strompreis einplanen"
 seoTitle: "Bosch-Geschirrspüler nach Strompreis in Home Assistant"
-description: "Die Ansicht Appliances auf dem Tablet steuert Bosch-Geschirrspüler und Miele-Waschmaschine: Eine Kachel wählt die günstigste Stunde, ein Diagramm zeigt, warum."
+description: "Wie mein Bosch-Geschirrspüler in der günstigsten Stromstunde startet, was ausfiel, als die Verzögerung verschwand, und wie es die Miele daneben macht."
 pubDate: 2025-08-22
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
+verifiedOn: "HA 2026.12"
 tags: ["energie", "dashboard"]
 lang: "de"
 translationKey: "ha-appliances-dashboard"
 heroImage: "/blog-images/appliances-tablet-view-2026.jpg"
 faqs:
   - question: "Kann Home Assistant eine Bosch-Spülmaschine zu einer bestimmten Uhrzeit starten?"
-    answer: "Ja. Mit der Integration Home Connect Alt hat die Spülmaschine eine Auswahl für den verzögerten Start. Man stellt die Verzögerung ein, drückt Start, und die Maschine wartet. Eine Automatisierung kann die Verzögerung aus der günstigsten Stromstunde berechnen. Vorher müssen die Tür geschlossen und der Fernstart an der Maschine aktiviert sein."
+    answer: "Ja. Mit der Integration Home Connect Alt hat die Spülmaschine eine Zeit-Entität für den verzögerten Start. Man schreibt die Uhrzeit hinein, zu der sie starten soll, prüft, ob der Wert angekommen ist, und drückt dann Start. Vorher müssen die Tür geschlossen und der Fernstart an der Maschine aktiviert sein."
   - question: "Wo stößt die Steuerung über Home Connect an Grenzen?"
     answer: "Das Programm lässt sich nur vor dem Start ändern. Sobald die Maschine läuft, kann man die Auswahl nur noch lesen. Das ist eine Sperre in Boschs Firmware, nicht in Home Assistant."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Update, November 2026:** Ich habe die Ansicht Appliances auf dem Wandtablet umgebaut und diesen Beitrag neu geschrieben. Die Statuszeilen von Geschirrspüler und Waschmaschine sind größer geworden. Die Waschmaschine zählt jetzt Waschgänge, Strom und Kosten pro Monat, und ein Preisdiagramm unter beiden Karten zeigt, zwischen welchen Stunden die Kachel „Cheapest“ wählt. Der Geschirrspüler läuft über die HACS-Integration Home Connect Alt (`home_connect_alt`), die Entitätsnamen unten sind also die aktuellen.
+**Update, Dezember 2026:** Ein Update von Home Connect Alt hat die Auswahl für den verzögerten Start entfernt, die mein Skript benutzt hat, und eine Zeit lang startete der Knopf für den günstigsten Start die Maschine einfach sofort. Jetzt schreibt das Skript eine Uhrzeit in eine `time`-Entität und startet nur, wenn die Maschine sie bestätigt. Außerdem sind die Karten am 26. November auf ein neues Haupt-Dashboard umgezogen. Die Screenshots hier zeigen die alte Tablet-Ansicht.
 
 </div>
 
-Vom Geschirrspüler hatte ich mir am wenigsten versprochen. Er ist von Bosch, und dazu gibt es die Bosch-App Home Connect. Die ist in Ordnung, aber eben noch eine App. Ich habe ihn vor allem der Vollständigkeit halber in Home Assistant eingebunden.
+Vom Geschirrspüler hatte ich mir am wenigsten versprochen. Er ist von Bosch, mit der App Home Connect. Die ist in Ordnung, aber eben noch eine App. Ich habe ihn vor allem der Vollständigkeit halber eingebunden.
 
-Dann merkte ich, dass sich damit etwas Brauchbares machen lässt: den Spülgang in der günstigsten Stromstunde starten. Die Waschmaschine, eine Miele, bekam später dieselbe Behandlung. Jetzt stehen beide nebeneinander in einer Ansicht auf dem Tablet.
+Dann merkte ich, dass sich damit etwas Brauchbares machen lässt: den Spülgang in der günstigsten Stromstunde starten. Die Waschmaschine, eine Miele, bekam später dieselbe Behandlung.
 
 ## Was der Geschirrspüler bereitstellt
 
-Ich bin von der offiziellen Integration auf die HACS-Variante Home Connect Alt gewechselt, weil sie den eigenen verzögerten Start der Maschine zugänglich macht. Das sind die Entitäten, die ich nutze. `<id>` steht für die Geräte-ID in den echten Namen.
+Ich nutze die HACS-Integration Home Connect Alt (`home_connect_alt`), weil sie den eigenen verzögerten Start der Maschine zugänglich macht. `<id>` steht für die Geräte-ID in den echten Namen.
 
 ```
 sensor.bosch_<id>_bsh_common_status_operationstate          # Ready, Run, DelayedStart, Finished ...
 select.bosch_<id>_programs                                  # Eco50 und die anderen
-select.bosch_<id>_bsh_common_option_startinrelative         # die Verzögerung, z. B. 2:30
+time.bosch_<id>_bsh_common_option_startinrelative           # die Uhrzeit, zu der gespült werden soll
+button.bosch_<id>_bsh_common_option_startinrelative_cancel  # löscht eine gesetzte Startzeit
 binary_sensor.bosch_<id>_bsh_common_status_remotecontrolstartallowed
 switch.bosch_<id>_dishcare_dishwasher_option_halfload
 switch.bosch_<id>_dishcare_dishwasher_option_variospeedplus
@@ -40,91 +42,97 @@ button.bosch_<id>_start_pause
 button.bosch_<id>_stop
 ```
 
-Wichtig ist `startinrelative`. Die Maschine will eine Verzögerung, keine Endzeit. Ich sage ihr in Schritten von einer halben Stunde, wie lange sie warten soll, und drücke dann Start.
+Entscheidend für alles Weitere ist `time...startinrelative`. Trotz des Namens steht darin eine Uhrzeit. Früher habe ich eine Verzögerung in halben Stunden in ein `select` geschrieben. In Version 1.5.1 der Integration, die jetzt läuft, gibt es das nicht mehr. Als es verschwand, konnte das alte Skript keine Verzögerung mehr setzen und drückte trotzdem auf Start.
 
-## Die Karte für den Geschirrspüler
-
-Die Statuszeile oben nimmt den meisten Platz ein. Dort steht „Ready“, „Starts 04:00“, „Done 15:40“ oder „Finished“, und der Kartenhintergrund füllt sich mit einem blauen Balken, während das Programm läuft. Ist die Maschine bereit, zeigt die zweite Zeile das Programm, den günstigsten kommenden Start samt Preis und den aktuellen Preis. Auf dem Screenshot ganz oben steht dort „cheapest start tomorrow 04:00 · 2.30 kr/kWh (now 3.62)“.
-
-Darunter liegen drei Kacheln. Es gibt sie nur, solange die Maschine bereit ist:
-
-- „Cheapest“ zeigt die Uhrzeit und startet beim Antippen das Planungsskript.
-- „Start now“ startet sofort und zeigt den aktuellen Preis, damit ich ihn mit der günstigsten Zeit vergleichen kann.
-- „Finish at“ brauche ich für den umgekehrten Fall. Ich wähle eine Endzeit, eine Automatisierung zieht 90 Minuten ab (sie rechnet mit Eco 50), rundet die Verzögerung auf halbe Stunden ab und schreibt sie in die Maschine. Sie setzt nur die Verzögerung.
-
-Unten sitzen drei Chips: Programm, „Half load“ und „SpeedPerfect+“. Zwei Zeilen erscheinen nur bei Bedarf. Eine rote Zeile „Cancel“ taucht auf, solange ein Start geplant ist oder die Maschine läuft. Eine bernsteinfarbene Zeile „Remote start is off“ taucht auf, wenn ich die Taste an der Maschine vergessen habe.
-
-Hinter „Cheapest“ steckt dieses Skript, hier gekürzt. Das echte prüft zusätzlich, ob die Maschine bereit ist, und schickt eine Benachrichtigung mit Startzeit und Preis:
+## Den günstigsten Start planen
 
 ```yaml
 alias: Schedule dishwasher cheapest start
 sequence:
   - variables:
       best_hour: >
-        {% set ns = namespace(price=999, hour='') %}
-        {% set prices = state_attr('sensor.energi_data_service', 'raw_today')
-           + state_attr('sensor.energi_data_service', 'raw_tomorrow') %}
-        {% for p in prices %}
-          {% if as_timestamp(p.hour) > as_timestamp(now()) + 1800
-                and p.price < ns.price %}
-            {% set ns.price = p.price %}{% set ns.hour = p.hour %}
+        {% set rows = (state_attr('sensor.energi_data_service', 'raw_today') | default([], true))
+                    + (state_attr('sensor.energi_data_service', 'raw_tomorrow') | default([], true)) %}
+        {% set ns = namespace(p=999, h='') %}
+        {% for x in rows %}
+          {% set s = as_timestamp(x.hour) - as_timestamp(now()) %}
+          {% if s > 1800 and s <= 84000 and x.price < ns.p %}
+            {% set ns.p = x.price %}{% set ns.h = x.hour %}
           {% endif %}
         {% endfor %}
-        {{ ns.hour }}
-  - action: select.select_option
+        {{ ns.h }}
+  - variables:
+      start_at: "{{ (as_local(as_datetime(best_hour)) + timedelta(minutes=30)).strftime('%H:%M:00') }}"
+  - action: time.set_value
     target:
-      entity_id: select.bosch_<id>_bsh_common_option_startinrelative
+      entity_id: time.bosch_<id>_bsh_common_option_startinrelative
     data:
-      option: >
-        {% set half_hours = ((as_timestamp(best_hour) - as_timestamp(now())) / 1800) | int %}
-        {{ half_hours // 2 }}:{{ '30' if half_hours % 2 else '00' }}
-  - delay:
-      milliseconds: 800
+      time: "{{ start_at }}"
+    continue_on_error: true
+  - wait_template: "{{ states('time.bosch_<id>_bsh_common_option_startinrelative') == start_at }}"
+    timeout:
+      seconds: 10
+    continue_on_timeout: true
+  - if:
+      - condition: template
+        value_template: "{{ states('time.bosch_<id>_bsh_common_option_startinrelative') != start_at }}"
+    then:
+      - action: notify.alle_enheder
+        data:
+          message: "Die Startzeit ließ sich nicht setzen, die Maschine wurde nicht gestartet."
+      - stop: Delay not confirmed
+        error: true
   - action: button.press
     target:
       entity_id: button.bosch_<id>_start_pause
 ```
 
-Die Preise liefert [Energi Data Service](https://www.energidataservice.dk/) (HACS). Die Integration hat `raw_today` und, sobald die Preise für morgen veröffentlicht sind, `raw_tomorrow`. Das Skript schaut in beide, die günstigste Stunde kann also morgen liegen. Die nächsten 30 Minuten überspringt es, damit es nie die Stunde nimmt, die gerade läuft.
+Das ist gekürzt. Das echte Skript prüft zuerst, ob die Maschine bereit und der Fernstart erlaubt ist, bricht mit einer Meldung ab, wenn keine Preise vorliegen, und sagt danach, wann sie startet und zu welchem Preis.
 
-Zwei Dinge macht es nicht. Es nimmt die günstigste einzelne Stunde und nicht das günstigste Zeitfenster für das ganze Programm. Und weil die Verzögerung auf eine halbe Stunde abgerundet wird, kann die Maschine bis zu 29 Minuten vor der günstigen Stunde anlaufen. Läuft der Spülgang über Nacht, spielt beides keine Rolle.
+Die Preise liefert [Energi Data Service](https://www.energidataservice.dk/) (HACS) mit `raw_today` und, sobald die Preise für morgen da sind, `raw_tomorrow`. Die Suche beginnt 30 Minuten in der Zukunft und reicht etwa 23 Stunden voraus, denn weiter kommt man mit einer Uhrzeit ohne Datum nicht. Die Startzeit wird eine halbe Stunde nach Beginn der günstigen Stunde gesetzt, weil die Integration abrundet. Die Maschine kann trotzdem etwas früher anlaufen.
 
-## Die Karte für die Waschmaschine
+Gewählt wird die günstigste einzelne Stunde, nicht das günstigste Fenster für das ganze Programm. Bei einem Spülgang in der Nacht hat das bisher nichts ausgemacht.
 
-Die Waschmaschine hat dieselbe Statuszeile und denselben Balken, der sich füllt, solange das Programm läuft. „Cheapest“ und „Start now“ erscheinen, sobald ich an der Maschine ein Programm gewählt habe.
+## Die Karten für den Geschirrspüler
 
-Hier funktioniert es anders als beim Geschirrspüler. Einen verzögerten Start nutze ich bei der Miele nicht. „Cheapest“ speichert nur die geplante Startzeit in einem Helfer (`input_datetime.vaskemaskine_planlagt_start`). Zu diesem Zeitpunkt drückt eine Automatisierung auf Start, wenn die Maschine noch wartet und die Fernsteuerung (MobileStart) eingeschaltet ist.
+Im Haupt-Dashboard gibt es die Ansicht Appliances mit einer Statuskarte oben und drei Aktionen, solange die Maschine bereit ist:
 
-Und da liegt der Haken. Die Miele schaltet sich nach etwa 15 Minuten von selbst aus. Liegt die günstigste Stunde mehrere Stunden entfernt, ist die Maschine meist dunkel, wenn es so weit ist, und die Automatisierung kann mir nur noch melden, dass der Start nicht geklappt hat. Das Skript warnt mich gleich, wenn der Start mehr als zehn Minuten entfernt liegt. In der Praxis wähle ich das Programm näher am Zeitpunkt noch einmal, oder ich wasche, wenn die günstige Stunde nah ist.
+- „Best in 24 h“ führt das Skript oben aus.
+- „Finish by“ ist für den umgekehrten Fall da. Ich wähle eine Endzeit, und eine Automatisierung setzt den Start 90 Minuten davor (sie rechnet mit Eco 50), oder zwei Minuten in die Zukunft, falls dieser Zeitpunkt schon vorbei ist. Sie setzt nur die Zeit.
+- „Start“ drückt Start. Ist eine Zeit gesetzt, steht dort „At 04:00“, und eine zusätzliche Karte löscht sie wieder.
 
-![Die Karte der Waschmaschine auf dem Tablet mit Washes, Energy und Cost für den Monat und dem letzten Waschgang](/blog-images/appliances-washing-tiles.webp)
+Darunter liegen Kacheln für Programm, „Half load“ und „SpeedPerfect+“. Die Karten „Cancel program“, „Remote start is off“ und „Dishwasher is off“ erscheinen nur, wenn sie zutreffen.
 
-Die drei Kacheln unten sind neu. „Washes“, „Energy“ und „Cost“ zeigen die Summen für den laufenden Monat, „Last wash“ den jüngsten Waschgang: Programm, kWh, Kronen und Uhrzeit. Endet ein Programm, wartet eine Automatisierung eine Minute und addiert dann den eigenen Stromwert der Maschine für dieses Programm auf drei Zahlenhelfer (`vask_antal_denne_maaned`, `vask_kwh_denne_maaned`, `vask_kr_denne_maaned`). Außerdem schreibt sie die Zeile für den letzten Waschgang. Am Ersten, kurz nach Mitternacht, sichert sie den alten Monat in einem Text-Helfer und setzt die Zähler auf null.
+Eine weitere Automatisierung überwacht die Integration selbst. Ist der Geschirrspüler verbunden, aber die Startzeit-Entität fehlt oder ist nicht verfügbar, während die Maschine bereitsteht, und das 10 Minuten lang, lädt sie die Integration neu, höchstens einmal pro Stunde. Beim verzögerten Start und im Betrieb ist die Entität absichtlich nicht verfügbar, den Unterschied muss sie kennen.
 
-Ich zeige einen Monat, weil ein einzelner Waschgang zu klein ist, um ihn zu spüren. Im Oktober waren es 16 Waschgänge, 9,4 kWh und 14 kr. Das ist weniger als eine Krone pro Waschgang, und an einem einzelnen hätte ich das nie bemerkt. Die Zahl sagt erst etwas, wenn man sie aufsummiert.
+## Die Waschmaschine
 
-Der Preis ist eine Schätzung. Die Kosten sind kWh mal Preis in der Stunde, in der das Programm endet, nicht der Preis jeder Stunde, in der es lief. Bei ein bis zwei Stunden Laufzeit reicht das.
+Die Waschmaschine hat eine Statuskarte mit „Cheapest“ und „Start now“. Beides setzt voraus, dass an der Maschine ein Programm gewählt und die Fernsteuerung eingeschaltet ist.
+
+Sie funktioniert anders als der Geschirrspüler. Einen verzögerten Start nutze ich bei der Miele nicht. „Cheapest“ speichert nur die geplante Startzeit in einem Helfer (`input_datetime.vaskemaskine_planlagt_start`). Zu diesem Zeitpunkt drückt eine Automatisierung auf Start, wenn die Maschine noch wartet und die Fernsteuerung an ist.
+
+Und da liegt der Haken. Die Miele schaltet sich nach etwa 15 Minuten von selbst aus. Liegt die günstigste Stunde mehrere Stunden entfernt, ist die Maschine meist schon aus, wenn es so weit ist, und die Automatisierung kann nur noch melden, dass der Start nicht geklappt hat. Das Skript warnt gleich, wenn der Start mehr als zehn Minuten entfernt ist, und 15 Minuten vorher kommt eine Erinnerung. Bleibt die Tür 45 Minuten nach Programmende zu, bekomme ich ebenfalls eine Meldung.
+
+![Die Karte der Waschmaschine in der alten Tablet-Ansicht, November 2026: Waschgänge, Strom und Kosten des Monats und der letzte Waschgang](/blog-images/appliances-washing-tiles.webp)
+
+Eine Karte unten zählt den Monat: Waschgänge, kWh und Kronen sowie den letzten Waschgang. Endet ein Programm, wartet eine Automatisierung eine Minute, addiert den eigenen Stromwert der Maschine auf drei Zahlenhelfer (`vask_antal_denne_maaned`, `vask_kwh_denne_maaned`, `vask_kr_denne_maaned`) und schreibt die Zeile zum letzten Waschgang. Am Ersten kurz nach Mitternacht sichert sie den alten Monat in einem Text-Helfer und setzt die Zähler zurück.
+
+Ich zeige einen ganzen Monat, weil ein einzelner Waschgang zu wenig ist, um aufzufallen. Im November waren es 20 Waschgänge, 9,7 kWh und 22 kr. Das ist etwas mehr als eine Krone je Waschgang, und an einem einzelnen hätte ich das nie bemerkt.
+
+Der Preis ist eine Schätzung: kWh mal Preis in der Stunde, in der das Programm endet, nicht der Preis jeder Stunde, in der es lief.
 
 ## Das Preisdiagramm
 
-Die Karte unter dem Geschirrspüler macht den Rest lesbar. Die obere Zeile zeigt den aktuellen Preis und die günstigste kommende Stunde. Tippe ich darauf, öffnet sich meine Ansicht Energy. Darunter liegt eine apexcharts-card über 48 Stunden ab Mitternacht: heute in Orange, morgen in Grün, jeweils mit einem Punkt auf der günstigsten Stunde des Tages. Die Daten kommen aus denselben Attributen `raw_today` und `raw_tomorrow`, die auch das Skript liest.
+Die Ansicht Appliances endet mit einer Karte, die den aktuellen Preis und die günstigste kommende Stunde zeigt. Ein Tippen öffnet die Ansicht Energy mit einem Diagramm über 48 Stunden ab Mitternacht, heute und morgen, aus denselben zwei Attributen, die das Skript liest.
 
-![Das Preisdiagramm der Ansicht Appliances mit heute in Orange und morgen in Grün](/blog-images/appliances-price-chart.webp)
+![Das 48-Stunden-Preisdiagramm in der alten Tablet-Ansicht mit heute in Orange und morgen in Grün](/blog-images/appliances-price-chart.webp)
 
-Statuszeile, Kachel „Cheapest“ und Kartenkopf führen dieselbe Suche nach der günstigsten Stunde aus und sind sich deshalb immer einig. Die Punkte im Diagramm markieren die günstigste Stunde des ganzen Tages, auch wenn sie schon vorbei ist. Die Kachel schaut nur nach vorn. Auf dem Screenshot liegt der Punkt für heute bei 05:00, das ist vorbei, also zeigt die Kachel auf den Punkt von morgen um 04:00.
-
-Das Diagramm sagt auch, was eine Kachel nicht kann. Morgen um 04:00 kostet der Strom 2,30 kr/kWh gegen 3,62 jetzt, rund 36 Prozent weniger. Das Tal ist aber breit: Von Mitternacht bis etwa 05:00 bewegt sich der Preis kaum, eine Stunde früher oder später kostet also nichts. Die Abendspitze liegt gegen 17:00 über 6 kr/kWh. Sehe ich das, vertraue ich der einen Uhrzeit auf der Kachel.
-
-## Warum sich der Aufwand lohnt
-
-Eco50 braucht etwa anderthalb bis zwei Stunden. Die Preisunterschied zwischen der günstigsten und teuersten Stunde eines typischen dänischen Werktags beträgt 1–3 DKK/kWh. Bei 0,8 kWh pro Waschgang sind das 0,80–2,40 DKK gespart. Im Einzelfall nicht dramatisch. Über 300 Waschgänge im Jahr summiert es sich, und wichtiger noch: Das Netz wird in Spitzenlastzeiten weniger belastet.
-
-Der eigentliche Vorteil liegt im Verhalten. Ich befülle den Geschirrspüler, wenn er voll ist, tippe eine Kachel an und denke nicht mehr daran. Die Statuszeile sagt mir, wann er startet und wann er fertig ist.
+Das Diagramm sagt, was eine einzelne Uhrzeit nicht kann: wie breit das günstige Tal ist. Bewegt sich der Preis von Mitternacht bis fünf kaum, kostet eine Stunde früher oder später nichts, und ich wähle, was zum Morgen passt.
 
 ## Was nicht funktioniert
 
-Fernstart muss am Bedienfeld der Maschine aktiviert werden. Auf dem Display gibt es ein kleines Symbol dafür. Vergesse ich es, tut der Startbefehl nichts. Ich habe das so oft vergessen, dass die Karte jetzt die bernsteinfarbene Zeile „Remote start is off“ zeigt, allerdings nur, solange die Maschine bereit ist.
+Der Fernstart muss am Bedienfeld der Maschine aktiviert werden. Vergesse ich es, startet nichts. Inzwischen sagt das Dashboard es auf einer Karte und das Skript in einer Meldung.
 
-Programmänderungen über HA funktionieren nur, bevor die Maschine startet. Sobald sie läuft, verschwinden die Programm-Chips und die Kacheln von der Karte, und die Auswahlfelder sind nur noch lesbar. Das ist eine Einschränkung in Boschs Firmware, nicht in HA.
+Programmänderungen aus HA gehen nur vor dem Start. Das ist eine Sperre in Boschs Firmware, nicht in HA.
 
-Dann ist da noch die Meldung am Ende. Wenn das Programm 99 Prozent überschreitet, schickt eine Automatisierung eine Benachrichtigung und spricht eine Ansage auf dem Küchenlautsprecher. Dazu habe ich einen Eintrag im Alert-Ticker auf dem Startbildschirm, „Dishwasher done, empty me!“, der stehen bleibt, bis jemand ihn bestätigt. Die Statuszeile schreibt „open the door to empty“, solange die Tür noch zu ist. Einfach gestrickt, aber ich räume ihn jetzt tatsächlich aus, statt ihn drei Stunden stehen zu lassen.
+Überschreitet das Programm 99 Prozent, schickt eine Automatisierung eine Benachrichtigung und sagt es auf dem Küchenlautsprecher an. Die Maschine meldet „Finished“ nur etwa eine Minute, deshalb merkt sich ein Helfer, dass das Geschirr sauber ist, bis die Tür aufgeht, und das Dashboard zeigt solange „Dishwasher is clean“. Seitdem räume ich ihn tatsächlich aus.

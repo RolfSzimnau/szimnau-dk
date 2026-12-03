@@ -2,6 +2,7 @@
 title: "Vier unabhängige DMI-Unwetterwarnungen in Home Assistant"
 description: "Die integrierte MeteoAlarm-Integration zeigt nur eine Warnung. cap_alerts erzeugt eine Entität pro DMI-Warnung: Sturm, Starkregen, Schnee und Hitze getrennt."
 pubDate: 2026-07-18
+updatedDate: 2026-12-03
 verifiedOn: "HA 2026.7"
 tags: ["wetter", "benachrichtigungen", "dashboard", "automatisierung"]
 lang: "de"
@@ -13,6 +14,8 @@ faqs:
   - question: "Zu welcher MeteoAlarm-Region gehört meine dänische Kommune?"
     answer: "Dänemark hat an Land nur 8 Regionen (DK001 bis DK008) und dazu rund 20 Seegebiete. Die Kommune Kolding liegt in DK005 »Syd- og Sønderjylland«. Prüf das im Feed auf feeds.meteoalarm.org nach, statt zu raten. Lokale Namen wie »Trekantområdet« sind keine MeteoAlarm-Regionen."
 ---
+
+**Update, Dezember 2026:** Mein Haupt-Dashboard seit dem 26. November, Our Home, kommt ohne AlertTicker-Card aus. Jeder der vier Warnsensoren hat eine eigene Karte, die nur erscheint, solange die Warnung aktiv ist, und eine weitere Karte meldet, wenn sich die Sensoren nicht auslesen lassen. Was der Beitrag HACS nennt, heißt ab Home Assistant 2026.11 Marketplace. In den Entitäts-IDs steht `<place>` für mein eigenes Präfix.
 
 An dem Abend, an dem ich das hier gebaut habe, liefen beim dänischen Wetterdienst DMI zwei gelbe Warnungen gleichzeitig für meine Region: Gewitter bis 20 Uhr und Hitze bis 18 Uhr. Home Assistant bringt eine eingebaute MeteoAlarm-Integration mit, die eigentlich beide zeigen sollte. Sie kann aber nur eine Warnung gleichzeitig darstellen. Die andere verschwindet einfach.
 
@@ -64,9 +67,9 @@ Die cap_alerts-Entitäten sind dynamisch mit Hash-Suffixen (`sensor.cap_alerts_m
 {{ ns.hit }}
 ```
 
-Das ist das State-Template für `binary_sensor.jordrup_wind_warning` (als Template-Helfer im UI angelegt, ohne YAML-Dateien). Die Awareness-Type-Codes: **1** Wind, **2** Schnee/Eis, **3** Gewitter, **5** Hitze, **10/12/13** Regen/Überflutung. Gewitter (3) zählt bei mir bewusst als Sturm. DMI gibt Böenwarnungen als „Thunderstorm" heraus, und ein strikter Windfilter hätte die aktive Warnung an jenem Abend versteckt.
+Das ist das State-Template für `binary_sensor.<place>_wind_warning` (als Template-Helfer im UI angelegt, ohne YAML-Dateien). Die Awareness-Type-Codes: **1** Wind, **2** Schnee/Eis, **3** Gewitter, **5** Hitze, **10/12/13** Regen/Überflutung. Gewitter (3) zählt bei mir bewusst als Sturm. DMI gibt Böenwarnungen als „Thunderstorm“ heraus, und ein strikter Windfilter hätte die aktive Warnung an jenem Abend versteckt.
 
-Die vier Sensoren: `jordrup_wind_warning` (1+3), `jordrup_rain_flood_warning` (10/12/13), `jordrup_snow_ice_warning` (2) und `jordrup_heat_warning` (5).
+Die vier Sensoren: `<place>_wind_warning` (1+3), `<place>_rain_flood_warning` (10/12/13), `<place>_snow_ice_warning` (2) und `<place>_heat_warning` (5).
 
 ## Die Ticker-Karte
 
@@ -76,22 +79,22 @@ Mit stabilen Binärsensoren ist der Dashboard-Teil trivial. Ich nutze [AlertTick
 type: custom:alert-ticker-card
 cycle_interval: 6
 alerts:
-  - entity: binary_sensor.jordrup_wind_warning
+  - entity: binary_sensor.<place>_wind_warning
     state: "on"
     message: "⚠️ Storm / High Wind Warning"
     priority: 1
     theme: emergency
-  - entity: binary_sensor.jordrup_rain_flood_warning
+  - entity: binary_sensor.<place>_rain_flood_warning
     state: "on"
     message: "🌧️ Heavy Rain / Flash Flood Alert"
     priority: 2
     theme: warning
-  - entity: binary_sensor.jordrup_snow_ice_warning
+  - entity: binary_sensor.<place>_snow_ice_warning
     state: "on"
     message: "❄️ Severe Snow / Ice Warning"
     priority: 2
     theme: warning
-  - entity: binary_sensor.jordrup_heat_warning
+  - entity: binary_sensor.<place>_heat_warning
     state: "on"
     message: "🌡️ Extreme Heat Warning"
     priority: 3

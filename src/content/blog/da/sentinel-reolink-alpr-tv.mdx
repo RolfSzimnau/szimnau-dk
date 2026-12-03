@@ -2,7 +2,7 @@
 title: "Nummerpladegenkendelse og TV-snapshots fra en Reolink CX810"
 description: "Sådan fik jeg et Reolink CX810 4K PoE-kamera til at læse nummerplader med AI og sende et billede direkte til TV'et, når nogen kører ind i indkørslen."
 pubDate: 2025-09-19
-updatedDate: 2026-11-05
+updatedDate: 2026-12-03
 tags: ["kamera", "sikkerhed", "medier"]
 lang: "da"
 translationKey: "sentinel-reolink-alpr-tv"
@@ -15,6 +15,8 @@ faqs:
 ---
 
 **Opdatering, november 2026:** Home Assistant 2026.11 har gjort den gamle handling `notify.android_tv_*` forældet, og den holder op med at virke i version 2027.5. Derfor bruger TV-eksemplerne nu `nfandroidtv.send_message`. HA henter selv billedet fra kameraet og sender det til TV'et, så URL'en med tidsstemplet er væk, og `interactive: true` afløser `interrupt: 1`. Sætningen om telefonerne er også rettet, men det skyldes ikke den nye version. Fejlen længere nede skete med den gamle handling, og derfor står der stadig `notify.android_tv`.
+
+**Opdatering, december 2026:** `interactive: true` er taget ud af eksemplerne. Jeg påstod, at det tvang beskeden frem på et TV, der var i gang med noget. Biblioteket skriver kun, at flaget gør notifikationen interaktiv, og beskeden kommer frem hos mig uden.
 
 Vi har aldrig fået sat en dørklokke med kamera op. Reolink CX810, der peger ned mod indkørslen, endte med at gøre mere, end en dørklokke ville have gjort: uden abonnement, uden app og med TV'et som skærm til beskederne i stedet for en telefon, man måske ikke kigger på.
 
@@ -57,17 +59,22 @@ Det bedste resultat af de to forsøg vinder. Det gemmes i `input_text.last_5_pla
 
 ```yaml
 action: nfandroidtv.send_message
+continue_on_error: true
 target:
-  entity_id: notify.android_tv_fire_tv_192_168_1_40
+  entity_id: notify.android_tv_fire_tv_192_168_x_x
 data:
-  message: "🚗 Bil registreret! Nummerplade: {{ plate_text }}"
+  message: "🚗 Bil registreret ved indkørslen"
   image:
     media_content_id: media-source://camera/camera.sentinel_fluent
     media_content_type: image/jpeg
-  interactive: true
+  position: bottom-right
+  duration:
+    seconds: 10
+  background_color: black
+  transparency: 25%
 ```
 
-`interactive: true` tvinger beskeden frem, også når TV'et er i gang med noget. Billedet vises i hjørnet med nummerpladen nedenunder. Man ser en film, en bil kører ind, og et lille billede med nummerpladen dukker op i hjørnet. Man kaster et blik på det og ignorerer det eller tager telefonen. Man skal ikke finde telefonen frem for at tjekke eller åbne en app.
+Sådan sendes beskeden om en bil i dag. De sidste fire felter bestemmer udseendet: et stort billede nederst til højre i 10 sekunder på en sort baggrund med 25 % gennemsigtighed. Dengang nummerpladerne stadig blev læst, stod nummeret med i teksten. Man ser en film, en bil kører ind, og billedet dukker op i hjørnet. Man kaster et blik på det og ignorerer det eller tager telefonen. Man skal ikke finde telefonen frem for at tjekke eller åbne en app.
 
 Telefonerne får deres eget billede via `notify.mobile_app_*` med ét kald pr. enhed.
 
@@ -97,13 +104,12 @@ Tre rettelser i denne rækkefølge:
 - action: nfandroidtv.send_message
   continue_on_error: true
   target:
-    entity_id: notify.android_tv_fire_tv_192_168_1_40
+    entity_id: notify.android_tv_fire_tv_192_168_x_x
   data:
     message: "🚗 {{ plate_text }}"
     image:
       media_content_id: media-source://camera/camera.sentinel_fluent
       media_content_type: image/jpeg
-    interactive: true
 ```
 
 Svarer TV'et ikke i tide, eller falder integrationen ud igen, kommer beskederne til telefonerne stadig igennem. TV'et er rart at have. Telefonerne er ikke til forhandling.

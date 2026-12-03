@@ -2,21 +2,23 @@
 title: "The Right Way to Run Home Assistant on Proxmox"
 description: "Moving Home Assistant from Raspberry Pi 4 to a Dell OptiPlex 7060 on Proxmox VE: VM sizing, USB passthrough, and why snapshots changed how I handle updates."
 pubDate: 2024-11-15
-updatedDate: 2026-11-22
+updatedDate: 2026-12-03
 tags: ["infrastructure"]
 lang: "en"
 translationKey: "proxmox-home-assistant-setup"
 heroImage: "/blog-images/proxmox-optiplex-1200.jpg"
 faqs:
   - question: "Why run Home Assistant on Proxmox instead of directly on hardware?"
-    answer: "Proxmox gives you VM snapshots before every update, USB passthrough for Zigbee/Z-Wave dongles, and the ability to run other services alongside Home Assistant, all on the same machine."
+    answer: "Proxmox gives you VM backups and snapshots, USB passthrough for Zigbee, Z-Wave or Thread radios, and the option of running other services next to Home Assistant on the same machine."
   - question: "What hardware specs are recommended for Home Assistant on Proxmox?"
-    answer: "A Dell OptiPlex 7060 with 16 GB RAM and a 256 GB SSD works well. Assign 2 CPU cores and 4 GB RAM to the Home Assistant VM. An SSD is essential, because SD cards fail under HA's write load."
+    answer: "A used business mini PC is plenty. My host has an Intel Core i7-8700T, 16 GB RAM and a 256 GB SATA SSD, and the Home Assistant VM gets 2 cores, 7 GB RAM and a 32 GB disk. Use an SSD, because SD cards fail under HA's write load."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
 **Update, November 2026:** I wrote this in 2024, and parts of it no longer made sense for the setup I run today. The hardware table below is not what the host runs on now: it is an Intel Core i7-8700T with 16 GB of RAM and a single 256 GB SATA SSD. I have left the rest as I wrote it. My newer post, [Proxmox for Home Assistant: Off-Site Backups, Safe Auto-Updates and Phone Alerts](/en/blog/proxmox-self-maintaining-backups-updates/), describes how the host is run today.
+
+**Added December 2026:** More has changed since. The Home Assistant VM has 2 cores, 7 GB of RAM and a 32 GB disk, not the settings shown further down, and it is the only guest on the host. The runner, the Supervised test container and the other services in the last section are gone. I no longer use the community-scripts helpers, and I no longer take a snapshot by hand before updates. A Home Assistant automation makes a full backup and installs pending updates on Sunday night, leaving out a Core release ending in .0, and the host updates itself later that morning once a backup is confirmed. The radio stick passed through to the VM is a Home Assistant Connect ZBT-2 running Thread. Of the WiZ bulbs, four lamps are in Home Assistant today.
 
 </div>
 

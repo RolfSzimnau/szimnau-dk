@@ -3,7 +3,7 @@ title: "AI-kamera i Home Assistant: notifikationer, der faktisk giver mening"
 seoTitle: "AI-kamera i Home Assistant: notifikationer der giver mening"
 description: "Sådan sender Sentinel-kameraet nyttige beskeder i stedet for 40 bevægelsesalarmer om dagen: én automation, en lydløs-kontakt og knapper i notifikationen."
 pubDate: 2025-02-07
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 tags: ["kamera", "sikkerhed"]
 lang: "da"
 translationKey: "sentinel-ai-camera-ha"
@@ -12,10 +12,12 @@ faqs:
   - question: "Hvordan stopper man et overvågningskamera i at sende en strøm af bevægelsesnotifikationer?"
     answer: "Lad automationen reagere på kameraets AI-sensorer for person og køretøj i stedet for rå bevægelse, tilføj en input_boolean til at slå lyden fra, og giv notifikationen knapper til at åbne kameraet, tænde projektøren og slå lyden fra. Så bliver advarslerne til at bruge."
   - question: "Kan kameranotifikationen også vises på TV'et?"
-    answer: "Ja. Samme automation sender et nyt billede fra kameraet til et Fire TV med nfandroidtv.send_message, og interactive: true sørger for, at det kommer frem, mens der spiller noget."
+    answer: "Ja. Samme automation sender et nyt billede fra kameraet til et Fire TV med nfandroidtv.send_message. I selve handlingen vælger man, hvor beskeden skal stå, hvor længe den bliver der, og hvor gennemsigtig baggrunden er."
 ---
 
 **Opdatering, november 2026:** Home Assistant 2026.11 har gjort den gamle handling `notify.android_tv_*` forældet, og den holder op med at virke i version 2027.5. Derfor bruger TV-eksemplet nu `nfandroidtv.send_message`. Resten af indlægget er rettet, så det passer til min opsætning i dag: de ændringer skyldes ikke den nye version. Automationen gemmer heller ikke længere et stillbillede i `/local`, fordi filer dér kan hentes uden login.
+
+**Opdatering, december 2026:** Jeg skrev, at `interactive: true` er det, der får beskeden frem på TV'et, mens der spiller noget. Det kan jeg ikke stå inde for. Biblioteket beskriver flaget som noget, der gør notifikationen interaktiv, og beskederne kommer frem hos mig uden det. Derfor er det væk både fra automationen og fra indlægget. Knapperne i notifikationen åbner nu også overvågningsvisningen på mit nye dashboard.
 
 De første par uger efter jeg satte Sentinel-kameraet op, havde jeg notifikationer for bevægelse slået til. Hver eneste sagde «Bevægelse registreret». Fugle, skygger, en plastikpose, der blæste forbi linsen klokken tre om natten. Jeg slog dem alle fra og lod kameraet hænge der uden at gøre meget nytte i endnu en måned.
 
@@ -84,12 +86,12 @@ action:
         actions:
           - action: URI
             title: Se Kamera
-            uri: homeassistant://navigate/nyt-mobil/overvagning
+            uri: homeassistant://navigate/daily-flow/security
           - action: sentinel_flood_on
             title: Tænd Flood
           - action: sentinel_mute_30
             title: Lydløs 30 min
-        clickAction: /nyt-mobil/overvagning
+        clickAction: /daily-flow/security
   # samme kald går til de to andre enheder
   # her kommer trinnet til TV'et, se længere nede
   - action: input_datetime.set_datetime
@@ -119,6 +121,7 @@ Lydløs-knappen slår kun kontakten til. Nulstillingen er sin egen automation, s
 
 ```yaml
 alias: "Sentinel: Nulstil Lydløs Tilstand"
+mode: restart
 trigger:
   - platform: state
     entity_id: input_boolean.sentinel_notifikation_lydlos
@@ -131,6 +134,8 @@ action:
       entity_id: input_boolean.sentinel_notifikation_lydlos
 ```
 
+Med `mode: restart` begynder de 30 minutter forfra, hvis kontakten slås fra og til igen.
+
 ## Besked på Fire TV
 
 Den samme automation sender også til TV'et i stuen:
@@ -139,26 +144,34 @@ Den samme automation sender også til TV'et i stuen:
   - action: nfandroidtv.send_message
     continue_on_error: true
     target:
-      entity_id: notify.android_tv_fire_tv_192_168_1_40
+      entity_id: notify.android_tv_fire_tv_192_168_x_x
     data:
       message: "{{ '\U0001F697 Bil registreret ved indkørslen' if trigger.id == 'bil' else '\U0001F464 Person registreret udenfor' }}"
       image:
         media_content_id: media-source://camera/camera.sentinel_fluent
         media_content_type: image/jpeg
-      interactive: true
+      position: bottom-right
+      duration:
+        seconds: 10
+      background_color: black
+      transparency: 25%
 ```
 
-HA henter selv et nyt billede fra kameraet og sender selve billedet til TV'et, så der er ingen URL og intet gammelt billede fra cachen. `interactive: true` får det til at dukke op, også mens noget afspilles. Behold `continue_on_error: true`: uden den stopper automationen, hvis TV'et er slukket, og trinnene efter kører aldrig.
+HA henter selv et nyt billede fra kameraet og sender selve billedet til TV'et, så der er ingen URL og intet gammelt billede fra cachen. De sidste fire indstillinger handler kun om udseendet: nederst til højre, 10 sekunder og en sort baggrund med 25 % gennemsigtighed. Tidligere stod der `interactive: true` i eksemplet sammen med en påstand om, at det tvang beskeden frem under afspilning. Den forklaring holder ikke, og jeg sender ikke længere flaget med. Behold `continue_on_error: true`: uden den stopper automationen, hvis TV'et er slukket, og trinnene efter kører aldrig.
+
+På TV'et afhænger det hele af appen Notifications for Android TV (port 7676) og den tilhørende integration i HA. HA kan godt få et fint svar tilbage, uden at der sker noget på skærmen. Da jeg den 5. november prøvede mig frem med placeringen, endte `bottom-left` øverst til venstre eller midt ude i siden af skærmen, og til sidst kom der slet ingenting, selv om HA fik status 200. Først da jeg havde været inde i appen på TV'et, sad beskeden, hvor den skulle. Udebliver en besked, så start altså i appen.
 
 ## Dashboard
 
-![Overvågningsvisningen på tabletten: live-kameraet med haven til venstre, seks statusfelter og en liste over seneste hændelser til højre](/blog-images/sentinel-security-view.webp)
+Siden 26. november 2026 har jeg haft ét dashboard, Our Home. Visningen Security har live-billedet fra haven (`custom:advanced-camera-card` med `camera.sentinel_fluent`) og et felt hver for Person, Vehicle, Animal og Motion. Derudover kan jeg styre kameraets projektør, gøre notifikationerne lydløse (samme kontakt som Lydløs-knappen, så et tryk starter også nulstillingen efter 30 minutter) og slå lydoptagelsen til og fra, nu med en bekræftelse. Længere nede viser et markdown-kort med overskriften Recent detections indholdet af `input_text.sentinel_event_log` med det nyeste øverst. Notifikationerne vedhæfter stadig deres stillbillede fra en anden entitet, `camera.sentinel_snapshots_clear`.
 
-På tabletten er overvågningsvisningen delt i to kolonner. Til venstre ligger kamerakortet med live-streamen fra `camera.sentinel_fluent`. Notifikationerne vedhæfter derimod et stillbillede fra en anden entitet, `camera.sentinel_snapshots_clear`. Menuen over billedet hører til kortet selv og ikke til mine automationer.
+Skærmbilledet herunder viser den gamle tabletvisning, som Our Home har afløst.
 
-Højre kolonne har to dele. De små statusfelter øverst viser, hvad sensorerne siger lige nu: grå og «Person clear», mens en sensor er `off`, farvet ikon og «Person detected», mens den er `on`. Skabelonen følger sensoren, så intet skal nulstille feltet. Flood og Audio er knapper: de tænder og slukker projektøren (den samme som knappen «Tænd Flood» i notifikationen) og kameraets lydoptagelse. Under dem ligger loggen «Recent events». Et markdown-kort viser de ti linjer fra `input_text.sentinel_event_log` med den nyeste øverst. Automationen Sentinel event log tilføjer en linje, hver gang en af de fire sensorer bliver `on`, men aldrig når den går tilbage. Hvordan det virker, står i indlægget om [en hændelsesliste med kun registreringer](/da/blog/detection-event-log-home-assistant/). På skærmbilledet sker der ingenting, så alle fire sensorfelter er grå, og listen er fuld af ældre registreringer.
+![Den gamle overvågningsvisning på tabletten, udskiftet i november 2026: live-kameraet med haven til venstre, seks statusfelter og en liste over seneste hændelser til højre](/blog-images/sentinel-security-view.webp)
 
-På telefonen ligger kameraet øverst i visningen, fire statusfelter for bevægelse, person, dyr og køretøj og den samme liste over de seneste hændelser. Statusfelterne følger alle samme mønster:
+Dér viste de små felter, hvad sensorerne sagde lige nu: grå og «Person clear», mens en sensor var `off`, og farvet ikon med «Person detected», mens den var `on`. Flood og Audio var knapper til projektøren og lydoptagelsen. Listen nedenunder er den samme log, som Our Home viser i dag. Automationen Sentinel event log tilføjer en linje, hver gang en af de fire sensorer bliver `on`, men aldrig når den går tilbage. Hvordan det virker, står i indlægget om [en hændelsesliste med kun registreringer](/da/blog/detection-event-log-home-assistant/).
+
+Vil du selv lave felterne: Alle fire fulgte dette mønster:
 
 ```yaml
 type: custom:mushroom-chips-card

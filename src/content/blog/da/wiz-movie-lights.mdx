@@ -3,19 +3,21 @@ title: "WiZ-lys, der reagerer på TV'et, uden en knap til biograftilstand"
 seoTitle: "WiZ-lys, der følger tv'et, uden knap til biograftilstand"
 description: "Stuelyset dæmpes, når filmen starter, skrues op ved pause og vender tilbage, når TV'et slukker. Ingen sceneknap, ingen stemmekommando."
 pubDate: 2025-11-14
-updatedDate: 2026-10-01
+updatedDate: 2026-12-03
 tags: ["lys", "medier", "automatisering"]
 lang: "da"
 translationKey: "wiz-movie-lights"
 heroImage: "/blog-images/wiz-home-assistant-cinema-mode.jpg"
 faqs:
   - question: "Hvad starter automationen med filmlys?"
-    answer: "TV'ets medieafspiller. Når den spiller, dæmpes WiZ-lyset i stuen, ved pause bliver det lysere, og når TV'et slukkes, kommer lyset helt tilbage. Der er ingen sceneknap eller stemmekommando."
-  - question: "Hvorfor er der ingen trigger ved solnedgang?"
-    answer: "En tidligere version dæmpede lyset ved solnedgang, uanset om TV'et var tændt, og efterlod stuen mørk, når ingen så noget. TV'ets tilstand viser, hvad der faktisk foregår i rummet, og en betingelse fra kl. 18 klarer de mørke vintereftermiddage."
+    answer: "Skabelonsensoren binary_sensor.tv_watching afgør, om der bliver set tv. Når det er mørkt, dæmpes WiZ-lyset i stuen, pause eller knappen til pauselys gør hjørnelamperne lysere, og når tv'et slukkes, kommer det normale lys tilbage. Der er ingen sceneknap eller stemmekommando."
+  - question: "Reagerer filmlyset på solnedgang?"
+    answer: "Den oprindelige kode i indlægget har ingen trigger ved solnedgang og virker først fra kl. 18. Den nuværende automation tjekker, at solen er nede, og vurderer lyset igen ved solnedgang, så en film, der blev startet ved dagslys, får det dæmpede lys, når det bliver mørkt."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Opdatering, december 2026:** Jeg havde beskrevet TV-entiteten forkert nedenfor: `media_player.tv_stuen` er Google Cast-entiteten, mens integrationen Android TV Remote giver `media_player.tv_stuen_2`. Automationen bruger i dag begge. Når det er mørkt, slukker den loftlyset og sætter hjørnelamperne til 12 % ved 2700 K. Står filmen på pause i 15 sekunder, løftes hjørnelamperne til 40 %. Det samme gør knappen til pauselys, som også virker ved dagslys, mens der bliver set tv. Slukker man tv'et efter mørkets frembrud, går alle fire lamper til 80 %, eller 30 % mellem kl. 22 og 6. Er tv'et tændt, uden at nogen ser noget, står de på 50 %.
 
 **Opdatering, oktober 2026:** Filmlyset er bygget om siden. Det styres nu af én sensor, `binary_sensor.tv_watching`, som alene afgør, om der bliver set TV, og automationen kører kun, når solen er gået ned (`sun.sun` er `below_horizon`) i stedet for efter kl. 18. Pauselyset er en manuel kontakt, `input_boolean.pauselys`, fordi Android TV ikke melder pause i alle apps. Princippet nedenfor holder stadig, men koden er den oprindelige version.
 
@@ -36,7 +38,7 @@ Forskellen på de to typer betyder noget for, hvad der sker, når filmen starter
 
 ## Det, der sætter det i gang
 
-TV-entiteten (`media_player.tv_stuen`) kommer fra integrationen **Android TV**, som er indbygget i HA. Tilføj den under Integrationer med TV'ets IP-adresse.
+TV-entiteten (`media_player.tv_stuen`) kommer fra integrationen **Google Cast**. Integrationen Android TV Remote giver et andet sæt entiteter, `media_player.tv_stuen_2` og `remote.tv_stuen`.
 
 ```yaml
 trigger:
@@ -101,3 +103,5 @@ Det samme sker, når TV'et slukker helt. Uanset om man satte på pause et øjebl
 Jeg prøvede en version, der også dæmpede ved solnedgang, uanset hvad TV'et lavede. Det gav et problem: man kom hjem om aftenen til en mørk stue, selvom ingen havde set noget. TV'ets tilstand er en bedre udløser end solen, fordi den hænger sammen med, hvad der faktisk sker i rummet, og ikke med hvad klokken er udenfor.
 
 Betingelsen om kl. 18 tager sig af det særtilfælde, hvor nogen starter en film kl. 16 om vinteren, og rummet er mørkt nok til, at det gør en forskel. Før det tidspunkt kører automationen simpelthen ikke.
+
+Sådan var den oprindelige version. I dag vurderer automationen lyset igen, når solen går ned.

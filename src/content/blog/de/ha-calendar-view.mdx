@@ -3,7 +3,7 @@ title: "Eine Home-Assistant-Ansicht für die Kalender von vier Personen"
 seoTitle: "Home-Assistant-Kalenderansicht für vier Personen"
 description: "Wie ich vier Google-Kalender und Abfuhrtermine in einer farbcodierten HA-Ansicht zusammengeführt habe, die unseren jahrelang genutzten Wandkalender ersetzt hat."
 pubDate: 2025-07-25
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 tags: ["kalender", "dashboard"]
 lang: "de"
 translationKey: "ha-calendar-view"
@@ -14,10 +14,12 @@ faqs:
   - question: "Kann man von einem Home-Assistant-Dashboard aus Termine in Google Kalender anlegen?"
     answer: "Ja. Mit day_tap_action: add-event auf calendar-card-pro öffnet das Antippen eines Tages ein Formular, das den Termin anlegt. In Google-Kalendern kann man Termine anlegen und löschen, aber nicht bearbeiten, weil die Integration kein Aktualisieren unterstützt."
   - question: "Welche Ansicht von calendar-card-pro passt am besten zu einem Wandtablet?"
-    answer: "Die Rasteransicht mit Zeitachse. Mit view: grid, einem time_grid von 07:00 bis 22:00 und hour_height: 31px passt eine ganze Woche ohne Scrollen auf einen Bildschirm mit 1280×800. Auf dem Handy ist die Liste besser."
+    answer: "Die Rasteransicht mit Zeitachse. Mit view: grid, einem time_grid von 07:00 bis 22:00 und hour_height: 31px passt eine ganze Woche ohne Scrollen auf einen Bildschirm mit 1280×800. Auf dem Handy ist die Liste besser. So war meine alte Tablet-Ansicht eingerichtet."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Update, Dezember 2026:** Seit dem 26. November liegt der Kalender auf meinem neuen Haupt-Dashboard [Our Home](/de/blog/our-home-dashboard-2026/). Die Karte ist jetzt in Version 6.1. Die Kalenderseite ist auf allen Geräten eine Liste über zwei Wochen mit Farblegende, daneben stehen die nächsten drei Abfuhren als Karten. Der Text ist dort weiß, und die Farbe einer Person zeigt nur noch der Balken neben dem Termin, weil roter Text wie ein Alarm wirkt. Das Wochenraster weiter unten gehört zum alten Dashboard auf dem Wandtablet.
 
 **Update, November 2026:** Der Beitrag beschreibt jetzt `custom:calendar-card-pro` v5.1 (HACS), das `atomic-calendar-revive` abgelöst hat. Das Wandtablet zeigt die Woche als Zeitraster, das Antippen eines Tages legt einen Termin an, und ich habe die Farben der Markierungen für ganztägige Termine korrigiert. Die Abschnitte unten habe ich entsprechend neu geschrieben.
 
@@ -84,15 +86,15 @@ Die Müllabfuhr ist grün, die Feiertage sind gelb. Sie stehen in derselben List
 
 ## Was der Müllkalender bringt
 
-Die Integration `affalddk` legt Kalendereinträge für jede Abholart an: Restmüll, Wertstoffe, Papier, Glas. Sie erscheinen als grüne Einträge in der Ansicht. Auf dem Startbildschirm erscheint die Müllkarte erst drei Tage vor einer Abholung, aber hier in der eigenen Kalenderansicht sieht man den ganzen Plan monatelang im Voraus.
+Die Integration `affalddk` legt für jede Abholung einen Kalendereintrag an. Bei uns gibt es drei Arten: Papier, Glas und Metall zusammen, Kunststoff und Getränkekartons zusammen sowie Rest- und Lebensmittelabfall. Sie erscheinen als grüne Einträge in der Ansicht. Der Startbildschirm hat eine Müllkarte, die immer da ist und die nächste Abholung zeigt, und die Kalenderseite zeigt die nächsten drei als Karten neben der Liste.
 
 Das klingt nach wenig. Ist es nicht. Wenn ich weiß, dass das Papier nächsten Donnerstag abgeholt wird, falte ich die Kartons tatsächlich rechtzeitig zusammen, statt sie am Vorabend in die Tonne zu stopfen.
 
-## Wochenraster auf dem Wandtablet
+## Wochenraster auf dem alten Wandtablet
 
 Das Raster habe ich früher übersprungen. Ich hatte eine Monatsansicht ausprobiert, und sie sah gut aus, aber ich nutzte sie wie den Papierkalender: nicht oft genug und nur, um ein bestimmtes Datum nachzusehen. Benutzt habe ich die Liste.
 
-Auf dem Wandtablet wurde das Raster die bessere Ansicht. Dort ist Platz für sieben Tagesspalten mit den Stunden am Rand, und überlappende Termine fallen leicht auf.
+Auf dem alten Dashboard des Wandtablets, das ich bis zum 26. November genutzt habe, war das Raster die bessere Ansicht. Dort ist Platz für sieben Tagesspalten mit den Stunden am Rand, und überlappende Termine fallen leicht auf.
 
 ```yaml
 type: custom:calendar-card-pro
@@ -133,4 +135,4 @@ Mit Google funktioniert das, allerdings mit Einschränkungen. Die Dokumentation 
 
 Ich nutze keine Monatsansicht und keine Kalenderwochen. Und ich bearbeite keine Termine im Dashboard, weil Google das über HA nicht zulässt.
 
-Der Startbildschirm zeigt eine kurze Liste der nächsten fünf Termine aus allen Kalendern zusammen, und ein Antippen öffnet die Kalenderseite. Die Kalenderseite ist auf dem Handy die Liste und auf dem Tablet das Raster. Wenn ich eine Woche vorausplanen möchte, gehe ich dorthin. Im Alltag schaue ich nur auf den Startbildschirm. Mehrere Zoomstufen für dieselben Daten.
+Der Startbildschirm zeigt eine kurze Liste über drei Tage mit höchstens sechs Terminen aus allen Kalendern, und ein Antippen öffnet die Kalenderseite. Sie ist auf allen Geräten eine Liste über zwei Wochen. Wenn ich weiter vorausplanen möchte, gehe ich dorthin. Im Alltag schaue ich nur auf den Startbildschirm. Mehrere Zoomstufen für dieselben Daten.

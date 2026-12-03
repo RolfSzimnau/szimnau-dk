@@ -1,38 +1,48 @@
 ---
 title: "Was an der Roborock-Karte in Home Assistant wirklich nützlich ist"
 seoTitle: "Roborock-Karte in Home Assistant: was wirklich hilft"
-description: "Roborock Q5 Pro in Home Assistant: interaktive Karte per HACS, Raumreinigung nach Segment und Wartungssensoren, die vor leeren Bürsten warnen."
+description: "Roborock Q5 Pro in Home Assistant: die interaktive Karte, die zusätzliche Karten-Integration dahinter, Raumtasten und Verschleiß von Bürsten und Filter."
 pubDate: 2025-04-04
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 tags: ["staubsauger", "dashboard"]
 lang: "de"
 translationKey: "roborock-interactive-map-ha"
 heroImage: "/blog-images/roborock-tablet-view.jpg"
 faqs:
   - question: "Wie bekommt man eine interaktive Live-Karte des Roborock in Home Assistant?"
-    answer: "Die eingebaute Roborock-Integration (braucht ein Cloud-Konto) liefert die Saugroboter-Entität, und die Xiaomi Vacuum Map Card aus HACS zeichnet die Karte live. Ein Tipp auf einen Raum startet die Reinigung dort."
+    answer: "Die eingebaute Roborock-Integration (Anmeldung mit dem Roborock-Konto) liefert die Saugroboter-Entität. Für das Kartenbild nutze ich zusätzlich Roborock Custom Map, und die Xiaomi Vacuum Map Card zeichnet es mit Zonenreinigung und Zielanfahrt."
   - question: "Läuft die Roborock-Integration lokal?"
-    answer: "Offiziell fragt sie die Cloud etwa alle 5 Sekunden ab. Für lokalen Betrieb müsstest du Schlüssel aus der Firmware des Geräts holen. Zum Starten, für den Akku und für die Räume reicht die Cloud völlig."
+    answer: "Home Assistant führt die eingebaute Roborock-Integration als lokales Polling. Für die Einrichtung braucht man trotzdem ein Roborock-Konto."
   - question: "Wie zeigt man den Verschleiß von Bürsten und Filtern in Home Assistant an?"
     answer: "Meldet die Roborock-Integration die verbleibenden Stunden (`sensor.*_filter_time_left` und ähnliche), teilst du in einem Template durch die Nennlebensdauer des Teils und zeigst Prozent und Stunden an, beim Filter zum Beispiel 91 % von 150 h. Begrenze das Ergebnis auf 0 bis 100."
 ---
 
+<div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Update, Dezember 2026:** Ich habe den Beitrag mit meiner Installation abgeglichen. Zwei Dinge fehlten oder waren falsch: Das Kartenbild kommt aus einer zweiten Custom Integration, Roborock Custom Map, und Home Assistant führt die eingebaute Integration als lokales Polling, nicht als Cloud-Polling. Die Tablet-Ansicht, die Prozent-Sensoren und die letzten beiden Automatisierungen stammen aus früheren Ständen und laufen heute nicht.
+
+</div>
+
 Die Roborock-Integration ist direkt in HA eingebaut, kein HACS nötig. Hinzufügen, mit dem Roborock-Konto einloggen (ein Roborock-Cloud-Konto ist erforderlich), der Staubsauger erscheint. Was einem niemand sagt: Das Interessante kommt von einer separaten HACS-Karte, die die Live-Karte rendert.
 
-## Die Roboter-Ansicht auf dem Wandtablet
+## Die Roboter-Ansicht auf meinem früheren Tablet-Dashboard
 
-Auf dem Wandtablet nimmt die Karte die linke Hälfte ein, alles andere steht in einer Spalte rechts. In den Bildern ist die Karte unscharf, weil sie meinen Grundriss zeigt. Der Code weiter unten stammt aus der ersten Version dieses Aufbaus, seine Entitätsnamen und die Prozent-Sensoren sind also veraltet.
+Seit dem 26. November hat das Haupt-Dashboard stattdessen die Ansicht Robots: dieselbe Karte, eine Kachel mit den Saugstufen, „Start“, „Pause“ und „Go home“, die vier Raumtasten (jetzt mit Rückfrage), Wischmodus und Intensität sowie schlichte Kacheln mit den Reststunden von Filter, Bürsten und Sensoren. Ist der Roboter ausgeschaltet, sagt das eine Karte, und die Grundrisskarte verschwindet.
+
+Davor nahm die Karte auf dem Wandtablet die linke Hälfte ein, alles andere stand in einer Spalte rechts. In den Bildern ist die Karte unscharf, weil sie meinen Grundriss zeigt. Der Code weiter unten stammt aus der ersten Version dieses Aufbaus, seine Entitätsnamen und die Prozent-Sensoren sind also veraltet.
 
 ### Karte: Zonen und Ziel anfahren
 
 Auf der Karte lässt sich eine Zonenreinigung zeichnen oder der Roboter an eine bestimmte Stelle schicken. Die Zonenreinigung ist ein Rechteck, das du auf die Karte ziehst, das Anfahren eines Ziels ein einzelnes Antippen. Das Schloss in der Ecke sperrt Verschieben und Zoomen, damit ein versehentliches Anstoßen die Karte nicht verschiebt. Die Kalibrierung kommt aus dem Kartenbild selbst, du setzt also keine Punkte von Hand, und `two_finger_pan` sorgt dafür, dass ein Wischen mit einem Finger die Seite scrollt statt der Karte.
+
+Das Bild hinter der Karte kommt aus der Custom Integration Roborock Custom Map. `<map>` steht für den Namen in meiner Entitäts-ID:
 
 ```yaml
 type: custom:xiaomi-vacuum-map-card
 entity: vacuum.robo
 vacuum_platform: Roborock
 map_source:
-  camera: image.robo_map
+  camera: image.robo_<map>_custom
 calibration_source:
   camera: true
 map_modes:
@@ -45,7 +55,7 @@ two_finger_pan: true
 
 Die vier Schaltflächen (Full, Living, Bedroom, Kitchen) drücken Button-Entitäten, die die Roborock-Integration aus den Routinen anlegt, die in der Roborock-App gespeichert sind. Ein Druck ist ein einziger `button.press`-Aufruf, du musst also keine Raum-IDs nachschlagen. Die Kitchen-Schaltfläche startet eine Routine, die ich „After meals“ genannt habe. Die Chips darunter stellen die Saugstufe ein: Quiet, Balanced, Turbo oder Max, und die aktive ist farbig hervorgehoben.
 
-![Die rechte Spalte der Roboter-Ansicht: Status mit Akku- und Flächen-Chips, Raumschaltflächen, Chips für die Saugstufe, Wartung mit verbleibenden Stunden und der Wischmodus](/blog-images/roborock-tablet-cards.webp)
+![Die rechte Spalte der früheren Roboter-Ansicht, November 2026: Status mit Akku- und Flächen-Chips, Raumschaltflächen, Chips für die Saugstufe, Wartung mit verbleibenden Stunden und der Wischmodus](/blog-images/roborock-tablet-cards.webp)
 
 ### Wartung in Prozent und Stunden
 
@@ -63,12 +73,12 @@ Der Wischmodus ist eine Select-Entität. Die Zeile für die Intensität erschein
 
 ## Die Integration
 
-Cloud-Polling mit 5-Sekunden-Aktualisierung. Lokale Kommunikation ist möglich, erfordert aber das Extrahieren von Schlüsseln aus der Geräte-Firmware. Das habe ich mir gespart. Für alles Wichtige (Reinigung starten, Akku prüfen, Raumsegmente) ist Cloud-Polling schnell genug.
+Home Assistant führt die eingebaute Integration als lokales Polling. Eingerichtet wird sie trotzdem über ein Roborock-Konto.
 
-Entitäten nach der Einrichtung:
+In der ersten Fassung des Beitrags sahen die Entitäten so aus. Meine heißen heute nach dem Roboter, zum Beispiel `vacuum.robo` und `sensor.robo_filter_time_left`:
 
 ```
-vacuum.roborock_s5_max
+vacuum.robo
 sensor.roborock_battery
 sensor.roborock_status
 sensor.roborock_last_clean_area
@@ -84,7 +94,7 @@ sensor.roborock_sensor_dirty_left
 
 ```yaml
 type: custom:xiaomi-vacuum-map-card
-entity: vacuum.roborock_s5_max
+entity: vacuum.robo
 map_source:
   camera: camera.roborock_map
 calibration_source:
@@ -107,7 +117,7 @@ map_modes:
   - template: vacuum_goto
 ```
 
-Raum-IDs finden: Entwicklertools → Template, `{{ state_attr('vacuum.roborock_s5_max', 'room_list') }}` auswerten. Die IDs sind ganze Zahlen, die beim Erstellen der Karte in der App vergeben wurden. Meine fangen bei 16 an, deine werden wahrscheinlich anders sein.
+Raum-IDs finden: Entwicklertools → Template, `{{ state_attr('vacuum.robo', 'room_list') }}` auswerten. Die IDs sind ganze Zahlen, die beim Erstellen der Karte in der App vergeben wurden. Meine fangen bei 16 an, deine werden wahrscheinlich anders sein.
 
 Die Kartenkarte lebt in einem Glas-`stack-in-card`. Kartenkarten brauchen `border-radius: 0` auf der inneren Karte, und der äußere Container braucht `overflow: hidden`. Sonst stehen die quadratischen Ecken der Karte aus der abgerundeten Glasumhüllung heraus.
 
@@ -134,6 +144,8 @@ cards:
 
 ## Wartungssensoren
 
+Auch dieser Abschnitt beschreibt den früheren Stand mit Prozent-Sensoren, die meine heutigen Entitäten nicht haben.
+
 Die Bürsten- und Filtersensoren zählen von 100% auf 0% herunter. Ich ignorierte sie zu lange und bekam dann eine Warnung, dass die Hauptbürste bei 8% war. Sie war *viel* abgenutzter, als eine Prozentzahl vermuten ließ.
 
 Farbige Indikatorkarten für jede Komponente mit `custom:mushroom-template-card` (HACS, Mushroom-Suite) und `card_mod` (HACS):
@@ -158,7 +170,7 @@ trigger:
                 sensor.roborock_side_brush_left]
     below: 20
 action:
-  - service: persistent_notification.create
+  - action: persistent_notification.create
     data:
       title: "Roborock — Wartung prüfen"
       message: >
@@ -167,7 +179,9 @@ action:
       notification_id: roborock_maintenance
 ```
 
-## Die Automatisierung, die ich täglich nutze
+## Reinigen beim Weggehen, Andocken bei Rückkehr
+
+Diese beiden Automatisierungen stammen aus einem früheren Stand. Sie laufen heute nicht, das Muster funktioniert aber.
 
 Reinigen während ich weg bin, andocken bevor ich zurückkomme:
 
@@ -184,12 +198,12 @@ condition:
     after: "09:00:00"
     before: "18:00:00"
   - condition: state
-    entity_id: vacuum.roborock_s5_max
+    entity_id: vacuum.robo
     state: docked
 action:
-  - service: vacuum.start
+  - action: vacuum.start
     target:
-      entity_id: vacuum.roborock_s5_max
+      entity_id: vacuum.robo
 
 alias: Roborock — Andocken bei Rückkehr
 trigger:
@@ -198,12 +212,12 @@ trigger:
     to: home
 condition:
   - condition: state
-    entity_id: vacuum.roborock_s5_max
+    entity_id: vacuum.robo
     state: cleaning
 action:
-  - service: vacuum.return_to_base
+  - action: vacuum.return_to_base
     target:
-      entity_id: vacuum.roborock_s5_max
+      entity_id: vacuum.robo
 ```
 
 Die 5-Minuten-Verzögerung beim Abgang ist wichtig. Ohne sie löst ein kurzer GPS-Ausreißer eine Reinigung aus, und der Staubsauger ist auf halbem Weg durch die Küche wenn ich zwei Minuten später wieder reinkomme.

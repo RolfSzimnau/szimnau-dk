@@ -3,7 +3,7 @@ title: "Proxmox for Home Assistant: Off-Site Backups, Safe Auto-Updates and Phon
 seoTitle: "Proxmox Backups to Google Drive and Safe Auto-Updates"
 description: "How my Proxmox host backs up Home Assistant to Google Drive, updates itself with safety checks, and sends a message to my phone when something fails."
 pubDate: 2026-11-21
-updatedDate: 2026-11-22
+updatedDate: 2026-12-03
 tags: ["infrastructure", "maintenance", "notifications"]
 lang: "en"
 translationKey: "proxmox-self-maintaining-backups-updates"
@@ -67,7 +67,7 @@ Proxmox wants the request body and every header value base64-encoded. My first t
 
 ## Let's Encrypt without opening a port
 
-UniFi's local DNS can point a name at an address but cannot carry a port, so `proxmox.szimnau.dk` would still need `:8006`. A small systemd unit redirects port 443 to 8006 on the host. I limited the rule to the host's own address, because a bare redirect on 443 could also catch HTTPS traffic from guests that crosses the bridge:
+UniFi's local DNS can point a name at an address but cannot carry a port, so a name like `proxmox.example.com` would still need `:8006`. A small systemd unit redirects port 443 to 8006 on the host. I limited the rule to the host's own address, because a bare redirect on 443 could also catch HTTPS traffic from guests that crosses the bridge:
 
 ```bash
 iptables -t nat -A PREROUTING -d <host-ip> -p tcp --dport 443 -j REDIRECT --to-ports 8006
@@ -112,7 +112,7 @@ The unattended Sunday run worked. At 03:00 Proxmox took the backup, at 04:00 the
 
 One check failed. The "Proxmox is up" message after that restart never reached my phone. My best explanation is that Home Assistant answers on port 8123 before its webhooks are registered, so the message hit a closed door. The script now waits two minutes after Home Assistant answers before it sends. I have not restarted the host again to confirm the fix.
 
-The restore works. I downloaded last night's backup from Drive, confirmed that it matched the local file byte for byte (same size and the same MD5 sum), and restored it into a temporary VM with `qmrestore --unique 1`. That took about two minutes. I never started the VM, because a second Home Assistant on the same network and with the same Zigbee dongle would cause trouble. Instead I mounted the data partition read-only through a loop device and found the Home Assistant configuration, the automations and the database in it, and then deleted the VM again. Proxmox does not ship `kpartx`, so `losetup -rP` made the partitions visible.
+The restore works. I downloaded last night's backup from Drive, confirmed that it matched the local file byte for byte (same size and the same MD5 sum), and restored it into a temporary VM with `qmrestore --unique 1`. That took about two minutes. I never started the VM, because a second Home Assistant on the same network and with the same Thread radio would cause trouble. Instead I mounted the data partition read-only through a loop device and found the Home Assistant configuration, the automations and the database in it, and then deleted the VM again. Proxmox does not ship `kpartx`, so `losetup -rP` made the partitions visible.
 
 That proves the files and the disk layout, not that the restored VM boots.
 

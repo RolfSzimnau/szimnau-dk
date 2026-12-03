@@ -1,45 +1,44 @@
 ---
-title: "A Home Assistant Blueprint That Stops the Heat When a Window Opens"
-seoTitle: "Home Assistant Blueprint: Stop the Heat When a Window Opens"
-description: "The radiator turns off when the window opens and back on when it closes, built as a reusable Blueprint so the next room takes 30 seconds."
+title: "Stop the Heat When a Window Opens in Home Assistant"
+seoTitle: "Home Assistant: Stop the Heat When a Window Opens"
+description: "How my radiators pause when a window or outside door opens: it began as a Blueprint and is now one automation that finds sensors by room."
 pubDate: 2026-05-17
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
+verifiedOn: "HA 2026.12"
 tags: ["heating", "sensors", "automation"]
 lang: "en"
 translationKey: "window-heating-automation"
 heroImage: "/blog-images/Hjem_MYGGBETT_Hero.jpg.png"
 faqs:
   - question: "How does the window-open heating automation work?"
-    answer: "An IKEA window sensor triggers a Blueprint automation: when the window opens, the Mill radiator's state is snapshotted and heating turns off after a 1-minute delay; closing the window restores the exact previous state."
-  - question: "Why build it as a Blueprint instead of a normal automation?"
-    answer: "Reuse. Adding the next room means picking the Blueprint, a sensor and a radiator: about 30 seconds with no new code. It works for the Mill radiators. The Tado-managed living room needs separate logic."
+    answer: "One automation checks every 30 seconds. It finds the Matter window sensors and the Mill radiators in the same Home Assistant area, switches the radiator off when a window has been open for a minute or an outside door for five, and switches it back to heat when everything in the room has been closed for 90 seconds."
+  - question: "Do I need a Blueprint or one automation per room?"
+    answer: "I started with a Blueprint and one instance per room. I replaced it with a single automation that works from areas and device classes, so a new sensor is covered when it is placed in the right room."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Update, November 2026:** One of the three window sensors has been offline since 3 November, and the Blueprint cannot do anything about a window it cannot see. I added an alert for that and wrote it up in a new section below. I also corrected the entity IDs and the room list: the office and the master bedroom now have their own sensors.
+**Update, December 2026:** The Blueprint described here is no longer what runs. Since 29 November one automation covers every room, and the three Blueprint automations are switched off. The offline window sensor has been paired again. I kept the first version below because the idea still works, and added what replaced it.
 
 </div>
 
 The radiator in my daughter's room was running at full heat with the window wide open. She's almost twenty, and keeping her window shut isn't something that happens reliably. I noticed the window had been open for an hour, heat on, outside temperature around 4°C. Not a disaster, but a predictable waste that would keep repeating.
 
-The fix was a window sensor and one Home Assistant automation. The part I spent an extra hour on was building it as a Blueprint so when the same pattern comes up in another room, it takes 30 seconds, not another afternoon.
+The fix was a window sensor and one Home Assistant automation.
 
 ## Hardware needed: IKEA window sensor + Mill radiator
 
-An **IKEA MYGGBETT** door/window sensor on my daughter's window (`binary_sensor.myggbett_door_window_sensor_door_2`). The radiator is a first-generation **Mill** unit, `climate.louise`, which only supports two modes: `heat` and `off`. I have the same first-gen model in my office.
+Three **IKEA MYGGBETT** door/window sensors over Matter, in my daughter's room, my office and the master bedroom. The radiators in those rooms are **Mill** units. My daughter's is `climate.louise`, with the window sensor `binary_sensor.myggbett_door_window_sensor_door_2`.
 
-The master bedroom and kitchen run newer-gen Mill radiators with more HVAC modes. The Blueprint handles all of them. It snapshots the exact state before turning off and restores it precisely when the window closes, regardless of which mode or temperature the radiator was at.
-
-The living room is a Daikin heat pump controlled by [Tado](/en/blog/tado-home-assistant-dashboard/), a different integration with its own modes. That one gets its own approach.
+The living room is a Daikin heat pump controlled by [Tado](/en/blog/tado-home-assistant-dashboard/), a different integration with its own modes. It is deliberately left out.
 
 The Mill has a built-in open window detection feature, but it works by sensing temperature drops. It's slow to react, and it misses short openings completely. The MYGGBETT sensor is instant and precise.
 
 ![IKEA MYGGBETT sensor mounted on my daughter's window](/blog-images/home_MYGGBETT.jpg)
 
-## Building the Home Assistant Blueprint
+## The first version: a Blueprint
 
-Rather than hardcoding my daughter's entities, I built the logic as a Blueprint at `/config/blueprints/automation/homeassistant/window_heating_control.yaml`. The inputs are a window sensor, a climate entity, and a configurable delay:
+Rather than hardcoding my daughter's entities, I built the logic as a Blueprint at `/config/blueprints/automation/homeassistant/window_heating_control.yaml`. The inputs are a window sensor, a climate entity and a delay:
 
 ```yaml
 blueprint:
@@ -64,7 +63,7 @@ blueprint:
           unit_of_measurement: min
 ```
 
-The automation instance for my daughter's room is three lines:
+The automation for my daughter's room was then a few lines:
 
 ```yaml
 - alias: "Window → Heating: Daughter's room"
@@ -76,9 +75,7 @@ The automation instance for my daughter's room is three lines:
       delay_minutes: 1
 ```
 
-## State snapshot and restore
-
-The Blueprint doesn't just turn the radiator off. It saves the exact state first using a dynamic scene:
+It saved the radiator's state with a dynamic scene before switching it off, and restored that scene when the window closed:
 
 ```yaml
 - action: scene.create
@@ -93,8 +90,6 @@ The Blueprint doesn't just turn the radiator off. It saves the exact state first
     hvac_mode: "off"
 ```
 
-The scene ID is derived from the automation's own entity ID: unique per instance, no manual naming needed. When the window closes, the Blueprint restores that exact scene:
-
 ```yaml
 - action: scene.turn_on
   target:
@@ -102,65 +97,94 @@ The scene ID is derived from the automation's own entity ID: unique per instance
   continue_on_error: true
 ```
 
-This means it restores whatever the radiator was doing (18°C, 22°C, already off), not just a hardcoded `heat` mode. The `continue_on_error: true` handles the edge case where the window closes before the automation has ever fired (no snapshot exists yet).
+With a `for:` delay on the opened trigger, a quick airing didn't touch the heat.
 
-## The 1-minute delay
+## Why I replaced it
 
-The `for: minutes: !input delay_minutes` on the opened trigger is what makes this practical. When the window opens, HA starts an internal countdown. If the window closes before the minute is up, the trigger is cancelled and the automation never fires. A quick airing doesn't kill the heat.
+Every new sensor meant a new automation, and I keep buying sensors. Doors were not covered at all. And an automation that only reacts to the moment a window opens has no second chance if the radiator ignores the command. A cloud-connected radiator sometimes does exactly that.
 
-`mode: restart` handles the edge case where a closing trigger arrives while an opened-trigger is still counting down. The closing trigger wins immediately and turns the heat back on. No queuing, no race condition.
+## One automation for every room
+
+The new one, "Dør og vindue: varmepause" (door and window: heating pause), does not name a single sensor or radiator. It runs on a timer:
+
+```yaml
+triggers:
+  - trigger: time_pattern
+    seconds: "/30"
+variables:
+  window_limit_seconds: 60
+  door_limit_seconds: 300
+  settle_seconds: 90
+  retry_seconds: 300
+```
+
+First it collects the openings: every Matter `binary_sensor` with device class `window`, and doors only if I have labelled them as an outside door. The label's id is `yderdor`, so an inside door can never switch off the heat.
+
+```jinja
+{% set ns = namespace(out=[]) %}
+{% for s in states.binary_sensor
+     | selectattr('entity_id', 'in', integration_entities('Matter') + integration_entities('matter'))
+     | selectattr('attributes.device_class', 'defined')
+     | selectattr('attributes.device_class', 'in', ['window', 'door']) %}
+  {% set door = s.attributes.device_class == 'door' %}
+  {% if area_id(s.entity_id) and (not door or s.entity_id in label_entities('yderdor')) %}
+    {% set ns.out = ns.out + [{'area': area_id(s.entity_id), 'door': door, 'state': s.state,
+                               'age': (now() - s.last_changed).total_seconds() | int}] %}
+  {% endif %}
+{% endfor %}
+{{ ns.out }}
+```
+
+Radiators are the `climate` entities from the Mill integration, and a sensor and a radiator belong together when they sit in the same area. A window open for 60 seconds, or an outside door open for 5 minutes, pauses the radiator. When everything in that area has been closed for 90 seconds, it goes back to `heat`.
+
+Nothing counts as done until the radiator's own state says so:
+
+```yaml
+- action: climate.set_hvac_mode
+  continue_on_error: true
+  target:
+    entity_id: "{{ repeat.item.entity }}"
+  data:
+    hvac_mode: "off"
+- wait_template: "{{ is_state(repeat.item.entity, 'off') }}"
+  timeout:
+    seconds: 60
+  continue_on_timeout: true
+```
+
+Before the command, the automation writes the pause into `input_text.vindue_varme_pauset`, so a restart in the middle doesn't leave a room cold with nobody remembering why. A command with no effect is tried again after 5 minutes, and after half an hour of failing to switch back on I get a message on my phone. If I turn a paused radiator on by hand, it is allowed to stay on. A sensor that drops out during a pause holds it for 30 minutes, no longer.
+
+One thing I can't show you yet: when I built it on 29 November, a real pause and restore with an open window had not run. I tested the templates against live state, which is not the same thing.
 
 ## Notifications
 
-When the heating switches off, two things happen: a push notification goes to all devices via `notify.alle_enheder`, and a voice announcement plays on the kitchen speaker:
+When a radiator has been switched off, every phone in the house gets a push through `notify.alle_enheder`, and the kitchen speaker says it in Danish. The first version of this post used `tts.cloud_say`. The live automation uses `tts.speak` with a text-to-speech entity:
 
 ```yaml
-- action: notify.alle_enheder
-  data:
-    title: "Window open"
-    message: "Daughter's window has been open for 1 minute — heating is off"
-- action: tts.cloud_say
+- action: tts.speak
+  continue_on_error: true
   target:
-    entity_id: media_player.hojtaler_kokken
+    entity_id: tts.google_translate_en_com
   data:
-    message: "Daughter's window is open. Heating is off."
-    language: da-DK
+    media_player_entity_id: media_player.hojtaler_kokken
+    message: "{{ repeat.item.room }}: vinduet er åbent. Varmen er slukket."
+    language: da
 ```
 
-## The dashboard card
-
-The AlertTicker card (`custom:alert-ticker-card`) picks up window sensors by `device_class: window`. No manual entity list is needed, so it covers any sensors added later:
-
-```yaml
-type: custom:alert-ticker-card
-show_when_clear: true
-clear_message: "All windows closed — heating active"
-alerts:
-  - device_class: window
-    state: "on"
-    message: "{name} is open — heating may be off"
-    theme: window
-    priority: 2
-```
-
-When all windows are closed, the card shows a green "all clear" slide. When one is open, it switches to an animated alert with the sensor's friendly name in the message.
+A second automation handles forgotten openings. It messages my phone when a door has been open for 15 minutes at any hour, or a window for 2 hours between 07:00 and 22:00, and only when it is below 15°C outside. A sensor with the "no alarm" label (`uden_alarm`) is left out.
 
 ## When a window sensor goes offline
 
-The Blueprint only reacts when a sensor reports `on`. A sensor that reports nothing is invisible to it. If the battery dies or the sensor drops off the Matter network, its state becomes `unavailable`, and opening that window no longer switches anything off. The radiator keeps heating into the open window and nothing tells me.
+Heating control only works for sensors that report. A flat battery or a dropped Matter connection turns the sensor `unavailable`, and opening that window no longer switches anything off.
 
-That is the situation right now. One of my three sensors has been `unavailable` since 15:00 on 3 November. As I write this on 8 November, that is five days. The likely causes are a flat battery or a dropped Matter connection. I haven't confirmed which, and the sensor is still offline, so I can't call this fixed.
+I learned that on 3 November, when one of my sensors went quiet. It was still gone five days later, and it was only paired again on 29 November. All three report a full battery as I write this.
 
-On the evening of 3 November, about two and a half hours after the sensor dropped, I wrote an automation called "Vindue: sensor offline". It lists the three sensors explicitly and sends a push notification to my phone when one has been unavailable for more than six hours. The message says the heating control in that room is blind and tells me to check the battery and re-pair the sensor. Six hours because the healthy sensors were unavailable for 16 seconds at most over the previous week, so short blips don't trigger it.
+The alert I built for it is now called "Dør og vindue: sensor offline". It finds the sensors itself, checks every hour, and sends a message when one has been unavailable for more than six hours. Every morning at 09:00 it repeats the reminder for any that is still gone, and it clears the notification when the sensor returns. Six hours, because the healthy ones were unavailable for 16 seconds at most over the week I measured. It compares the sensor's "last changed" time on a schedule instead of using a `for:` trigger, which a restart would reset.
 
-A `for: hours: 6` trigger has two weak spots. A restart resets the timer, and a sensor that is already unavailable when Home Assistant starts never changes state, so the trigger never fires. This sensor was already offline when I saved the automation, so it was exactly that case. So there is a second trigger: every morning at 09:00 the automation checks all three sensors and sends a message for any that has been unavailable for six hours or more. It nags me every morning until the sensor comes back. Each sensor has its own notification tag, so a new message replaces the old one instead of stacking up.
+## On the dashboard
 
-The last run was 09:00 today. I can only see the last two runs, because the traces were cleared when Home Assistant restarted at 08:44 on 7 November. Yesterday's check looks like it did nothing: the restart had reset the sensor's "last changed" time 16 minutes earlier, so it didn't count as six hours yet. Today's check sent the message.
+The main dashboard shows a "Window open" card only while one of the three is open, with the room names and a note that heating pauses there. The first version used an AlertTicker card on the previous dashboard. The new card still has a fixed list of sensors, so the automations find a new one on their own and the dashboard does not.
 
-An alert doesn't put the heating back in control. Until I change the battery or re-pair the sensor, that room has no window control at all.
+## Adding a room now
 
-## Reusing the Blueprint in other rooms
-
-Settings → Automations → Create → From Blueprint → select "Window → Heating off" → pick the sensor and radiator → save. No new code. That's the whole point of building it as a Blueprint from the start rather than a hardcoded automation.
-
-The office and the master bedroom have their own sensors and Blueprint automations now, with identical configuration apart from the entities. The kitchen Mill radiator will work the same way once it has a window sensor. The Daikin in the living room is a different story: Tado manages that one and will need its own logic when the time comes.
+Pair the sensor, put it in the same area as the room's Mill radiator, and give a door the outside-door label if it should pause the heat. There is no automation to create.

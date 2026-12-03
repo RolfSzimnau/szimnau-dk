@@ -1,38 +1,40 @@
 ---
 title: "Scheduling a Bosch Dishwasher in Home Assistant by Electricity Price"
 seoTitle: "Bosch Dishwasher by Electricity Price in Home Assistant"
-description: "My tablet's Appliances view for a Bosch dishwasher and a Miele washing machine: a Cheapest tile picks the lowest price hour, a chart shows why."
+description: "How my Bosch dishwasher starts in the cheapest electricity hour from Home Assistant, what broke when the delay entity vanished, and the Miele next to it."
 pubDate: 2025-08-22
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
+verifiedOn: "HA 2026.12"
 tags: ["energy", "dashboard"]
 lang: "en"
 translationKey: "ha-appliances-dashboard"
 heroImage: "/blog-images/appliances-tablet-view-2026.jpg"
 faqs:
   - question: "Can Home Assistant start a Bosch dishwasher at a specific time?"
-    answer: "Yes. With the Home Connect Alt integration the dishwasher exposes a delayed-start select. Set the delay, press start, and the machine waits. An automation can work out that delay from the cheapest electricity hour. The door must be closed and remote start enabled on the machine first."
+    answer: "Yes. With the Home Connect Alt integration the dishwasher exposes a time entity for a delayed start. Set the clock time it should start, confirm the value was accepted, then press start. The door must be closed and remote start enabled on the machine first."
   - question: "What are the limitations of controlling a dishwasher via Home Connect?"
     answer: "Programme changes only work before the machine starts. Once it is running, the select entities become read-only. That is a Bosch firmware restriction, not a Home Assistant one."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Update, November 2026:** I rebuilt the Appliances view on the wall tablet and rewrote this post to match. The dishwasher and washing machine status rows are larger. The washing machine now keeps a monthly count of washes, energy and cost, and a price chart under both cards shows what the Cheapest tile chooses between. The dishwasher runs on the HACS integration Home Connect Alt (`home_connect_alt`), so the entity names below are the current ones.
+**Update, December 2026:** An update of the Home Connect Alt integration removed the delayed-start select my script used, and for a while the "cheapest" button simply started the machine at once. The script now sets a start time on a `time` entity and refuses to start unless the machine confirms it. The cards also moved to a new main dashboard on 26 November, so the screenshots here show the previous tablet view.
 
 </div>
 
 The dishwasher was the appliance I expected least from. It's a Bosch. It comes with the Bosch Home Connect app, which is fine but just another app. I connected it to Home Assistant mostly out of completeness.
 
-Then I realised it exposes enough control to do something useful: start the wash in the cheapest electricity hour. The washing machine, a Miele, got the same treatment later. Both now sit in one view on the tablet.
+Then I realised it exposes enough control to do something useful: start the wash in the cheapest electricity hour. The washing machine, a Miele, got the same treatment later.
 
 ## What the dishwasher exposes
 
-I switched from the official integration to the HACS one, Home Connect Alt, because it gives access to the machine's own delayed start. These are the entities I use. `<id>` stands for the appliance ID in the real names.
+I use the HACS integration Home Connect Alt (`home_connect_alt`), because it gives access to the machine's own delayed start. `<id>` stands for the appliance ID in the real names.
 
 ```
-sensor.bosch_<id>_bsh_common_status_operationstate          # Ready, Run, DelayedStart, Finished...
+sensor.bosch_<id>_bsh_common_status_operationstate          # Ready, Run, DelayedStart, Finished ...
 select.bosch_<id>_programs                                  # Eco50 and the rest
-select.bosch_<id>_bsh_common_option_startinrelative         # the delay, e.g. 2:30
+time.bosch_<id>_bsh_common_option_startinrelative           # the clock time the wash should start
+button.bosch_<id>_bsh_common_option_startinrelative_cancel  # clears a set start time
 binary_sensor.bosch_<id>_bsh_common_status_remotecontrolstartallowed
 switch.bosch_<id>_dishcare_dishwasher_option_halfload
 switch.bosch_<id>_dishcare_dishwasher_option_variospeedplus
@@ -40,91 +42,97 @@ button.bosch_<id>_start_pause
 button.bosch_<id>_stop
 ```
 
-The one that matters is `startinrelative`. The machine takes a delay, not a finish time. I give it how long to wait, in half-hour steps, and then press start.
+The one that matters is `time...startinrelative`. Despite the name, it holds a time of day. I used to write a delay in half-hour steps to a `select`. Version 1.5.1 of the integration, which I run now, no longer has it. When that select disappeared, the old script failed to set any delay and went on to press start.
 
-## The dishwasher card
-
-The status row at the top is the largest thing on the card. It says Ready, Starts 04:00, Done 15:40 or Finished, and the card background fills with a blue bar as the programme progresses. When the machine is ready, the second line shows the programme, the cheapest upcoming start and its price, and the price right now. In the screenshot at the top that reads "cheapest start tomorrow 04:00 · 2.30 kr/kWh (now 3.62)".
-
-Under the status row there are three tiles, and they only exist while the machine is Ready:
-
-- **Cheapest** shows the time and runs the scheduling script when I tap it.
-- **Start now** starts at once and shows the current price, so I can compare it with the Cheapest time.
-- **Finish at** is for the other way round. I set a time, an automation subtracts 90 minutes (it assumes Eco 50), rounds the delay down to half an hour and writes it to the machine. It only sets the delay.
-
-Below the tiles are three chips: the programme, Half load and SpeedPerfect+. Two rows appear only when needed. A red Cancel row shows up while a start is scheduled or the machine runs. An amber "Remote start is off" row shows up when I forgot the button on the machine.
-
-The Cheapest tile runs this script, trimmed here. The real one also checks that the machine is Ready and sends a notification with the start time and the price:
+## Scheduling the cheapest start
 
 ```yaml
 alias: Schedule dishwasher cheapest start
 sequence:
   - variables:
       best_hour: >
-        {% set ns = namespace(price=999, hour='') %}
-        {% set prices = state_attr('sensor.energi_data_service', 'raw_today')
-           + state_attr('sensor.energi_data_service', 'raw_tomorrow') %}
-        {% for p in prices %}
-          {% if as_timestamp(p.hour) > as_timestamp(now()) + 1800
-                and p.price < ns.price %}
-            {% set ns.price = p.price %}{% set ns.hour = p.hour %}
+        {% set rows = (state_attr('sensor.energi_data_service', 'raw_today') | default([], true))
+                    + (state_attr('sensor.energi_data_service', 'raw_tomorrow') | default([], true)) %}
+        {% set ns = namespace(p=999, h='') %}
+        {% for x in rows %}
+          {% set s = as_timestamp(x.hour) - as_timestamp(now()) %}
+          {% if s > 1800 and s <= 84000 and x.price < ns.p %}
+            {% set ns.p = x.price %}{% set ns.h = x.hour %}
           {% endif %}
         {% endfor %}
-        {{ ns.hour }}
-  - action: select.select_option
+        {{ ns.h }}
+  - variables:
+      start_at: "{{ (as_local(as_datetime(best_hour)) + timedelta(minutes=30)).strftime('%H:%M:00') }}"
+  - action: time.set_value
     target:
-      entity_id: select.bosch_<id>_bsh_common_option_startinrelative
+      entity_id: time.bosch_<id>_bsh_common_option_startinrelative
     data:
-      option: >
-        {% set half_hours = ((as_timestamp(best_hour) - as_timestamp(now())) / 1800) | int %}
-        {{ half_hours // 2 }}:{{ '30' if half_hours % 2 else '00' }}
-  - delay:
-      milliseconds: 800
+      time: "{{ start_at }}"
+    continue_on_error: true
+  - wait_template: "{{ states('time.bosch_<id>_bsh_common_option_startinrelative') == start_at }}"
+    timeout:
+      seconds: 10
+    continue_on_timeout: true
+  - if:
+      - condition: template
+        value_template: "{{ states('time.bosch_<id>_bsh_common_option_startinrelative') != start_at }}"
+    then:
+      - action: notify.alle_enheder
+        data:
+          message: "The start time could not be set, so the machine was not started."
+      - stop: Delay not confirmed
+        error: true
   - action: button.press
     target:
       entity_id: button.bosch_<id>_start_pause
 ```
 
-The prices come from **Energi Data Service** (HACS), which has `raw_today` and, once tomorrow's prices are published, `raw_tomorrow`. The script looks at both, so the cheapest hour can be tomorrow. It skips the next 30 minutes, so it never picks the hour that is already running.
+This is trimmed. The real script first checks that the machine is Ready and that remote start is allowed, stops with a message if there are no prices, and tells me afterwards when it will start and at what price.
 
-Two things it does not do. It picks the cheapest single hour, not the cheapest window for the whole programme. And because the delay is rounded down to half an hour, the machine can start up to 29 minutes before the cheap hour. For a wash that runs through the night, neither matters.
+The prices come from **Energi Data Service** (HACS), which has `raw_today` and, once tomorrow's prices are published, `raw_tomorrow`. The search starts 30 minutes from now and goes about 23 hours ahead, because a time of day without a date can't point further than that. It sets the start half an hour into the cheap hour, since the integration rounds down. The machine can still start a little before the time shown.
 
-## The washing machine card
+It picks the cheapest single hour, not the cheapest window for the whole programme. For a wash that runs through the night, that hasn't mattered.
 
-The washing machine has the same status row and the same bar, which fills as the programme runs. The Cheapest and Start now tiles appear once I have chosen a programme on the machine.
+## The dishwasher cards
 
-It works differently from the dishwasher. I don't use a delayed start on the Miele. Cheapest only stores the planned start time in a helper (`input_datetime.vaskemaskine_planlagt_start`). An automation presses start at that time, if the machine is still waiting and remote control (MobileStart) is on.
+The main dashboard has an Appliances view with a status card on top, then three actions while the machine is Ready:
 
-Here is the catch. The Miele switches itself off after about 15 minutes. If the cheapest hour is hours away, the machine is usually dark when the time comes, and the automation can only send me a notification saying it could not start. The script warns me up front when the start is more than ten minutes out. In practice I choose the programme again closer to the time, or I use the washer when the cheap hour is near.
+- **Best in 24 h** runs the script above.
+- **Finish by** is for the other way round. I pick an end time, and an automation sets the start 90 minutes earlier (it assumes Eco 50), or two minutes from now if that has already passed. It only sets the time.
+- **Start** presses start. If a start time is set it says "At 04:00", and an extra card lets me clear it.
 
-![The washing machine card on the tablet: Washes, Energy and Cost for the month, and the last wash](/blog-images/appliances-washing-tiles.webp)
+Below are tiles for the programme, Half load and SpeedPerfect+. Cancel, "Remote start is off" and "Dishwasher is off" cards only show when they apply.
 
-The three tiles at the bottom are new. Washes, Energy and Cost show the totals for this month, and Last wash shows the latest one: programme, kWh, kr and time. When a programme ends, an automation waits a minute, then adds the machine's own energy figure for that programme to three number helpers (`vask_antal_denne_maaned`, `vask_kwh_denne_maaned`, `vask_kr_denne_maaned`) and writes the last-wash line. On the 1st, just after midnight, it saves the old month to a text helper and zeroes the counters.
+One more automation watches the integration itself. If the dishwasher is connected but the start-time entity is missing, or unavailable while the machine stands Ready, for 10 minutes, it reloads the integration, at most once an hour. During a delayed start or a run the entity is unavailable on purpose, so it has to know the difference.
 
-I show a month because one wash is too small to notice. October was 16 washes, 9.4 kWh and 14 kr. That is under a krone per wash, and I would never have felt it on a single wash. The number only means something added up.
+## The washing machine
 
-The price is an estimate. The cost is the kWh times the price in the hour the programme ends, not the price of each hour it ran. For a wash of an hour or two that is close enough.
+The washer has a status card with Cheapest and Start now, which need a programme chosen on the machine and remote control turned on.
+
+It works differently from the dishwasher. I don't use a delayed start on the Miele. Cheapest only stores the planned start time in a helper (`input_datetime.vaskemaskine_planlagt_start`). An automation presses start at that time, if the machine is still waiting and remote control is on.
+
+Here is the catch. The Miele switches itself off after about 15 minutes. If the cheapest hour is hours away, the machine is usually dark when the time comes, and the automation can only send me a notification saying it could not start. The script warns me up front when the start is more than ten minutes out, and a reminder comes 15 minutes before the planned time. If the programme ends and the door stays shut for 45 minutes, I hear about that too.
+
+![The washing machine card on the previous tablet view, November 2026: washes, energy and cost for the month, and the last wash](/blog-images/appliances-washing-tiles.webp)
+
+A card at the bottom counts the month: number of washes, kWh and kroner, plus the last wash. When a programme ends, an automation waits a minute, adds the machine's own energy figure to three number helpers (`vask_antal_denne_maaned`, `vask_kwh_denne_maaned`, `vask_kr_denne_maaned`) and writes the last-wash line. On the 1st, just after midnight, it saves the old month to a text helper and zeroes the counters.
+
+I show a month because one wash is too small to notice. November was 20 washes, 9.7 kWh and 22 kr. That is a little over a krone per wash, and I would never have felt it on a single one.
+
+The price is an estimate. The cost is the kWh times the price in the hour the programme ends, not the price of each hour it ran.
 
 ## The price chart
 
-The card under the dishwasher is the one that makes the rest readable. The top row shows the price now and the cheapest upcoming hour. Tap it and it opens my Energy view. Under it is an apexcharts-card that spans 48 hours from midnight: today in orange, tomorrow in green, with a dot on the cheapest hour of each day. The series are built from the same `raw_today` and `raw_tomorrow` attributes the script reads.
+The Appliances view ends with a card showing the price now and the cheapest hour coming up. Tap it and the Energy view opens, with a chart over 48 hours from midnight, today and tomorrow, built from the same two attributes the script reads.
 
-![The price chart on the Appliances view with today in orange and tomorrow in green](/blog-images/appliances-price-chart.webp)
+![The 48-hour price chart on the previous tablet view with today in orange and tomorrow in green](/blog-images/appliances-price-chart.webp)
 
-The status row, the Cheapest tile and the card header all run the same cheapest-hour query, so they always agree. The dots on the chart mark the cheapest hour of the whole day, including hours that have already passed. The tile only looks ahead. In the screenshot today's dot sits at 05:00, which is over, so the tile points at tomorrow's dot at 04:00.
-
-The chart also tells me what a tile cannot. Tomorrow at 04:00 costs 2.30 kr/kWh against 3.62 right now, about 36 percent less. But the dip is wide, from midnight to about 05:00 the price barely moves, so starting an hour earlier or later costs nothing. The evening peak is above 6 kr/kWh at about 17:00. Seeing that is what makes me trust the single time on the tile.
-
-## Why this is worth the effort
-
-Eco50 takes roughly 90 minutes to two hours. The price difference between the cheapest and most expensive hour of a typical Danish weekday is 1–3 DKK/kWh. At 0.8 kWh per cycle that's 0.80–2.40 DKK saved per wash. Not dramatic individually. Over 300 washes a year it adds up, and more importantly the grid is less stressed during peaks.
-
-The real benefit is behavioural. I load the dishwasher when it's full, tap one tile, and don't think about it. The status row says when it starts and when it is done.
+The chart tells me what a single time cannot: how wide the cheap valley is. When the price barely moves from midnight to five, starting an hour earlier or later costs nothing, and I can pick whatever suits the morning.
 
 ## What doesn't work
 
-Remote start has to be enabled on the machine's physical panel. There's a small icon for it on the display. If I forget, the start command does nothing. I've forgotten this enough times that the card now shows the amber "Remote start is off" row, but only when the machine is Ready.
+Remote start has to be enabled on the machine's physical panel. If I forget, nothing starts. The dashboard now says so in a card, and the script says so in a notification.
 
-Programme changes via HA only work before the machine starts. Once it runs, the programme chips and tiles disappear from the card, and the selects become read-only. That's a Bosch firmware limitation, not HA.
+Programme changes via HA only work before the machine starts. That's a Bosch firmware limitation, not HA.
 
-The finish notification is the other thing. When the programme passes 99 percent, an automation sends a notification and speaks a message on the kitchen speaker. I also have an alert ticker entry on the home screen, and "Dishwasher done, empty me!" stays there until someone acknowledges it. The status row adds "open the door to empty" while the door is still shut. Low-tech, but I actually empty it now instead of leaving it sitting there for three hours.
+When the programme passes 99 percent, an automation sends a notification and speaks a message on the kitchen speaker. The machine reports Finished for only about a minute, so a helper remembers that the dishes are clean until the door opens, and the dashboard shows "Dishwasher is clean" until then. I actually empty it now.

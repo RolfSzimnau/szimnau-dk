@@ -2,6 +2,7 @@
 title: "MailBoxGuard: LoRa Mailbox Sensor 200 Metres from the House"
 description: "A PricelessToolkit MailBoxGuard wired to an AliExpress LoRa gateway: instant push when mail arrives, no battery change in over a year."
 pubDate: 2026-03-20
+updatedDate: 2026-12-03
 tags: ["sensors", "notifications", "automation"]
 lang: "en"
 translationKey: "mailboxguard-lora-home-assistant"
@@ -12,6 +13,8 @@ faqs:
   - question: "Is the PricelessToolkit MailBoxGuard still available?"
     answer: "It has been discontinued in favour of the newer PirBOX-LITE and PirBOX-MAX, which use the same concept with improved hardware. An existing MailBoxGuard works exactly as described."
 ---
+
+**Update, December 2026:** I checked this post against my Home Assistant. It has no `binary_sensor.mailboxguard` entity and no mailbox automation today, so read the MQTT and automation sections as a way to wire the sensor up and not as a copy of what runs now. I have not yet confirmed which route the message to the phone takes at the moment.
 
 My mailbox is 200 metres from the house, at the end of the driveway. Walking out to check it isn't a big deal. Walking out in the rain and finding nothing is.
 

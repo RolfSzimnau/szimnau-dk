@@ -2,7 +2,7 @@
 title: "The Home Assistant Home Screen That Only Shows What Matters"
 description: "An HA home screen where every card earns its place: conditional cards, a priority alert ticker, and a Škoda section that follows the charger state."
 pubDate: 2025-06-27
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 tags: ["dashboard", "automation"]
 lang: "en"
 translationKey: "ha-context-aware-home-screen"
@@ -16,7 +16,9 @@ faqs:
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Update, November 2026:** I went through the Home view again and corrected what had drifted. The "Quick actions" card now covers appliances and the TV, not lights. The waste card is always on screen, and the warning about tomorrow's pickup lives in the alert ticker. The cable button no longer sits beside "Klima Boost". The screenshot at the top shows the 2025 layout. There is also a new section on the Quick actions card and the waste banner, with a screenshot of today's Home view.
+**Update, December 2026:** Since November 26 my main dashboard is a new one called Our Home, and this post describes the Home view before it. The alert ticker is gone. The new Home view uses Mushroom template cards, one for each thing that needs attention, and when nothing does it now says "All good", or "Nothing urgent" with the number of device issues. So the rule about never saying that everything is fine no longer holds. The Quick actions card is gone too. The TV rows (play/pause and Pause light) appear while the TV is being watched, and there is one "Bins today" or "Bins tomorrow" alert instead of two per bin type. Lights, car, security and power price are small tiles that are always there. The cable button has moved to the Car view and asks for confirmation, and on cold mornings with the car at home a card offers to warm the cabin. The [post about Our Home](/en/blog/our-home-dashboard-2026/) describes the current setup.
+
+**Update, November 2026:** I went through the Home view again and corrected what had drifted. The "Quick actions" card now covers appliances and the TV, not lights. The waste card is always on screen, and the warning about tomorrow's pickup lives in the alert ticker. The cable button no longer sits beside "Klima Boost". The screenshot at the top shows the 2025 layout. There is also a new section on the Quick actions card and the waste banner, with a screenshot of the Home view from that month.
 
 </div>
 
@@ -176,7 +178,7 @@ The result: on a typical quiet afternoon none of these cards is on screen. When 
 
 The Quick actions card has a condition of its own. It appears when the dishwasher is ready or running, when the washing machine is programmed, running or finished, when a bathroom fan is on, or when the TV is playing. If none of that is true, the whole card is gone, title included. When it does show, each row has its own condition too, so it only lists what applies.
 
-![Today's Home view: a waste warning in the alert ticker, the Quick actions card with the dishwasher, the TV and the pause light, and the amber Turn All Lights Off card](/blog-images/home-screen-conditional-cards.webp)
+![The Home view in November 2026: a waste warning in the alert ticker, the Quick actions card with the dishwasher, the TV and the pause light, and the amber Turn All Lights Off card](/blog-images/home-screen-conditional-cards.webp)
 
 On the screenshot it is on because the dishwasher is loaded and the TV is playing Prime Video. The TV adds two rows: one that pauses and plays, and one called "Pause light" that brings the lights up for a break and dims them again with a second tap. Nobody has to open the appliances view or find the remote.
 

@@ -2,7 +2,7 @@
 title: "Ét overblik i Home Assistant til fire menneskers kalendere"
 description: "Sådan samlede jeg fire Google-kalendere og affaldsdata i én farvekodet visning i Home Assistant, der afløste vores vægkalender."
 pubDate: 2025-07-25
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 tags: ["kalender", "dashboard"]
 lang: "da"
 translationKey: "ha-calendar-view"
@@ -13,10 +13,12 @@ faqs:
   - question: "Kan man oprette aftaler i Google Kalender fra et Home Assistant-dashboard?"
     answer: "Ja. Sætter man day_tap_action: add-event på calendar-card-pro, åbner et tryk på en dag en formular, der opretter aftalen. I Google-kalendere kan man oprette og slette, men ikke redigere, fordi integrationen ikke understøtter opdatering."
   - question: "Hvilken visning i calendar-card-pro passer bedst til en vægtablet?"
-    answer: "Ugevisningen med tidsgitter. Med view: grid, en time_grid fra 07:00 til 22:00 og hour_height: 31px er der plads til en hel uge på en skærm på 1280×800 uden at scrolle. På telefonen er listen bedre."
+    answer: "Ugevisningen med tidsgitter. Med view: grid, en time_grid fra 07:00 til 22:00 og hour_height: 31px er der plads til en hel uge på en skærm på 1280×800 uden at scrolle. På telefonen er listen bedre. Sådan var min gamle tabletside sat op."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Opdatering, december 2026:** Siden den 26. november ligger kalenderen på mit nye hoveddashboard, [Our Home](/da/blog/our-home-dashboard-2026/). Kortet er nu i version 6.1. Kalendersiden er en liste over to uger med farveforklaring på alle enheder, og de tre næste afhentninger står som kort ved siden af. Teksten er hvid dér, og hver persons farve sidder kun i stregen ved siden af aftalen, fordi rød tekst ligner en alarm. Ugevisningen længere nede hører til det gamle dashboard på vægtabletten.
 
 **Opdatering, november 2026:** Indlægget beskriver nu `custom:calendar-card-pro` v5.1 (HACS), som afløste `atomic-calendar-revive`. Vægtabletten viser ugen som et tidsgitter, et tryk på en dag opretter en aftale, og jeg har rettet farverne på pillerne til heldagsaftaler. Jeg har skrevet afsnittene nedenfor om, så de passer.
 
@@ -83,15 +85,15 @@ Affaldet er grønt, og helligdagene er gule. De står i samme liste uden at have
 
 ## Det, affaldskalenderen gør
 
-`affalddk` opretter aftaler for hver type afhentning: restaffald, genbrug, papir og glas. De vises som grønne linjer i visningen. På forsiden vises affaldskortet kun, når der er højst tre dage til en afhentning, men her i kalendervisningen ser man hele planen flere måneder frem.
+`affalddk` opretter en aftale for hver afhentning. Vi har tre slags: papir, glas og metal i én, plast og drikkekartoner i en anden og rest- og madaffald i den tredje. De vises som grønne linjer i visningen. Forsiden har ét affaldskort, som altid står der med den næste afhentning, og kalendersiden viser de tre næste som kort ved siden af listen.
 
 Det lyder som en lille ting. Det er det ikke. Når jeg ved, at papiret hentes næste torsdag, får jeg faktisk skilt kartonerne ad i tide i stedet for at proppe dem ned i containeren aftenen før.
 
-## Ugevisning på vægtabletten
+## Ugevisning på den gamle vægtablet
 
 Jeg plejede at springe tidsgitteret over. Jeg havde prøvet en månedsvisning, og den så fin ud, men jeg brugte den på samme måde som papirkalenderen: ikke ofte nok og kun for at tjekke en bestemt dato. Det var listen, jeg brugte.
 
-På vægtabletten blev gitteret den bedste visning. Der er plads til syv dagskolonner med timerne langs siden, og aftaler, der overlapper, er nemme at få øje på.
+På det gamle dashboard på vægtabletten, som jeg brugte indtil den 26. november, var gitteret den bedste visning. Der er plads til syv dagskolonner med timerne langs siden, og aftaler, der overlapper, er nemme at få øje på.
 
 ```yaml
 type: custom:calendar-card-pro
@@ -132,4 +134,4 @@ Jeg løb ind i en ting. Jeg havde sat `allow_event_edit: false` og `allow_event_
 
 Jeg bruger ikke en månedsvisning eller ugenumre. Og jeg redigerer ikke aftaler fra dashboardet, fordi Google ikke lader HA gøre det.
 
-Forsiden viser en kort liste over de næste fem aftaler fra alle kalendere samlet, og et tryk åbner kalendersiden. Kalendersiden er listen på telefonen og tidsgitteret på tabletten. Når jeg vil planlægge en uge frem, går jeg derhen. Til daglig kigger jeg bare på forsiden. Flere zoomniveauer på de samme data.
+Forsiden viser en kort liste, der dækker tre dage med højst seks aftaler fra alle kalendere samlet, og et tryk åbner kalendersiden. Den er en liste over to uger på alle enheder. Når jeg vil planlægge længere frem, går jeg derhen. Til daglig kigger jeg bare på forsiden. Flere zoomniveauer på de samme data.

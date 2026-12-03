@@ -3,25 +3,27 @@ title: "A Tado Heating Dashboard With card_mod That's Actually Worth Looking At"
 seoTitle: "A Tado Heating Dashboard with card_mod Worth Looking At"
 description: "A Mushroom climate card for Tado in Home Assistant with a card_mod breathing animation for active heating. First built for five zones, now one."
 pubDate: 2025-03-07
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 tags: ["heating", "dashboard"]
 lang: "en"
 translationKey: "tado-home-assistant-dashboard"
 heroImage: "/blog-images/klima-tado.jpg"
 faqs:
   - question: "What does the Tado integration give you in Home Assistant?"
-    answer: "It is built into HA (Tado Internet Bridge and account required): every zone appears as a climate entity with sub-5-second state updates, plus binary sensors for Tado's hardware open-window detection."
+    answer: "It is built into HA (Tado Internet Bridge and account required): every zone appears as a climate entity with sub-5-second state updates, plus binary sensors for Tado's hardware open-window detection. Today I use the Tado Hijack custom integration instead, because it manages Tado's daily API quota."
   - question: "How does the breathing animation for active heating work?"
-    answer: "A card-mod CSS keyframe animation on the mushroom climate card that only runs while hvac_action is heating. With five zones in a grid it read at a glance, because only the active ones pulsed. I have one zone today, so the pulse sits on the card's icon and the card dims while the heating is idle."
+    answer: "A card-mod CSS keyframe animation on the mushroom climate card that only runs while hvac_action is heating. With five zones in a grid it read at a glance, because only the active ones pulsed. On my November 2026 dashboard, with one zone, the pulse sat on the card's icon and the card dimmed while the heating was idle."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
+**Update, December 2026:** Since November 26 the heat pump sits on the Climate view of [Our Home](/en/blog/our-home-dashboard-2026/) as a standard tile card with the target temperature and four mode buttons: off, auto, heat and cool. It has no breathing glow and no dimming. Below it, two small cards show the preheat time and the afternoon top-up. There is also a general alert now when a door or window has stood open too long.
+
 **Update, November 2026:** I have one Tado zone now, not five: the Daikin heat pump in the living room. The grid of five zones, the loops over five climate entities and the presence and window automations further down describe an earlier layout. The breathing animation works the same on a single card, so I left that code as it was.
 
-The card I use today is a Mushroom climate card named "Living room" with plus and minus buttons and mode buttons for off, auto, cool, heat, dry and fan only. Its icon glows orange and breathes while the pump is heating, glows blue while cooling, green when only the fan runs, and turns grey when idle. The whole card dims to 40% opacity while the zone is off or idle.
+In November 2026 the card was a Mushroom climate card named "Living room" with plus and minus buttons and mode buttons for off, auto, cool, heat, dry and fan only. Its icon glowed orange and breathed while the pump was heating, glowed blue while cooling, green when only the fan ran, and turned grey when idle. The whole card dimmed to 40% opacity while the zone was off or idle.
 
-I don't run the away setback or the open-window alert today. The windows are watched by IKEA sensors instead, which I wrote about in [the window Blueprint post](/en/blog/window-heating-automation/). I also use the Tado Hijack integration from HACS now instead of the built-in one, because it manages Tado's daily API quota.
+I don't run the away setback or Tado's open-window alert today. The windows are watched by IKEA sensors instead, which I wrote about in [the window Blueprint post](/en/blog/window-heating-automation/). I also use the Tado Hijack integration from HACS now instead of the built-in one, because it manages Tado's daily API quota.
 
 </div>
 
@@ -57,7 +59,7 @@ A visitor asked if the house was breathing. That felt right.
 
 Duplicate the block for each zone and swap the entity ID. The Jinja2 inside `card_mod` evaluates at render time, so each card independently decides whether to animate.
 
-## The two living room cards today
+## The two living room cards in November 2026
 
 ![The Living room climate card showing Auto and 20.5 °C with a setpoint of 22, above the Price-shifted preheating card with a preheat window at 04:00 and an afternoon top-up at 12:00](/blog-images/tado-living-room-card.webp)
 

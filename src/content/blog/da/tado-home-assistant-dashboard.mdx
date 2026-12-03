@@ -3,25 +3,27 @@ title: "Et Tado-varmedashboard med card_mod, der faktisk er værd at se på"
 seoTitle: "Et Tado-varmedashboard med card_mod, der er værd at se"
 description: "Mushroom-klimakort til Tado i Home Assistant med card_mod-animation, der pulserer, mens varmen kører. Først bygget til fem zoner, nu til én."
 pubDate: 2025-03-07
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 tags: ["varme", "dashboard"]
 lang: "da"
 translationKey: "tado-home-assistant-dashboard"
 heroImage: "/blog-images/klima-tado.jpg"
 faqs:
   - question: "Hvad giver Tado-integrationen i Home Assistant?"
-    answer: "Den er indbygget i HA (kræver Tados Internet Bridge og en konto). Hver zone bliver en klima-entitet, der opdateres på under fem sekunder, og der følger binære sensorer med for Tados registrering af åbne vinduer."
+    answer: "Den er indbygget i HA (kræver Tados Internet Bridge og en konto). Hver zone bliver en klima-entitet, der opdateres på under fem sekunder, og der følger binære sensorer med for Tados registrering af åbne vinduer. I dag bruger jeg i stedet Tado Hijack, fordi den styrer Tados daglige API-kvote."
   - question: "Hvordan virker animationen, når varmen er tændt?"
-    answer: "Det er en CSS-animation med keyframes via card-mod på Mushroom-klimakortet, og den kører kun, mens hvac_action er heating. Med fem zoner i et gitter kunne man aflæse det med ét blik, fordi kun de aktive pulserede. I dag har jeg én zone, så pulsen sidder på kortets ikon, og kortet dæmpes, når varmen står stille."
+    answer: "Det er en CSS-animation med keyframes via card-mod på Mushroom-klimakortet, og den kører kun, mens hvac_action er heating. Med fem zoner i et gitter kunne man aflæse det med ét blik, fordi kun de aktive pulserede. På mit dashboard i november 2026, med én zone, sad pulsen på kortets ikon, og kortet blev dæmpet, når varmen stod stille."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
+**Opdatering, december 2026:** Siden den 26. november står varmepumpen i visningen Climate på [Our Home](/da/blog/our-home-dashboard-2026/) som et almindeligt tile-kort med måltemperatur og fire knapper: off, auto, heat og cool. Det pulserer ikke og dæmpes ikke. Under det viser to små kort tidspunktet for forvarmning og eftermiddagsløft. Der kommer nu også en generel advarsel, når en dør eller et vindue har stået åbent for længe.
+
 **Opdatering, november 2026:** Jeg har nu én Tado-zone, ikke fem: Daikin-varmepumpen i stuen. Gitteret med fem zoner, løkkerne over fem klimaentiteter og automationerne for fravær og åbne vinduer længere nede beskriver en tidligere opsætning. Den pulserende animation virker på samme måde på ét kort, så den kode har jeg ladet stå.
 
-Kortet, jeg bruger i dag, er et Mushroom-klimakort, der hedder «Living room», med plus- og minusknapper og knapper til off, auto, cool, heat, dry og fan only. Ikonet lyser orange og pulserer, mens pumpen varmer, lyser blåt ved køling og grønt, når kun blæseren kører, og er gråt, når den står stille. Hele kortet dæmpes kraftigt (CSS `opacity: 0.4`), når zonen er slukket eller står stille.
+I november 2026 var kortet et Mushroom-klimakort, der hed «Living room», med plus- og minusknapper og knapper til off, auto, cool, heat, dry og fan only. Ikonet lyste orange og pulserede, mens pumpen varmede, lyste blåt ved køling og grønt, når kun blæseren kørte, og var gråt, når den stod stille. Hele kortet blev dæmpet kraftigt (CSS `opacity: 0.4`), når zonen var slukket eller stod stille.
 
-Sænkning ved fravær og alarmen for åbne vinduer kører jeg ikke i dag. Vinduerne holder IKEA-sensorer øje med, og dem skrev jeg om i [indlægget om blueprintet til vinduer](/da/blog/window-heating-automation/). Jeg bruger også Tado Hijack fra HACS i stedet for den indbyggede integration, fordi den styrer Tados daglige API-kvote.
+Sænkning ved fravær og Tados alarm for åbne vinduer bruger jeg ikke i dag. Vinduerne holder IKEA-sensorer øje med, og dem skrev jeg om i [indlægget om blueprintet til vinduer](/da/blog/window-heating-automation/). Jeg bruger også Tado Hijack fra HACS i stedet for den indbyggede integration, fordi den styrer Tados daglige API-kvote.
 
 </div>
 
@@ -57,7 +59,7 @@ En gæst spurgte, om huset trak vejret. Det føltes rigtigt.
 
 Kopiér blokken til hver zone, og skift entitets-id'et. Jinja2 i `card_mod` beregnes, når kortet tegnes, så hvert kort selv afgør, om det skal animeres.
 
-## De to stuekort i dag
+## De to stuekort i november 2026
 
 ![Klimakortet «Living room» med tilstanden Auto, 20,5 °C og måltemperatur 22 over kortet «Price-shifted preheating» med forvarmning kl. 4 og eftermiddagsløft kl. 12](/blog-images/tado-living-room-card.webp)
 

@@ -2,6 +2,7 @@
 title: "Fire uafhængige DMI-vejrvarsler i Home Assistant"
 description: "Indbygget MeteoAlarm viser ét varsel ad gangen. cap_alerts giver én entitet pr. DMI-varsel: opsætning for storm, skybrud, snestorm og hedebølge."
 pubDate: 2026-07-18
+updatedDate: 2026-12-03
 verifiedOn: "HA 2026.7"
 tags: ["vejr", "notifikationer", "dashboard", "automatisering"]
 lang: "da"
@@ -13,6 +14,8 @@ faqs:
   - question: "Hvilken MeteoAlarm-region hører min kommune til?"
     answer: "Danmark har kun 8 regioner på land (DK001 til DK008) og omkring 20 havområder. Kolding Kommune ligger i DK005 »Syd- og Sønderjylland«. Slå det op i feedet på feeds.meteoalarm.org i stedet for at gætte. Lokale navne som »Trekantområdet« er ikke MeteoAlarm-regioner."
 ---
+
+**Opdatering, december 2026:** Mit hoveddashboard siden 26. november, Our Home, bruger ikke AlertTicker-Card. Hver af de fire varselssensorer har sit eget kort, som kun vises, mens varslet er aktivt, og et ekstra kort siger til, når sensorerne ikke kan aflæses. Det, indlægget kalder HACS, hedder Marketplace fra Home Assistant 2026.11. I entitets-id'erne står `<place>` for mit eget præfiks.
 
 Den aften, jeg byggede det her, havde DMI to gule varsler for mit område på samme tid: torden indtil kl. 20 og høj varme indtil kl. 18. Home Assistant har en indbygget MeteoAlarm-integration, som burde vise begge, men den kan kun vise ét varsel ad gangen. Det andet forsvinder bare.
 
@@ -64,9 +67,9 @@ Entiteterne fra cap_alerts kommer og går med tilfældige endelser (`sensor.cap_
 {{ ns.hit }}
 ```
 
-Det er templaten for `binary_sensor.jordrup_wind_warning` (oprettet som template-hjælper i brugerfladen, ingen YAML-filer). Koderne for `awareness_type`: **1** vind, **2** sne og is, **3** torden, **5** varme og **10/12/13** regn og oversvømmelse. Jeg lod med vilje torden (3) tælle med under storm. DMI sender varsler om kraftige vindstød som «Thunderstorm», og et rent vindfilter ville have skjult det aktive varsel den aften.
+Det er skabelonen for `binary_sensor.<place>_wind_warning` (oprettet som skabelonhjælper i brugerfladen, ingen YAML-filer). Koderne for `awareness_type`: **1** vind, **2** sne og is, **3** torden, **5** varme og **10/12/13** regn og oversvømmelse. Jeg lod med vilje torden (3) tælle med under storm. DMI sender varsler om kraftige vindstød som «Thunderstorm», og et rent vindfilter ville have skjult det aktive varsel den aften.
 
-De fire sensorer er `jordrup_wind_warning` (1 og 3), `jordrup_rain_flood_warning` (10, 12 og 13), `jordrup_snow_ice_warning` (2) og `jordrup_heat_warning` (5).
+De fire sensorer er `<place>_wind_warning` (1 og 3), `<place>_rain_flood_warning` (10, 12 og 13), `<place>_snow_ice_warning` (2) og `<place>_heat_warning` (5).
 
 ## Kortet med de skiftende varsler
 
@@ -76,22 +79,22 @@ Med faste binære sensorer er dashboardet nemt. Jeg bruger [AlertTicker-Card](ht
 type: custom:alert-ticker-card
 cycle_interval: 6
 alerts:
-  - entity: binary_sensor.jordrup_wind_warning
+  - entity: binary_sensor.<place>_wind_warning
     state: "on"
     message: "⚠️ Storm / High Wind Warning"
     priority: 1
     theme: emergency
-  - entity: binary_sensor.jordrup_rain_flood_warning
+  - entity: binary_sensor.<place>_rain_flood_warning
     state: "on"
     message: "🌧️ Heavy Rain / Flash Flood Alert"
     priority: 2
     theme: warning
-  - entity: binary_sensor.jordrup_snow_ice_warning
+  - entity: binary_sensor.<place>_snow_ice_warning
     state: "on"
     message: "❄️ Severe Snow / Ice Warning"
     priority: 2
     theme: warning
-  - entity: binary_sensor.jordrup_heat_warning
+  - entity: binary_sensor.<place>_heat_warning
     state: "on"
     message: "🌡️ Extreme Heat Warning"
     priority: 3

@@ -3,7 +3,7 @@ title: "Kennzeichenerkennung und TV-Snapshots von einer Reolink CX810"
 seoTitle: "Kennzeichenerkennung mit Reolink CX810 und TV-Snapshot"
 description: "Eine Reolink CX810 4K PoE liest Kennzeichen per KI und schickt bei der Einfahrt sofort ein Snapshot-Bild auf den TV, gesteuert in Home Assistant."
 pubDate: 2025-09-19
-updatedDate: 2026-11-05
+updatedDate: 2026-12-03
 tags: ["kamera", "sicherheit", "medien"]
 lang: "de"
 translationKey: "sentinel-reolink-alpr-tv"
@@ -16,6 +16,8 @@ faqs:
 ---
 
 **Update, November 2026:** Home Assistant 2026.11 hat die alte Aktion `notify.android_tv_*` als veraltet markiert, ab Version 2027.5 funktioniert sie nicht mehr. Deshalb nutzen die TV-Beispiele jetzt `nfandroidtv.send_message`. HA holt das Bild selbst von der Kamera und schickt es an den TV, die URL mit dem Zeitstempel entfällt also, und `interactive: true` ersetzt `interrupt: 1`. Auch der Satz über die Telefone ist korrigiert, das hat aber nichts mit der neuen Version zu tun. Der Fehler weiter unten trat noch mit der alten Aktion auf, deshalb steht dort weiterhin `notify.android_tv`.
+
+**Update, Dezember 2026:** `interactive: true` ist aus den Beispielen verschwunden. Ich hatte behauptet, der Parameter bringe die Meldung auch auf einen Fernseher, auf dem gerade etwas läuft. Die Bibliothek sagt nur, dass er die Benachrichtigung interaktiv macht, und bei mir erscheint die Meldung auch ohne ihn.
 
 Eine Türklingel mit Kamera haben wir nie installiert. Die Reolink CX810, die auf die Auffahrt zeigt, leistet am Ende mehr, als jede Türklingel es getan hätte: ohne Abo, ohne App, und mit dem TV als Benachrichtigungsbildschirm statt einem Handy, auf das man vielleicht gerade nicht schaut.
 
@@ -58,17 +60,22 @@ Eine App macht das auf der TV-Seite möglich: **[Notifications for Android TV](h
 
 ```yaml
 action: nfandroidtv.send_message
+continue_on_error: true
 target:
-  entity_id: notify.android_tv_fire_tv_192_168_1_40
+  entity_id: notify.android_tv_fire_tv_192_168_x_x
 data:
-  message: "🚗 Fahrzeug erkannt! Kennzeichen: {{ plate_text }}"
+  message: "🚗 Bil registreret ved indkørslen"
   image:
     media_content_id: media-source://camera/camera.sentinel_fluent
     media_content_type: image/jpeg
-  interactive: true
+  position: bottom-right
+  duration:
+    seconds: 10
+  background_color: black
+  transparency: 25%
 ```
 
-`interactive: true` zwingt die Benachrichtigung dazu, auch dann zu erscheinen, wenn der TV beschäftigt ist. Das Bild erscheint in der Ecke mit dem Kennzeichentext darunter. Du schaust etwas, ein Auto fährt ein, und in der Ecke erscheint ein Miniaturbild mit dem Kennzeichen. Du wirfst einen Blick darauf und ignorierst es entweder oder greifst zum Handy. Kein Handy in die Hand nehmen zum Nachschauen, keine App öffnen.
+So geht die Fahrzeugmeldung heute raus (der Text ist auf Dänisch: Auto in der Einfahrt erkannt). Die letzten vier Felder bestimmen das Aussehen: ein großes Bild unten rechts für 10 Sekunden auf schwarzem Hintergrund mit 25 % Transparenz. Solange die Kennzeichen noch gelesen wurden, stand die Nummer mit im Text. Du schaust etwas, ein Auto fährt ein, und das Bild taucht in der Ecke auf. Ein kurzer Blick, dann ignorierst du es oder greifst zum Handy. Zum bloßen Nachschauen musst du weder das Handy suchen noch eine App öffnen.
 
 Die Telefone bekommen ihr eigenes Bild über `notify.mobile_app_*`, mit einem Aufruf pro Gerät.
 
@@ -98,13 +105,12 @@ Drei Korrekturen der Reihe nach:
 - action: nfandroidtv.send_message
   continue_on_error: true
   target:
-    entity_id: notify.android_tv_fire_tv_192_168_1_40
+    entity_id: notify.android_tv_fire_tv_192_168_x_x
   data:
     message: "🚗 {{ plate_text }}"
     image:
       media_content_id: media-source://camera/camera.sentinel_fluent
       media_content_type: image/jpeg
-    interactive: true
 ```
 
 Wenn der TV einen Timeout hat oder die Integration wieder ausfällt, kommen die Telefonbenachrichtigungen trotzdem durch. Der TV ist schön zu haben. Telefone sind es nicht.

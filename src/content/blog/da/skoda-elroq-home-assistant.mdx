@@ -2,7 +2,7 @@
 title: "Škoda Elroq og Home Assistant, seks måneder efter"
 description: "Fra MyŠkoda til VW Group Connect i Home Assistant: hvad integrationen kan, hvad der mangler, og et elbil-dashboard med batteristatus og forvarmning."
 pubDate: 2026-04-13
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 verifiedOn: "HA 2026.11"
 tags: ["ev", "dashboard"]
 lang: "da"
@@ -19,6 +19,12 @@ faqs:
     answer: "Læg billedet af bilen i betingede kort, ét for hver ladestatus, og giv hvert kort en kant og en glød med card_mod: grøn for CHARGING og CONSERVING, orange for CHARGING_INTERRUPTED og READY_FOR_CHARGING og ingen, når kablet er taget ud. I VW Group Connect står statussen med store bogstaver, så sammenlign den bogstavret."
 ---
 
+<div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Opdatering, december 2026:** Siden den 26. november ligger bilen i visningen Car på mit hoveddashboard, [Our Home](/da/blog/our-home-dashboard-2026/), og siden på vægtabletten, som beskrives nedenfor, er skjult, inklusive ringen og chipsene. Den nye visning har status først (lås, batteri, rækkevidde, opladning, døre og et landkort, når bilen er væk) og derefter kommandoerne. Låsning, oplåsning, varme i kabinen, afrimning af ruderne, frigivelse af ladekablet og de to knapper til ladegrænsen (80 % til hverdag, 100 % til tur) beder alle om bekræftelse. Låseknappen kører et script, der melder til telefonen, om bilen har bekræftet. Jeg har også tilføjet en besked, hvis bilen står ulåst hjemme i 10 minutter mellem kl. 21.30 og 7.
+
+</div>
+
 <div style="background:rgba(185,28,28,0.15);border:1px solid rgba(239,68,68,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
 **Begrænsninger i API'et, maj 2026**
@@ -31,7 +37,7 @@ VW Group har indført app-attestering, som gradvist lukker for tredjepartsadgang
 
 Automationer, der sender kommandoer til bilen, fx forvarmning ud fra Google Kalender, er derfor upålidelige. VW har meddelt, at apps uden en formel aftale med VW Group Info Services mister adgangen fremover. EU's Data Act (12. september 2026) kan ændre det ved lov.
 
-Se [GitHub-issues](https://github.com/skodaconnect/homeassistant-myskoda/issues) for den seneste status.
+Jeg har siden fjernet MySkoda-integrationen, som næste boks forklarer.
 
 </div>
 
@@ -45,9 +51,9 @@ Jeg har flyttet mine Elroq-automationer til [VW Group Connect](https://github.co
 
 </div>
 
-## Elroq-siden på vægtabletten
+## Den gamle Elroq-side på vægtabletten
 
-Tabletten i entreen har én side til bilen. Den er bygget til at svare på ét spørgsmål fra døren: er Elroqen klar til at køre? Kodeeksemplerne længere nede stammer fra min MySkoda-opsætning, så deres entitetsnavne er gamle. Dette afsnit bruger de nuværende fra VW Group Connect.
+Indtil den 26. november havde tabletten i entreen én side til bilen. Den var bygget til at svare på ét spørgsmål fra døren: er Elroqen klar til at køre? Kodeeksemplerne længere nede stammer fra min MySkoda-opsætning, så deres entitetsnavne er gamle. Dette afsnit bruger de nuværende fra VW Group Connect.
 
 ### Ringen om bilen
 
@@ -252,6 +258,8 @@ alerts:
 
 Tidsrummet er vigtigt. Om dagen er bilen næsten aldrig tilsluttet, så advarslen giver kun mening om natten, når den burde lade. Uden for tidsrummet er den stille, uanset om kablet sidder i eller ej.
 
+Vil du styre, *hvornår* bilen lader, ud fra timepriserne, har jeg skrevet en [guide til elspotpriser og elbil](/da/blog/danish-electricity-prices-ev-charging/).
+
 ## Det mangler MySkoda-integrationen stadig
 
 Integrationen viser ingen data om ladesessioner: hverken hvor mange kWh den aktuelle session har givet, eller nogen historik. Du kan se den aktuelle ladeeffekt, men ikke hvor længe bilen har ladet, eller hvad det har kostet. Til at styre opladningen er det fint, men vil du følge, hvad opladningen faktisk koster, mangler der noget.
@@ -354,3 +362,5 @@ recorder:
       - sensor.skoda_elroq_outside_temperature
       - sensor.skoda_elroq_charging_state
 ```
+
+Min Home Assistant kører på [Proxmox VE på en Dell OptiPlex 7060](/da/blog/proxmox-home-assistant-setup/), hvor et snapshot før en opdatering klares med et par klik. Kører du stadig på en Pi og overvejer at skifte, er det indlæg værd at læse.

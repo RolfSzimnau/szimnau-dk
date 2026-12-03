@@ -3,19 +3,21 @@ title: "WiZ-Lampen, die ohne Kinomodus-Taste auf den Fernseher reagieren"
 seoTitle: "WiZ-Lampen reagieren auf den Fernseher, ohne Kinomodus"
 description: "Die Wohnzimmerlampen dimmen beim Filmstart, hellen bei Pause auf und setzen sich beim TV-Aus zurück. Keine Szenentaste, kein Sprachbefehl."
 pubDate: 2025-11-14
-updatedDate: 2026-10-01
+updatedDate: 2026-12-03
 tags: ["licht", "medien", "automatisierung"]
 lang: "de"
 translationKey: "wiz-movie-lights"
 heroImage: "/blog-images/wiz-home-assistant-cinema-mode.jpg"
 faqs:
   - question: "Was löst die Automatisierung für Kinolicht aus?"
-    answer: "Der Zustand des Fernsehers als Mediaplayer. Läuft etwas, wird das WiZ-Licht im Wohnzimmer gedimmt, bei Pause wird es heller, und wenn der Fernseher ausgeht, kommt das volle Licht zurück. Kein Szenen-Button, kein Sprachbefehl."
-  - question: "Warum gibt es keinen Trigger bei Sonnenuntergang?"
-    answer: "Eine frühere Version hat bei Sonnenuntergang gedimmt, egal ob der Fernseher lief, und das Wohnzimmer dunkel gelassen, wenn niemand geschaut hat. Der Zustand des Fernsehers zeigt, was im Raum wirklich passiert, und eine Bedingung ab 18 Uhr deckt die dunklen Winternachmittage ab."
+    answer: "Der Template-Sensor binary_sensor.tv_watching entscheidet, ob ferngesehen wird. Bei Dunkelheit wird das WiZ-Licht im Wohnzimmer gedimmt, eine Pause oder der Schalter fürs Pausenlicht macht die Ecklampen heller, und nach dem Ausschalten kommt das normale Licht zurück. Kein Szenen-Button, kein Sprachbefehl."
+  - question: "Reagiert das Filmlicht auf den Sonnenuntergang?"
+    answer: "Der ursprüngliche Code im Beitrag hat keinen Trigger bei Sonnenuntergang und arbeitet erst ab 18 Uhr. Die heutige Automatisierung prüft, ob die Sonne untergegangen ist, und bewertet das Licht beim Sonnenuntergang neu, sodass ein bei Tageslicht gestarteter Film in der Dämmerung das gedimmte Licht bekommt."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Update, Dezember 2026:** Die TV-Entität war unten falsch erklärt: `media_player.tv_stuen` ist die Google-Cast-Entität, die Integration Android TV Remote liefert `media_player.tv_stuen_2`. Die Automatisierung nutzt heute beide. Bei Dunkelheit schaltet sie das Deckenlicht aus und stellt die Ecklampen auf 12 % bei 2700 K. Eine Pause von 15 Sekunden hebt die Ecklampen auf 40 %, der Schalter fürs Pausenlicht ebenfalls, und der wirkt auch bei Tageslicht, solange ferngesehen wird. Wird der Fernseher nach Einbruch der Dunkelheit ausgeschaltet, gehen alle vier Lampen auf 80 %, zwischen 22 und 6 Uhr auf 30 %. Läuft der Fernseher, ohne dass etwas geschaut wird, stehen sie auf 50 %.
 
 **Update, Oktober 2026:** Das Filmlicht ist inzwischen umgebaut. Es wird jetzt von einem einzigen Sensor gesteuert, `binary_sensor.tv_watching`, der als einzige Stelle festlegt, ob ferngesehen wird, und die Automation läuft nur nach Sonnenuntergang (`sun.sun` ist `below_horizon`) statt nach 18 Uhr. Das Pausenlicht ist ein manueller Schalter, `input_boolean.pauselys`, weil Android TV nicht in jeder App eine Pause meldet. Das Prinzip unten gilt weiterhin, der Code ist aber die ursprüngliche Version.
 
@@ -36,7 +38,7 @@ Der Unterschied zwischen den beiden Typen ist wichtig für das was beim Filmstar
 
 ## Was es auslöst
 
-`media_player.tv_stuen` kommt aus der **Android TV**-Integration (in HA integriert, kein HACS).
+`media_player.tv_stuen` kommt aus der Integration **Google Cast**. Die Integration Android TV Remote liefert zwei weitere Entitäten, `media_player.tv_stuen_2` und `remote.tv_stuen`.
 
 ```yaml
 trigger:
@@ -101,3 +103,5 @@ Dieselbe Sequenz läuft, wenn der TV komplett ausschaltet. Ob man kurz pausiert 
 Ich habe eine Version ausprobiert die auch bei Sonnenuntergang dimmte unabhängig vom TV. Das schuf ein Problem: abends nach Hause zu kommen in ein dunkles Wohnzimmer wenn niemand etwas geschaut hatte. Der TV-Zustand ist ein besserer Trigger als die Sonne weil er daran geknüpft ist was tatsächlich im Raum passiert, nicht was draußen die Uhr sagt.
 
 Die 18:00-Bedingung behandelt den Randfall wenn jemand im Winter um 16 Uhr einen Film startet und der Raum dunkel genug ist dass es einen Unterschied macht. Davor feuert die Automatisierung einfach nicht.
+
+So war die ursprüngliche Version. Heute bewertet die Automatisierung das Licht neu, wenn die Sonne untergeht.

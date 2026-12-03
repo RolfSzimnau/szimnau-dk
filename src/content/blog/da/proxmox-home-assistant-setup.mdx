@@ -2,21 +2,25 @@
 title: "Den rigtige måde at køre Home Assistant på Proxmox"
 description: "Home Assistant flyttet fra Raspberry Pi 4 til Dell OptiPlex 7060 med Proxmox VE: VM-opsætning, USB-passthrough og snapshots der ændrer alt."
 pubDate: 2024-11-15
-updatedDate: 2026-11-22
+updatedDate: 2026-12-03
 tags: ["infrastruktur"]
 lang: "da"
 translationKey: "proxmox-home-assistant-setup"
 heroImage: "/blog-images/proxmox-optiplex-1200.jpg"
 faqs:
   - question: "Hvorfor køre Home Assistant på Proxmox og ikke direkte på maskinen?"
-    answer: "Proxmox giver dig et snapshot af den virtuelle maskine før hver opdatering, USB-passthrough til Zigbee- og Z-Wave-dongler og mulighed for at køre andre tjenester ved siden af Home Assistant på samme maskine."
+    answer: "Proxmox giver dig backup og snapshots af den virtuelle maskine, USB-passthrough til radioer til Zigbee, Z-Wave eller Thread og mulighed for at køre andre tjenester ved siden af Home Assistant på samme maskine."
   - question: "Hvilken hardware passer til Home Assistant på Proxmox?"
-    answer: "En Dell OptiPlex 7060 med 16 GB RAM og en SSD på 256 GB fungerer fint. Giv Home Assistant-maskinen 2 CPU-kerner og 4 GB RAM. En SSD er et must, for SD-kort går i stykker af alle de skrivninger, HA laver."
+    answer: "En brugt mini-pc til erhverv rækker rigeligt. Min server har en Intel Core i7-8700T, 16 GB RAM og en SATA-SSD på 256 GB, og den virtuelle maskine med Home Assistant får 2 kerner, 7 GB RAM og 32 GB disk. Brug en SSD, for SD-kort går i stykker af alle de skrivninger, HA laver."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
 **Opdatering, november 2026:** Jeg skrev det her i 2024, og dele af det giver ikke længere mening for den opsætning, jeg kører i dag. Hardwaretabellen nedenfor passer ikke på den server, jeg har nu: den har en Intel Core i7-8700T, 16 GB RAM og en enkelt SATA-SSD på 256 GB. Resten har jeg ladet stå, som jeg skrev det.
+
+Hvordan serveren passes i dag, står i det nyere indlæg [Proxmox til Home Assistant: backup ud af huset, sikre opdateringer og besked på telefonen](/da/blog/proxmox-self-maintaining-backups-updates/).
+
+**Tilføjet december 2026:** Der er sket mere siden. Den virtuelle maskine med Home Assistant har 2 kerner, 7 GB RAM og en disk på 32 GB og altså ikke indstillingerne længere nede, og den er den eneste gæst på serveren. Runneren, testcontaineren med Supervised og de andre tjenester i sidste afsnit er væk. Jeg bruger ikke community-scripts længere, og jeg tager heller ikke snapshots i hånden før opdateringer. En automation i Home Assistant tager en fuld backup og installerer ventende opdateringer natten til søndag, men springer Core-udgaver, der ender på .0, over. Serveren opdaterer sig selv senere samme morgen, når en backup er bekræftet. Den USB-radio, der er sendt videre til maskinen, er en Home Assistant Connect ZBT-2, som kører Thread. Af WiZ-pærerne er der i dag fire lamper i Home Assistant.
 
 </div>
 

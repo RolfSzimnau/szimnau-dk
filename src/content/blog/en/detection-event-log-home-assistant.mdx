@@ -2,8 +2,8 @@
 title: "A Detections-Only Event List for Home Assistant Cameras"
 description: "The logbook card shows both Detected and Cleared for camera sensors. The fix: an input_text rolling log, an automation with trigger IDs, and a markdown card."
 pubDate: 2026-07-18
-updatedDate: 2026-11-08
-verifiedOn: "HA 2026.7"
+updatedDate: 2026-12-03
+verifiedOn: "HA 2026.12"
 tags: ["camera", "security", "dashboard", "automation"]
 lang: "en"
 translationKey: "detection-event-log-home-assistant"
@@ -32,6 +32,7 @@ The automation triggers only on `on`. It never touches "Cleared":
 ```yaml
 alias: Sentinel event log
 mode: queued
+max: 10
 triggers:
   - trigger: state
     entity_id: binary_sensor.sentinel_person
@@ -83,6 +84,8 @@ content: >-
 The result is the list in the hero image: detections only, twice the history in the same space, zero "Cleared" lines. It sits in the same glass container style as the rest of the view. The [ANPR/license-plate version of this camera setup](/en/blog/sentinel-reolink-alpr-tv/) uses the same visual recipe.
 
 ## What the Security view shows
+
+**Update, December 2026:** The screenshot and the description in this section are from my old tablet dashboard. On Our Home, my main dashboard now, the list sits under **Recent detections** on the Security view. Person, vehicle, animal and motion are tiles, floodlight and audio recording have their own tiles under Camera controls, and changing audio recording asks for confirmation first.
 
 ![Security view on a tablet: six status chips for motion, person, animal, vehicle, floodlight and audio, and a Recent events list with ten detections from 13:38 to 14:48](/blog-images/security-recent-events.webp)
 

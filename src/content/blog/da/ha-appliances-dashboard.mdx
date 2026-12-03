@@ -1,38 +1,40 @@
 ---
 title: "Sådan planlægger jeg Bosch-opvaskemaskinen i Home Assistant efter elprisen"
 seoTitle: "Bosch-opvaskemaskinen efter elpris i Home Assistant"
-description: "Visningen Appliances på tabletten styrer min Bosch-opvasker og Miele-vaskemaskine: et felt, «Cheapest», vælger den billigste time, og en prisgraf viser hvorfor."
+description: "Min Bosch-opvaskemaskine starter i den billigste strømtime. Her er opsætningen, fejlen, da forsinkelsen forsvandt, og Mielen ved siden af."
 pubDate: 2025-08-22
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
+verifiedOn: "HA 2026.12"
 tags: ["energi", "dashboard"]
 lang: "da"
 translationKey: "ha-appliances-dashboard"
 heroImage: "/blog-images/appliances-tablet-view-2026.jpg"
 faqs:
   - question: "Kan Home Assistant starte en Bosch-opvaskemaskine på et bestemt tidspunkt?"
-    answer: "Ja. Med integrationen Home Connect Alt har opvaskeren en select-entitet til udskudt start. Du sætter forsinkelsen, trykker på start, og maskinen venter. En automation kan regne forsinkelsen ud fra den billigste strømtime. Lågen skal være lukket, og fjernstart skal være slået til på maskinen først."
+    answer: "Ja. Med integrationen Home Connect Alt har opvaskeren en tidsentitet til udskudt start. Du skriver det klokkeslæt, den skal starte på, tjekker, at værdien er taget imod, og trykker så på start. Lågen skal være lukket, og fjernstart skal være slået til på maskinen."
   - question: "Hvad kan man ikke, når opvaskeren styres via Home Connect?"
     answer: "Programmet kan kun ændres, før maskinen starter. Når den kører, kan valgene kun læses. Det er en begrænsning i Boschs firmware, ikke i Home Assistant."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Opdatering, november 2026:** Jeg har bygget visningen Appliances om på vægtabletten og skrevet indlægget om, så det passer. Statusrækkerne for opvaskeren og vaskemaskinen er blevet større. Vaskemaskinen tæller nu vaske, strøm og udgift pr. måned, og en prisgraf under begge kort viser, hvad «Cheapest»-feltet vælger imellem. Opvaskeren kører på HACS-integrationen Home Connect Alt (`home_connect_alt`), så entitetsnavnene nedenfor er de nuværende.
+**Opdatering, december 2026:** En opdatering af Home Connect Alt fjernede den `select`-entitet til udskudt start, mit script brugte, og i en periode startede «billigst»-knappen bare maskinen med det samme. Nu skriver scriptet et klokkeslæt i en `time`-entitet og starter kun, hvis maskinen bekræfter det. Kortene er også flyttet til et nyt hoveddashboard den 26. november, så skærmbillederne her viser den gamle tabletvisning.
 
 </div>
 
-Opvaskemaskinen var det apparat, jeg havde de laveste forventninger til. Det er en Bosch, og den bruger Boschs Home Connect-app, som er fin nok, men bare endnu en app. Jeg koblede den på Home Assistant mest for fuldstændighedens skyld.
+Opvaskemaskinen var det apparat, jeg havde de laveste forventninger til. Det er en Bosch med Boschs Home Connect-app, som er fin nok, men bare endnu en app. Jeg koblede den på Home Assistant mest for fuldstændighedens skyld.
 
-Så gik det op for mig, at der er nok styring til at gøre noget nyttigt: starte opvasken i den time, hvor strømmen er billigst. Vaskemaskinen, en Miele, fik samme behandling senere. Nu står de to side om side i én visning på tabletten.
+Så gik det op for mig, at der var styring nok til noget nyttigt: at starte opvasken i den time, hvor strømmen er billigst. Vaskemaskinen, en Miele, fik samme behandling senere.
 
 ## Opvaskerens entiteter
 
-Jeg skiftede fra den officielle integration til HACS-udgaven, Home Connect Alt, fordi den giver adgang til maskinens egen udskudte start. Det er de entiteter, jeg bruger. `<id>` står for apparatets id i de rigtige navne.
+Jeg bruger HACS-integrationen Home Connect Alt (`home_connect_alt`), fordi den giver adgang til maskinens egen udskudte start. `<id>` står for apparatets id i de rigtige navne.
 
 ```
 sensor.bosch_<id>_bsh_common_status_operationstate          # Ready, Run, DelayedStart, Finished ...
 select.bosch_<id>_programs                                  # Eco50 og de andre
-select.bosch_<id>_bsh_common_option_startinrelative         # forsinkelsen, fx 2:30
+time.bosch_<id>_bsh_common_option_startinrelative           # klokkeslættet, hvor opvasken skal starte
+button.bosch_<id>_bsh_common_option_startinrelative_cancel  # fjerner et sat starttidspunkt
 binary_sensor.bosch_<id>_bsh_common_status_remotecontrolstartallowed
 switch.bosch_<id>_dishcare_dishwasher_option_halfload
 switch.bosch_<id>_dishcare_dishwasher_option_variospeedplus
@@ -40,91 +42,97 @@ button.bosch_<id>_start_pause
 button.bosch_<id>_stop
 ```
 
-Den vigtige er `startinrelative`. Maskinen vil have en forsinkelse og ikke et sluttidspunkt. Jeg fortæller den, hvor længe den skal vente, i trin på en halv time, og trykker så på start.
+Den vigtigste er `time...startinrelative`. Trods navnet indeholder den et klokkeslæt. Før skrev jeg en forsinkelse i halve timer til en `select`. Den findes ikke i version 1.5.1 af integrationen, som jeg kører nu. Da den forsvandt, kunne det gamle script ikke sætte nogen forsinkelse og trykkede alligevel på start.
 
-## Opvaskerens kort
-
-Statusrækken øverst fylder mest på kortet. Der står «Ready», «Starts 04:00», «Done 15:40» eller «Finished», og kortets baggrund fyldes med en blå bjælke, mens programmet skrider frem. Står maskinen klar, viser den anden linje programmet, den billigste kommende start med prisen og prisen lige nu. På skærmbilledet øverst står der «cheapest start tomorrow 04:00 · 2.30 kr/kWh (now 3.62)».
-
-Under statusrækken ligger tre felter, og de findes kun, mens maskinen er klar:
-
-- «Cheapest» viser tidspunktet og kører planlægningsscriptet, når jeg trykker.
-- «Start now» starter med det samme og viser den aktuelle pris, så jeg kan sammenligne med den billigste time.
-- «Finish at» bruger jeg, når jeg tænker modsat. Jeg vælger et sluttidspunkt, og en automation trækker 90 minutter fra (den regner med Eco 50), runder forsinkelsen ned til hele halve timer og skriver den til maskinen. Den sætter kun forsinkelsen.
-
-Nederst sidder tre chips: program, «Half load» og «SpeedPerfect+». To rækker dukker kun op, når der er brug for dem. En rød «Cancel»-række kommer frem, mens en start er planlagt, eller maskinen kører. En ravgul «Remote start is off»-række kommer frem, hvis jeg har glemt knappen på maskinen.
-
-Scriptet bag «Cheapest» ser sådan ud i en forkortet udgave. Det rigtige tjekker også, at maskinen er klar, og sender en besked med starttidspunkt og pris:
+## Planlæg den billigste start
 
 ```yaml
 alias: Schedule dishwasher cheapest start
 sequence:
   - variables:
       best_hour: >
-        {% set ns = namespace(price=999, hour='') %}
-        {% set prices = state_attr('sensor.energi_data_service', 'raw_today')
-           + state_attr('sensor.energi_data_service', 'raw_tomorrow') %}
-        {% for p in prices %}
-          {% if as_timestamp(p.hour) > as_timestamp(now()) + 1800
-                and p.price < ns.price %}
-            {% set ns.price = p.price %}{% set ns.hour = p.hour %}
+        {% set rows = (state_attr('sensor.energi_data_service', 'raw_today') | default([], true))
+                    + (state_attr('sensor.energi_data_service', 'raw_tomorrow') | default([], true)) %}
+        {% set ns = namespace(p=999, h='') %}
+        {% for x in rows %}
+          {% set s = as_timestamp(x.hour) - as_timestamp(now()) %}
+          {% if s > 1800 and s <= 84000 and x.price < ns.p %}
+            {% set ns.p = x.price %}{% set ns.h = x.hour %}
           {% endif %}
         {% endfor %}
-        {{ ns.hour }}
-  - action: select.select_option
+        {{ ns.h }}
+  - variables:
+      start_at: "{{ (as_local(as_datetime(best_hour)) + timedelta(minutes=30)).strftime('%H:%M:00') }}"
+  - action: time.set_value
     target:
-      entity_id: select.bosch_<id>_bsh_common_option_startinrelative
+      entity_id: time.bosch_<id>_bsh_common_option_startinrelative
     data:
-      option: >
-        {% set half_hours = ((as_timestamp(best_hour) - as_timestamp(now())) / 1800) | int %}
-        {{ half_hours // 2 }}:{{ '30' if half_hours % 2 else '00' }}
-  - delay:
-      milliseconds: 800
+      time: "{{ start_at }}"
+    continue_on_error: true
+  - wait_template: "{{ states('time.bosch_<id>_bsh_common_option_startinrelative') == start_at }}"
+    timeout:
+      seconds: 10
+    continue_on_timeout: true
+  - if:
+      - condition: template
+        value_template: "{{ states('time.bosch_<id>_bsh_common_option_startinrelative') != start_at }}"
+    then:
+      - action: notify.alle_enheder
+        data:
+          message: "Starttidspunktet kunne ikke sættes, så maskinen er ikke startet."
+      - stop: Delay not confirmed
+        error: true
   - action: button.press
     target:
       entity_id: button.bosch_<id>_start_pause
 ```
 
-Priserne kommer fra [Energi Data Service](https://www.energidataservice.dk/) (HACS). Den har `raw_today` og, når morgendagens priser er offentliggjort, `raw_tomorrow`. Scriptet kigger i begge, så den billigste time kan ligge i morgen. De næste 30 minutter springer det over, så det aldrig vælger den time, der allerede kører.
+Det er forkortet. Det rigtige script tjekker først, at maskinen er klar, og at fjernstart er tilladt, stopper med en besked, hvis der ingen priser er, og fortæller bagefter, hvornår den starter og til hvilken pris.
 
-Der er to ting, det ikke gør. Det vælger den billigste enkelte time og ikke det billigste vindue for hele programmet. Og fordi forsinkelsen rundes ned til en halv time, kan maskinen starte op til 29 minutter før den billige time. Kører vasken om natten, betyder ingen af delene noget.
+Priserne kommer fra [Energi Data Service](https://www.energidataservice.dk/) (HACS) med `raw_today` og, når morgendagens priser er ude, `raw_tomorrow`. Søgningen begynder 30 minutter frem i tiden og rækker cirka 23 timer, for et klokkeslæt uden dato kan ikke pege længere frem. Starten sættes en halv time inde i den billige time, fordi integrationen runder ned. Maskinen kan stadig gå i gang lidt før det viste tidspunkt.
 
-## Vaskemaskinens kort
+Den vælger den billigste enkelte time og ikke det billigste vindue for hele programmet. For en opvask om natten har det ikke betydet noget.
 
-Vaskemaskinen har samme statusrække og samme bjælke, som fyldes, mens programmet kører. «Cheapest» og «Start now» dukker op, når jeg har valgt et program på selve maskinen.
+## Opvaskerens kort
 
-Her virker det anderledes end på opvaskeren. Jeg bruger ikke udskudt start på Mielen. «Cheapest» gemmer kun det planlagte starttidspunkt i en hjælper (`input_datetime.vaskemaskine_planlagt_start`). En automation trykker på start på det tidspunkt, hvis maskinen stadig venter, og fjernstyring (MobileStart) er slået til.
+Hoveddashboardet har en visning, Appliances, med et statuskort øverst og tre handlinger, mens maskinen er klar:
 
-Og her er hagen. Mielen slukker sig selv efter cirka 15 minutter. Ligger den billigste time flere timer ude i fremtiden, er maskinen som regel slukket, når tiden kommer, og så kan automationen kun sende mig en besked om, at den ikke kunne starte. Scriptet advarer mig med det samme, hvis starten ligger mere end ti minutter væk. I praksis vælger jeg programmet igen tættere på tidspunktet, eller jeg vasker, når den billige time er nær.
+- «Best in 24 h» kører scriptet ovenfor.
+- «Finish by» er til, når jeg tænker omvendt. Jeg vælger et sluttidspunkt, og en automation sætter starten 90 minutter tidligere (den regner med Eco 50), eller to minutter frem, hvis det allerede er passeret. Den sætter kun tidspunktet.
+- «Start» trykker på start. Er der sat et tidspunkt, står der «At 04:00», og et ekstra kort kan fjerne det igen.
 
-![Vaskemaskinens kort på tabletten med Washes, Energy og Cost for måneden og seneste vask](/blog-images/appliances-washing-tiles.webp)
+Nedenunder ligger felter til program, «Half load» og «SpeedPerfect+». Kortene «Cancel program», «Remote start is off» og «Dishwasher is off» vises kun, når de er relevante.
 
-De tre felter nederst er nye. «Washes», «Energy» og «Cost» viser månedens samlede tal, og «Last wash» viser den seneste: program, kWh, kroner og tidspunkt. Når et program slutter, venter en automation et minut og lægger så maskinens egen strømmåling for programmet oven i tre hjælpere til tal (`vask_antal_denne_maaned`, `vask_kwh_denne_maaned`, `vask_kr_denne_maaned`) og skriver linjen med seneste vask. Den 1. lige efter midnat gemmer den den gamle måned i en hjælper til tekst og nulstiller tællerne.
+En automation holder desuden øje med selve integrationen. Er opvaskeren forbundet, men starttidsentiteten mangler, eller er den utilgængelig, mens maskinen står klar, i 10 minutter, genindlæser den integrationen, højst én gang i timen. Under udskudt start og kørsel er entiteten utilgængelig med vilje, så automationen skal kunne kende forskel.
 
-Jeg viser en måned, fordi én vask er for lille til at mærke. Oktober blev til 16 vaske, 9,4 kWh og 14 kr. Det er under en krone pr. vask, og det ville jeg aldrig have mærket på en enkelt vask. Tallet siger først noget, når det er lagt sammen.
+## Vaskemaskinen
 
-Prisen er et skøn. Udgiften er kWh gange prisen i den time, programmet slutter i, og ikke prisen for hver time, det har kørt. For en vask på en til to timer er det tæt nok på.
+Vaskemaskinen har et statuskort med «Cheapest» og «Start now», som kræver, at der er valgt et program på maskinen, og at fjernstyring er slået til.
+
+Den virker anderledes end opvaskeren. Jeg bruger ikke udskudt start på Mielen. «Cheapest» gemmer kun det planlagte starttidspunkt i en hjælper (`input_datetime.vaskemaskine_planlagt_start`). En automation trykker på start på det tidspunkt, hvis maskinen stadig venter, og fjernstyring er slået til.
+
+Og her er hagen. Mielen slukker sig selv efter cirka 15 minutter. Ligger den billigste time flere timer ude i fremtiden, er maskinen som regel slukket, når tiden kommer, og så kan automationen kun skrive, at den ikke kunne starte. Scriptet advarer med det samme, hvis starten ligger mere end ti minutter væk, og der kommer en påmindelse 15 minutter før. Er døren ikke åbnet 45 minutter efter, at programmet sluttede, får jeg også besked.
+
+![Vaskemaskinens kort i den gamle tabletvisning, november 2026: vaske, strøm og udgift for måneden og seneste vask](/blog-images/appliances-washing-tiles.webp)
+
+Et kort nederst tæller måneden: antal vaske, kWh og kroner samt den seneste vask. Når et program slutter, venter en automation et minut, lægger maskinens egen strømmåling til tre hjælpere (`vask_antal_denne_maaned`, `vask_kwh_denne_maaned`, `vask_kr_denne_maaned`) og skriver linjen med seneste vask. Lige efter midnat den 1. gemmer automationen den gamle måned i en teksthjælper og nulstiller tællerne.
+
+Jeg viser en hel måned, fordi én vask er for lille til at mærke. November blev til 20 vaske, 9,7 kWh og 22 kr. Det er lidt over en krone pr. vask, og det ville jeg aldrig have mærket på en enkelt.
+
+Prisen er et skøn. Udgiften er kWh gange prisen i den time, programmet slutter, og ikke prisen for hver time, det har kørt.
 
 ## Prisgrafen
 
-Kortet under opvaskeren er det, der gør resten læsbart. Øverste række viser prisen nu og den billigste kommende time. Trykker jeg på den, åbner den min Energy-visning. Under den ligger et apexcharts-card, som dækker 48 timer fra midnat: i dag i orange, i morgen i grøn, med en prik på hver dags billigste time. Dataene kommer fra de samme `raw_today`- og `raw_tomorrow`-attributter, som scriptet læser.
+Visningen Appliances slutter med et kort, der viser prisen nu og den billigste kommende time. Et tryk åbner visningen Energy med en graf over 48 timer fra midnat, i dag og i morgen, bygget på de samme to attributter, som scriptet læser.
 
-![Prisgrafen i visningen Appliances med i dag i orange og i morgen i grøn](/blog-images/appliances-price-chart.webp)
+![Prisgrafen over 48 timer i den gamle tabletvisning med i dag i orange og i morgen i grøn](/blog-images/appliances-price-chart.webp)
 
-Statusrækken, «Cheapest»-feltet og kortets overskrift kører alle den samme søgning efter den billigste time, så de er altid enige. Prikkerne på grafen markerer dagens billigste time, også hvis den ligger i fortiden. Feltet ser kun frem. På skærmbilledet ligger dagens prik kl. 05.00, som er forbi, så feltet peger på morgendagens prik kl. 04.00.
-
-Grafen fortæller også det, et felt ikke kan. I morgen kl. 04.00 koster strømmen 2,30 kr./kWh mod 3,62 lige nu, omkring 36 procent mindre. Men dalen er bred: fra midnat til cirka kl. 05.00 flytter prisen sig næsten ikke, så en start en time før eller efter koster ingenting. Aftenspidsen ligger over 6 kr./kWh omkring kl. 17.00. Når jeg kan se det, stoler jeg på det ene tidspunkt i feltet.
-
-## Derfor er det besværet værd
-
-Eco50 tager cirka halvanden til to timer. Forskellen mellem den billigste og den dyreste time på en typisk dansk hverdag er 1 til 3 kr./kWh. Med 0,8 kWh pr. opvask er det 0,80 til 2,40 kr. sparet pr. gang. Ikke voldsomt hver gang for sig. Men over 300 opvaske om året løber det op, og vigtigst af alt belaster det elnettet mindre, når forbruget topper.
-
-Den egentlige gevinst er i vanerne. Når opvaskemaskinen er fuld, trykker jeg på ét felt og tænker ikke mere over det. Statusrækken siger, hvornår den starter, og hvornår den er færdig.
+Grafen fortæller det, et enkelt klokkeslæt ikke kan: hvor bred den billige dal er. Flytter prisen sig næsten ikke fra midnat til fem, koster det ingenting at starte en time før eller efter, og så kan jeg vælge det, der passer morgenen.
 
 ## Det, der ikke virker
 
-Fjernstart skal slås til på selve maskinens panel, hvor der er et lille ikon på displayet. Glemmer jeg det, gør startkommandoen ingenting. Jeg har glemt det så mange gange, at kortet nu viser den ravgule række «Remote start is off», men kun mens maskinen er klar.
+Fjernstart skal slås til på selve maskinens panel. Glemmer jeg det, starter ingenting. Nu siger dashboardet det i et kort, og scriptet siger det i en besked.
 
-Programmet kan kun ændres fra HA, før maskinen starter. Når den kører, forsvinder programchipsene og felterne fra kortet, og valgene kan kun læses. Det er en begrænsning i Boschs firmware, ikke i HA.
+Programmet kan kun ændres fra HA, før maskinen starter. Det er en begrænsning i Boschs firmware, ikke i HA.
 
-Det andet er beskeden, når den er færdig. Når programmet passerer 99 procent, sender en automation en besked og siger det højt på højttaleren i køkkenet. Jeg har også en linje i alert-tickeren på forsiden, «Dishwasher done, empty me!», som bliver stående, til nogen bekræfter den. Statusrækken skriver «open the door to empty», så længe lågen stadig er lukket. Simpelt, men nu tømmer jeg den faktisk i stedet for at lade den stå i tre timer.
+Når programmet passerer 99 procent, sender en automation en besked og siger det på højttaleren i køkkenet. Maskinen melder kun «Finished» i omkring et minut, så en hjælper husker, at opvasken er ren, indtil lågen åbnes, og dashboardet viser «Dishwasher is clean» imens. Nu tømmer jeg den faktisk.

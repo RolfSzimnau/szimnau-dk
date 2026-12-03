@@ -1,8 +1,8 @@
 ---
 title: "CSS'en bag mine glassmorphism-dashboards i Home Assistant"
-description: "De seks CSS-konstanter for alle kort i mine HA-dashboards, plus mønstre til statusbjælker, kortvisninger og til at fjerne Frosted Glass Darks ::before."
+description: "De seks CSS-konstanter bag glaskortene i mine tidligere HA-dashboards, plus statusbjælker, landkort og Frosted Glass Darks ::before-lag."
 pubDate: 2024-12-13
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 verifiedOn: "HA 2026.7"
 tags: ["dashboard"]
 lang: "da"
@@ -14,6 +14,12 @@ faqs:
   - question: "Kan glasstilen defineres ét sted i stedet for på hvert kort?"
     answer: "Ikke uden at vedligeholde et eget tema. card-mod-stilarter arves ikke pålideligt ned i indlejrede kort, så en skabelon fra snippets.yaml bliver kopieret ind på hvert kort. Den rigtige løsning ville være CSS-variabler i et tema i YAML."
 ---
+
+<div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Opdatering, december 2026:** De dashboards, jeg skrev denne CSS til, har været skjult siden den 26. november. Mit hoveddashboard, [Our Home](/da/blog/our-home-dashboard-2026/), får glaseffekten fra temaet Frosted Glass Dark og bliver bygget fra Python-kode, hvor card-mod kun bruges til statusbjælker og bundbjælken. CSS'en herunder viser, hvordan jeg stylede de gamle dashboards.
+
+</div>
 
 Jeg byggede mine Home Assistant-dashboards om tre gange, før de så ud til at høre sammen. Den første version var flade kort. Fin nok. Den anden havde for mange farver. Den tredje endte med glassmorphism, halvgennemsigtige frostede kort på en dyb marineblå baggrund, og den har jeg ikke rørt siden.
 
@@ -157,11 +163,11 @@ card_mod:
 
 Nøglen `"."` er den rigtige for Mushroom-kort fra HA 2024. Ikke `ha-card` og ikke komponentens navn, men `"."`. Jeg prøvede alt for mange andre selektorer, før den virkede.
 
-## De samme regler på en side i daglig brug
+## De samme regler på den gamle tabletside
 
-Lights-siden på min vægtablet bruger ikke andet end konstanterne ovenfor. Det, der gør den til mere end et lag maling, er at fliserne læser den rigtige tilstand.
+Lights-siden på mit gamle vægtablet-dashboard, som blev afløst den 26. november, brugte ikke andet end konstanterne ovenfor. Det, der gjorde den til mere end et lag maling, var, at fliserne læste den rigtige tilstand.
 
-![Afsnittet Schedule på Lights-siden: tre rækker med udendørslysenes næste tænding, slukning og morgenstart, hvor den aktive række lyser](/blog-images/glass-lights-schedule.webp)
+![Afsnittet Schedule på den gamle Lights-side: tre rækker med udendørslysenes næste tænding, slukning og morgenstart, hvor den aktive række lyser](/blog-images/glass-lights-schedule.webp)
 
 - **Scene-fliserne læser lamperne, ikke en kontakt.** Movie siger kun «On», når filmtilstanden er slået til, ingen af de to pærer med justerbart hvidt lys er tændt, og mindst én af de to RGBW-pærer er det. Hvis nogen tænder eller slukker en lampe manuelt, holder flisen op med at påstå, at scenen kører.
 - **Night tæller.** Den viser, hvor mange lys der er tændt i stuen og haven («5 on»), og kører godnat-scriptet, når man trykker på den.
@@ -175,4 +181,8 @@ YAML har ikke variabler. Hvert kort med glas får sin egen kopi af de seks CSS-l
 
 Min løsning er en lokal `snippets.yaml` med hele skabelonen til det ydre kort som en kommentarblok. Den kopierer jeg fra, når jeg laver nye kort. Det er ikke elegant, men det er til at vedligeholde.
 
-Den rigtige løsning er CSS-variabler i temaet: `var(--glass-bg)` defineres én gang og bruges overalt. Det virker allerede i dag, hvis dit tema definerer dem. Det skridt har jeg bare ikke taget endnu.
+I Our Home er problemet væk, fordi temaet tegner glasset, og et byggescript i Python skriver kortene.
+
+Redigerer man sine dashboards i hånden, er den rigtige løsning CSS-variabler i temaet: `var(--glass-bg)` defineres én gang og bruges overalt. Det virker allerede i dag, hvis dit tema definerer dem. Det skridt har jeg bare ikke taget endnu.
+
+Et komplet eksempel på mønstrene på et rigtigt dashboard (glaskort, skjulte badges, skillelinjer) står i [indlægget om Tado-dashboardet](/da/blog/tado-home-assistant-dashboard/).

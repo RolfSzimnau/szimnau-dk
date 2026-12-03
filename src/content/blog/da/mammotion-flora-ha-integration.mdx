@@ -2,7 +2,7 @@
 title: "Mammotion Flora i Home Assistant: det, der faktisk virker"
 description: "GPS-klipning uden kantkabel, en tidsplan i HA, der tager højde for vejret, og satellitsensoren, som ingen advarer dig om. Ærlig status efter flere måneder."
 pubDate: 2025-01-10
-updatedDate: 2026-11-13
+updatedDate: 2026-12-03
 tags: ["plæneklipper", "automatisering"]
 lang: "da"
 translationKey: "mammotion-flora-ha-integration"
@@ -13,6 +13,12 @@ faqs:
   - question: "Hvad skal man være opmærksom på med en Mammotion-robot i Home Assistant?"
     answer: "Den er meget afhængig af skyen og 4G, og GPS-grænserne kan kun tegnes i producentens app. HA kan styre klipningen, men aldrig bestemme, hvor græsplænen er. Hold øje med sensoren for antal satellitter: et lavt tal forklarer de fleste stop, der ellers virker tilfældige."
 ---
+
+<div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Opdatering, december 2026:** Jeg har holdt indlægget op mod det system, der kører. Handlingen hedder `lawn_mower.start_mowing` og ikke `start_mow`. Integrationen har fået fejlsensorer, navnene på hjælperne og timeintervallet er rettet, og to kodestumper er markeret som noget, jeg ikke længere kører. Flora er i vinterhi, så hendes automationer er slået fra.
+
+</div>
 
 Min Husqvarna 213C kørte i årevis uden at have det mindste med Home Assistant at gøre. Det har en siddeklipper ikke: man sætter sig op, kører, og så er man færdig. Regnede det, aflyste jeg selv. Var jeg væk, ventede plænen.
 
@@ -55,7 +61,7 @@ Jeg erstattede den med hjælpere i HA: én `input_boolean` pr. ugedag og én `in
 
 ```
 input_boolean.flora_mandag ... flora_sondag
-input_number.flora_starttidspunkt   (7-20, step 0.5)
+input_number.flora_starttidspunkt   (6-20, step 1)
 ```
 
 Automationen tjekker hver time:
@@ -82,14 +88,18 @@ condition:
         entity_id: weather.forecast_home
         state: [rainy, pouring, snowy, lightning-rainy]
 action:
-  - service: lawn_mower.start_mow
+  - action: lawn_mower.start_mowing
     target:
       entity_id: lawn_mower.flora
 ```
 
+Det er den enkle udgave. Automationen, jeg kører i dag, «Flora - Smart Klippeplan», har også en hovedafbryder (`input_boolean.luba_auto_control`) og holder øje med en regnsensor baseret på et kamera (`binary_sensor.is_it_raining_visual`). Begynder det at regne, mens hun klipper, sendes hun i dock, og `input_boolean.flora_rain_delay` slås til. Ti minutter efter at regnen er hørt op, starter hun igen. Er vejret dårligt på det planlagte klokkeslæt, får jeg besked om, at klipningen er aflyst.
+
 Dashboardet er en række kontakter, én pr. dag. Man kan se præcis, hvad tidsplanen er, og ændre den uden at åbne en app. Det alene var skiftet værd.
 
 ## Dashboard
+
+Afsnittet beskriver mit tidligere dashboard. Det nuværende bruger almindelige felter og et kort og skjuler Flora helt, mens hun overvintrer.
 
 `custom:lawn-mower-card` (HACS) viser en tegning af klipperen med batteriniveau og nedenunder Mushroom-chips med måledata:
 
@@ -115,7 +125,7 @@ Det stopper også for en glemt haveslange, havemøbler og en enkelt gang for sky
 
 Mammotion har forbedret det i senere firmwareopdateringer. Det er for det meste fint nu.
 
-Der er ingen sensor i HA for hændelser fra Vision-modulet, så jeg kan ikke lave automationer på dem. Det er en reel mangel.
+Da jeg skrev indlægget, kendte Home Assistant ingen hændelser fra Vision-modulet. Integrationen har nu en event-entitet til klipperens meddelelser, `event.haven_flora_notifications`. Jeg har ikke undersøgt, om stop for forhindringer dukker op der, og jeg har ikke bygget noget på den.
 
 ![Floras Vision-modul efter hardwarefejlen](/blog-images/Hjem_Luba_Defekt.png)
 
@@ -133,24 +143,24 @@ I oktober 2026 gik Flora helt i stå. Værkstedet skiftede en hjulnavmotor på f
 
 Integrationen er langsom til at reagere. Kommandoer tager 30 til 60 sekunder om at slå igennem. Længe troede jeg bare, at API'et var langsomt. Efter en hel sæson med Flora på 4G Network RTK tror jeg, at forklaringen ligger dybere: hele Floras navigation går via Mammotions cloud. Hvert RTK-korrektionssignal rejser over 4G til deres servere og tilbage ved hvert eneste positionstjek. Cloud-API'et har altså travlt bare med at holde hende på rette kurs, og HA's statusforespørgsler må vente i køen. Det er ikke en fejl, det er arkitekturen.
 
-Det er stadig irriterende på dashboardet. Min løsning er et lille script, der sender `start_mow` og tvinger en opdatering af entiteten fem sekunder efter. Det er tid nok til, at kommandoen er registreret, og hurtigt nok til, at dashboardet ikke viser noget forkert:
+Det er stadig irriterende på dashboardet. Min løsning var et lille script, der sendte `start_mowing` og tvang en opdatering af entiteten fem sekunder efter. Det var tid nok til, at kommandoen blev registreret. Scriptet har jeg ikke længere, men idéen holder:
 
 ```yaml
 alias: Flora — Start og opdater
 sequence:
-  - service: lawn_mower.start_mow
+  - action: lawn_mower.start_mowing
     target:
       entity_id: lawn_mower.flora
   - delay:
       seconds: 5
-  - service: homeassistant.update_entity
+  - action: homeassistant.update_entity
     target:
       entity_id: lawn_mower.flora
 ```
 
 Fejlen «Robot out of task area» kommer stadig af og til, altid ved de forbudte zoner rundt om blomsterbedene. Min første teori var ren multipath, altså GPS-signaler, der reflekteres af de hævede bede. Efter en hel sæson tror jeg, at det er en kombination: multipath giver et øjebliks usikkerhed om positionen, og forsinkelsen på 4G gør, at RTK-korrektionen ikke når frem hurtigt nok til at rette op på det. Når signalet reflekteres af et højbed, har Flora brug for en korrektion med det samme for at bekræfte, at hun er inden for grænsen. Har mobilnettet et kort udfald præcis i det sekund, når korrektionen ikke frem i tide, og hun stopper. To problemer, der rammer samtidig og forstærker hinanden.
 
-Den reelle mangel er, at integrationen ikke har en sensor for fejlkoder. Der kommer ingen besked, når hun har siddet fast i haven i 20 minutter. Jeg skal åbne Mammotion-appen for at opdage, at noget er galt. Indtil den sensor findes, kører jeg denne automation:
+Længe var den reelle mangel, at integrationen ikke havde en sensor for fejlkoder. Det har den nu: `sensor.flora_last_error` med kode og tidspunkt, og en notifikationsautomation skriver til mig, når klipperen melder fejl. Før det brugte jeg denne:
 
 ```yaml
 alias: Flora — Advarselsbesked ved pause
@@ -161,13 +171,13 @@ trigger:
     for:
       minutes: 10
 action:
-  - service: notify.mobile_app
+  - action: notify.mobile_app
     data:
       title: "Flora er stoppet"
       message: "Flora har stået på pause i 10 minutter — tjek haven."
 ```
 
-Primitiv, men den virker. Enten sidder hun fast, eller også er hun færdig tidligere end planlagt, og begge dele vil jeg gerne vide.
+Primitiv, men den virkede. Enten sad hun fast, eller også var hun færdig før tid, og begge dele ville jeg gerne vide.
 
 Første gang skal grænsen tegnes i appen, det er der ingen vej uden om. Når det er gjort, behøver du aldrig appen igen. Men første gang skal du bruge den.
 

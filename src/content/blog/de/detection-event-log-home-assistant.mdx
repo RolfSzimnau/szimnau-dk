@@ -3,8 +3,8 @@ title: "Eine Ereignisliste nur mit Detektionen für Home-Assistant-Kameras"
 seoTitle: "Nur Detektionen: Ereignisliste für Home-Assistant-Kameras"
 description: "Die Logbook-Karte zeigt Detected und Cleared für Kamera-Sensoren. Die Lösung: input_text als rollendes Log, eine Automation mit Trigger-IDs und Markdown."
 pubDate: 2026-07-18
-updatedDate: 2026-11-08
-verifiedOn: "HA 2026.7"
+updatedDate: 2026-12-03
+verifiedOn: "HA 2026.12"
 tags: ["kamera", "sicherheit", "dashboard", "automatisierung"]
 lang: "de"
 translationKey: "detection-event-log-home-assistant"
@@ -33,6 +33,7 @@ Die Automation triggert nur auf `on`. „Cleared" fasst sie nie an:
 ```yaml
 alias: Sentinel event log
 mode: queued
+max: 10
 triggers:
   - trigger: state
     entity_id: binary_sensor.sentinel_person
@@ -84,6 +85,8 @@ content: >-
 Das Ergebnis ist die Liste im Bild oben: nur Detektionen, doppelt so viel Historie auf gleichem Platz, null „Cleared"-Zeilen.
 
 ## Was die Sicherheitsansicht zeigt
+
+**Update, Dezember 2026:** Screenshot und Beschreibung in diesem Abschnitt stammen von meinem alten Tablet-Dashboard. Auf Our Home, meinem heutigen Haupt-Dashboard, steht die Liste in der Ansicht Security unter **Recent detections**. Person, Fahrzeug, Tier und Bewegung sind Kacheln, Flutlicht und Audioaufnahme haben eigene Kacheln unter Camera controls, und beim Umschalten der Audioaufnahme wird erst nachgefragt.
 
 ![Sicherheitsansicht auf einem Tablet: sechs Status-Chips für Bewegung, Person, Tier, Fahrzeug, Flutlicht und Audio und eine Liste „Recent events“ mit zehn Erkennungen von 13:38 bis 14:48](/blog-images/security-recent-events.webp)
 

@@ -3,7 +3,7 @@ title: "Mammotion Flora in Home Assistant: The Parts That Actually Work"
 seoTitle: "Mammotion Flora in Home Assistant: What Actually Works"
 description: "Mammotion Flora (LUBA mini AWD) in Home Assistant: GPS boundary mowing, weather-aware scheduling, and the satellite count quirk nobody warns you about."
 pubDate: 2025-01-10
-updatedDate: 2026-11-13
+updatedDate: 2026-12-03
 tags: ["lawn-mower", "automation"]
 lang: "en"
 translationKey: "mammotion-flora-ha-integration"
@@ -14,6 +14,12 @@ faqs:
   - question: "What are the catches of running a Mammotion mower with Home Assistant?"
     answer: "It is heavily cloud/4G-dependent, and the GPS boundary map can only be drawn in the vendor app. HA can control mowing but never define the lawn. Watch the satellite count sensor: low counts explain most seemingly random stops."
 ---
+
+<div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Update, December 2026:** I checked this post against the running system. The action is `lawn_mower.start_mowing`, not `start_mow`. The integration now has error sensors, the helper names and the hour range are corrected, and two snippets are marked as things I no longer run. Flora is in winter storage, so her automations are switched off.
+
+</div>
 
 My Husqvarna 213C ran for years and never once talked to Home Assistant. A ride-on mower doesn't: you climb on, drive it, and that's the deal. If it rained, I cancelled manually. If I was away, the lawn waited.
 
@@ -43,7 +49,7 @@ sensor.flora_wifi_rssi
 The `lawn_mower` domain covers everything you'd want:
 
 ```yaml
-service: lawn_mower.start_mow
+action: lawn_mower.start_mowing
 target:
   entity_id: lawn_mower.flora
 ```
@@ -65,8 +71,8 @@ The Mammotion app scheduler does one thing: run the mower at a fixed time on fix
 I replaced it completely with HA helpers: one `input_boolean` per weekday, one `input_number` for the hour:
 
 ```
-input_boolean.flora_monday ... flora_sunday
-input_number.flora_start_hour   (7–20, step 0.5)
+input_boolean.flora_mandag ... flora_sondag   # Danish weekday names
+input_number.flora_starttidspunkt             # 6–20, step 1
 ```
 
 The automation checks every hour on the clock:
@@ -80,27 +86,31 @@ condition:
   - condition: template
     value_template: >
       {% set day_map = {
-        0: 'monday', 1: 'tuesday', 2: 'wednesday',
-        3: 'thursday', 4: 'friday', 5: 'saturday', 6: 'sunday'
+        0: 'mandag', 1: 'tirsdag', 2: 'onsdag',
+        3: 'torsdag', 4: 'fredag', 5: 'lordag', 6: 'sondag'
       } %}
       {{ is_state('input_boolean.flora_' ~ day_map[now().weekday()], 'on') }}
   - condition: template
     value_template: >
-      {{ now().hour == states('input_number.flora_start_hour') | int(0) }}
+      {{ now().hour == states('input_number.flora_starttidspunkt') | int(0) }}
   - condition: not
     conditions:
       - condition: state
         entity_id: weather.forecast_home
         state: [rainy, pouring, snowy, lightning-rainy]
 action:
-  - service: lawn_mower.start_mow
+  - action: lawn_mower.start_mowing
     target:
       entity_id: lawn_mower.flora
 ```
 
+That is the simple version. The automation I run today, "Flora - Smart Klippeplan", also has a master switch (`input_boolean.luba_auto_control`) and watches a camera-based rain sensor (`binary_sensor.is_it_raining_visual`). If it starts raining while she mows, she is sent to the dock and `input_boolean.flora_rain_delay` is set. Ten minutes after the rain stops, she starts again. If the weather is bad at the planned hour, my phone says the cut is cancelled.
+
 The dashboard is a row of toggle switches, one per day. My partner can see exactly what the schedule is and change it without opening any app. That alone was worth the migration.
 
 ## Dashboard
+
+This section describes my earlier dashboard. The current one uses plain tiles and a map, and hides the Flora section completely while she is in winter storage.
 
 `custom:lawn-mower-card` (HACS) renders a graphic of the mower with battery level. It looks good with minimal config. I put it at the top of the view, with mushroom chips below for the telemetry I actually care about:
 
@@ -126,7 +136,7 @@ That flagpole shadow took me two weeks to figure out. The mower would pause at 1
 
 Mammotion has improved this in firmware updates. It's mostly fine now. But "mostly" is doing some work in that sentence.
 
-There's no HA sensor for obstacle events, which is a genuine gap. I can't build a notification for "mower stopped 3 times today" without polling the state log manually.
+When I first wrote this, Home Assistant had nothing for obstacle events. The integration now has an event entity for the mower's notifications, `event.haven_flora_notifications`. I haven't checked whether obstacle stops show up in it, and I haven't built anything on it.
 
 ![Flora's Vision Module after the hardware failure](/blog-images/Hjem_Luba_Defekt.png)
 
@@ -144,24 +154,24 @@ In October 2026 Flora stopped moving altogether. The service centre replaced a f
 
 The HA integration has a latency problem. Commands take 30–60 seconds to reflect. I used to assume it was a lazy API. After running Flora on 4G Network RTK for a full season, I think the real explanation is structural: Flora's entire navigation loop runs through Mammotion's cloud. Every RTK correction travels over 4G to their servers and back for each position fix. The cloud is already under constant load just keeping her on course, so HA status calls have to wait in that queue. The latency isn't a bug, it's the architecture.
 
-It's still annoying on the dashboard. The workaround I use is a small script that calls `start_mow` and forces an entity refresh five seconds later. That's enough time for the command to register, and fast enough that the dashboard doesn't sit there looking wrong:
+It's still annoying on the dashboard. The workaround I used was a small script that called `start_mowing` and forced an entity refresh five seconds later. That was enough time for the command to register. I don't have the script any more, but the idea still works:
 
 ```yaml
 alias: Flora — Start and refresh
 sequence:
-  - service: lawn_mower.start_mow
+  - action: lawn_mower.start_mowing
     target:
       entity_id: lawn_mower.flora
   - delay:
       seconds: 5
-  - service: homeassistant.update_entity
+  - action: homeassistant.update_entity
     target:
       entity_id: lawn_mower.flora
 ```
 
 The "Robot out of task area" error is still happening periodically, always near the no-go zones around the flower beds. My original theory was pure multipath: GPS signals bouncing off the raised beds. After a full season watching it, I think it's a combination. Multipath creates a momentary position ambiguity, and 4G latency prevents the RTK correction from arriving fast enough to resolve it. When the signal bounces off a raised bed, Flora needs an immediate correction to confirm she's inside the boundary. If the mobile network has a micro-dip in ping at that exact moment, the correction doesn't arrive in time and she stops. Two problems hitting at once, each making the other worse.
 
-The real gap is that there's no error code sensor in the integration. No push notification when she's been sitting stuck in the garden for 20 minutes, so I have to open the Mammotion app to find out anything went wrong. Until that sensor exists, I run this automation:
+For a long time the real gap was that the integration had no error code sensor. It has one now: `sensor.flora_last_error`, with a code and a timestamp, and a notification automation messages me when the mower reports an error. Before that, I used this:
 
 ```yaml
 alias: Flora — Stuck paused alert
@@ -172,13 +182,13 @@ trigger:
     for:
       minutes: 10
 action:
-  - service: notify.mobile_app
+  - action: notify.mobile_app
     data:
       title: "Flora has stopped"
       message: "Flora has been paused for 10 minutes — check the garden."
 ```
 
-Blunt, but it works. She's either stuck or done early, and either way I want to know.
+Blunt, but it worked. She was either stuck or done early, and either way I wanted to know.
 
 Initial boundary setup requires the Mammotion app and a Mammotion cloud account. There's no way around that. The GPS boundary data lives in their cloud and the app is the only interface to draw it. Once set up, you never need the app again. But you do need it that first time.
 

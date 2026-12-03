@@ -1,42 +1,66 @@
 ---
 title: "Christmas Lights on a Sunset Schedule in Home Assistant"
-description: "How my garden Christmas lights follow the sun: on at sunset +15 min, off at 23:00 and sunrise, only November to January, plus a power-cut fix."
+description: "My garden Christmas lights follow the sun: an automation turns on the lights I tick, Scheduler turns them off, and a power cut gets caught."
 pubDate: 2025-11-28
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
+verifiedOn: "HA 2026.12"
 tags: ["lighting", "automation"]
 lang: "en"
 translationKey: "outdoor-lights-sunset-schedule"
 heroImage: "/blog-images/outdoor-lights-schedule-2026.jpg"
 faqs:
   - question: "How do you run Christmas lights on a sunset schedule in Home Assistant?"
-    answer: "Create a schedule in the HACS Scheduler component with the time sunset+00:15:00 and add a condition on a season helper, for example a template binary sensor that is on in November, December and January. A second schedule turns the lights off at 23:00 and at sunrise, so nothing runs outside the season."
+    answer: "I use an automation with a sun trigger at sunset plus 15 minutes and a time trigger at 05:30, with a condition on a season binary sensor that is on in November, December and January. It only turns on the lights that are ticked in a set of input_boolean helpers. A HACS Scheduler plan turns everything off at 23:00 and at sunrise."
   - question: "How do you make outdoor lights come back on after a power cut?"
-    answer: "Use a state trigger on each light that fires when it goes from unavailable to on or off for 15 seconds. Add conditions for the schedule windows (after sunset +15 min and before 23:00, or after 05:30 with the sun below the horizon) and call light.turn_on on the light that triggered."
+    answer: "Use a state trigger on each light that fires when it goes from unavailable to on or off for 15 seconds. Add conditions for the season, the lighting windows (after sunset +15 min and before 23:00, or after 05:30 with the sun below the horizon) and the light's own checkbox, then call light.turn_on on the light that triggered."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Update, November 2026:** The Govee and LEDVANCE lights and the two automations from the first version are gone. The outdoor lights are now Christmas lights on three Scheduler schedules that only run from November to January, plus an automation that switches a light back on after a power cut. I rewrote the post to match, with a new screenshot of the dashboard.
+**Update, December 2026:** Switching on is no longer a Scheduler job. Since 9 November an automation does it, so I can tick which lights take part without editing a schedule. Scheduler still switches everything off. The dashboard section below is rewritten too, because the lights moved to a new main dashboard on 26 November. The header image and the older screenshot show the previous one.
 
 </div>
 
-Christmas lights that come on in June would look silly, and the first version of this post would have done exactly that. It ran two automations every day of the year, with a fixed switch-off at midnight. When the outdoor lights turned into Christmas lights, the setup needed a different shape.
+Christmas lights that come on in June would look silly, and the first version of this post would have done exactly that. It ran two automations every day of the year, with a fixed switch-off at midnight. When the outdoor lights turned into Christmas lights, the setup needed a different shape, and it has changed shape once more since.
 
 ## What runs now
 
-Flood lights, ground lights and a string of lights sit in one light group, `light.udendors_lys` (udendørs is Danish for outdoors). Two Matter plugs, `switch.garden_plug_1` and `switch.garden_plug_2`, sit next to it. Three schedules in the HACS component Scheduler control the group and both plugs:
+Flood lights, ground lights and a string of lights sit in one light group, `light.udendors_lys` (udendørs is Danish for outdoors). Two Matter plugs, `switch.garden_plug_1` and `switch.garden_plug_2`, sit next to it. Two things control them:
 
-| Schedule | When | Only if | What it does |
+| Who | When | Only if | What it does |
 |---|---|---|---|
-| Turn on | sunset +15 min | season is on | group at brightness 255, both plugs on |
-| Turn off | 23:00, and again at sunrise | season is on | group and both plugs off |
-| Morning on | 05:30 | season is on and the sun is below the horizon | same as turn on |
+| Automation | sunset +15 min | season is on | turns on the ticked lights at brightness 255 and the ticked plugs |
+| Automation | 05:30 | season is on and the sun is below the horizon | same as the evening run |
+| Scheduler plan | 23:00, and again at sunrise | season is on | group and both plugs off |
+
+The two Scheduler plans that used to do the switching on are still there, switched off, so I can go back if the automation lets me down.
+
+## Ticking which lights take part
+
+A Scheduler plan names its entities. If I wanted the flood lights to sit out an evening, I had to edit the plan and remember to edit it back. So there are five `input_boolean.outdoor_auto_*` helpers, one per light and plug, and the automation checks each one before it touches anything:
+
+```yaml
+- if:
+    - condition: state
+      entity_id: input_boolean.outdoor_auto_flood_lights
+      state: "on"
+  then:
+    - action: light.turn_on
+      target:
+        entity_id: light.smart_flood_lights
+      data:
+        brightness: 255
+```
+
+The same block repeats for the other four. The plug blocks also skip a plug that is `unavailable`, which keeps the log free of warnings when one is unplugged.
+
+There is also a helper called `input_boolean.outdoor_auto_next_run_only`. Switch it on, and a second automation saves the current ticks with `scene.create`. After the next run the main automation restores that scene and clears the flag. The saved scene does not survive a Home Assistant restart. If it is gone, all five get ticked again.
 
 ## The sun picks the evening
 
-The turn-on time is `sunset+00:15:00`. Scheduler writes the sun offset straight into the time, so there is no trigger to build. Today it resolves to 16:44. In mid-December it will be around 15:55. I keep the 15 minutes because the sky is still bright at the moment the sun technically sets, and Christmas lights disappear in that.
+The evening trigger is a plain sun trigger with `offset: "00:15:00"`. On 3 December it fired at 16:12. I keep the 15 minutes because the sky is still bright at the moment the sun technically sets, and Christmas lights disappear in that.
 
-Off is a fixed 23:00. The morning run needs an end too, so there is a second turn-off at sunrise, which is 07:42 tomorrow.
+Off is a fixed 23:00. The morning run needs an end too, so the Scheduler plan has a second time slot at sunrise.
 
 ## Why 05:30 only if it's dark
 
@@ -50,42 +74,49 @@ From November to January it is always dark at 05:30 here, because sunrise never 
 {{ now().month in [11, 12, 1] }}
 ```
 
-It is a month check, nothing cleverer. All three schedules have it as a condition, so outside the season nothing runs. That works in both directions. The lights stay off in July, and if I switch the garden plugs on by hand for a summer evening, nothing turns them off at 23:00.
+It is a month check, nothing cleverer. The turn-on automation, the turn-off plan and the power-cut automation all use it, so outside the season nothing runs. That works in both directions. The lights stay off in July, and if I switch the garden plugs on by hand for a summer evening, nothing turns them off at 23:00.
 
 ## When the power goes
 
-A light that loses power can come back switched off, and a schedule that already fired won't try again until its next time slot. So there is one small automation, `automation.outdoor_lights_turn_on_after_power_restore`. It triggers when any light in the group goes from unavailable to on or off and stays there for 15 seconds, so it has settled before the command arrives. Then it turns that light on at 255, if one of two windows is open:
+A light that loses power can come back switched off, and a run that already fired won't try again until the next one. So there is one small automation, `automation.outdoor_lights_turn_on_after_power_restore`. It triggers when one of the three lights goes from unavailable to on or off and stays there for 15 seconds, so it has settled before the command arrives. Then it turns that light on at 255, if the season is on, the light is ticked, and one of two windows is open:
 
 - after sunset +15 min and before 23:00
 - after 05:30 and before 12:00, with the sun below the horizon
 
-The mode is `parallel`, so two lights that return together both get handled. It last ran on 6 November at 17:54, about an hour after the evening schedule had already fired. A light had come back late, and nobody had to touch it.
+The mode is `parallel`, so two lights that return together both get handled. It ran on 6 November at 17:54, about an hour after the evening run. A light had come back late, and nobody had to touch it.
 
-It also checks the season sensor, so in February a light that comes back from a power cut stays as it is, because no schedule is running. I added that condition on 8 November after I noticed the gap while writing this post.
+## Why half of it stayed in Scheduler
 
-## Why Scheduler and not an automation
-
-I can change a time on a card in the dashboard instead of editing YAML, and the next trigger is an attribute on each schedule switch, so the dashboard can show it without calculating anything.
-
-An automation would do the same job. It also keeps traces, which Scheduler doesn't, so when a schedule doesn't fire I have fewer clues. Scheduler's conditions are simple "entity is value" checks, and the schedules live in Home Assistant's storage instead of a YAML file I can diff. It is also a custom component. If you are comfortable in YAML, the two automations from the first version still work.
+Switching off has no choices in it: everything goes off. A Scheduler plan does that well, and I can change the time from a card without opening YAML. Switching on needed a condition per light, a one-off override and a skip for offline plugs, and that is automation territory. The automation also keeps traces, so when something doesn't come on I can see which condition said no.
 
 ## The dashboard
 
-Each schedule is a Mushroom template card that reads `next_trigger` from its switch. The text on the first row comes from this template:
+On the Lights view there is one card, "Automatic outdoor lights", that shows the next time and the ticked lights. Tapping it opens a subview called "Outdoor schedule" with three cards for evening, night and morning, the five ticks, a "Select all" button, "Use this choice next time only", and the Scheduler card for the off times. The greyed plans in that card are the old turn-on plans. A line above it says to leave them off.
+
+The evening card is a Mushroom template card, and this is its second line:
 
 ```jinja
-{% set nt = state_attr('switch.schedule_afaff2', 'next_trigger') %}
-{% if is_state('switch.schedule_afaff2', 'off') %}Disabled
+{% set m = {'input_boolean.outdoor_auto_flood_lights': 'Flood',
+            'input_boolean.outdoor_auto_ground_lights': 'Ground',
+            'input_boolean.outdoor_auto_string_lights': 'String',
+            'input_boolean.outdoor_auto_garden_plug_1': 'Plug 1',
+            'input_boolean.outdoor_auto_garden_plug_2': 'Plug 2'} %}
+{% set ns = namespace(l=[]) %}
+{% for e, n in m.items() %}{% if is_state(e, 'on') %}{% set ns.l = ns.l + [n] %}{% endif %}{% endfor %}
+{% set nx = state_attr('sun.sun', 'next_setting') %}
+{% if is_state('automation.outdoor_lights_turn_on_selected_lights', 'off') %}Disabled
 {% elif is_state('binary_sensor.julelys_saeson', 'off') %}Out of season (Nov–Jan)
 {% elif is_state('light.udendors_lys', 'on') %}Active · lights on
-{% elif nt %}Next: {{ as_local(as_datetime(nt)).strftime('%H:%M') }} · sunset +15 min
+{% elif ns.l | length == 0 %}No lights selected
+{% elif nx %}Next: {{ as_local(as_datetime(nx) + timedelta(minutes=15)).strftime('%H:%M') }} · {{ ns.l | join(', ') }}
+  {%- if is_state('input_boolean.outdoor_auto_next_run_only', 'on') %} · once{% endif %}
 {% else %}Disabled{% endif %}
 ```
 
-![The Schedule section of the Lights view: Outdoor lights turn on is active, turn off is next at 23:00, morning on is next at 05:30 if dark](/blog-images/glass-lights-schedule.webp)
+It reads the automation and `sun.sun`, because there is no schedule switch with a `next_trigger` for the evening run any more. The night card still reads that attribute from the turn-off plan.
 
-The "Manage schedules" button below the rows opens a pop-up with the Scheduler card, where the times can be edited.
+![The earlier Schedule section on the previous dashboard, from November 2026: three Scheduler plans for turn on, turn off and morning on](/blog-images/glass-lights-schedule.webp)
 
 ## One gotcha
 
-I renamed the three schedules with `scheduler.edit` and a new `name`. The schedule switches vanished from Home Assistant. They only came back after `scheduler.reload_storage`, and they came back switched off. The order that works: edit, reload storage, switch them on again, check that all three are on.
+When these were still three Scheduler plans, I renamed them with `scheduler.edit` and a new `name`. The schedule switches vanished from Home Assistant. They only came back after `scheduler.reload_storage`, and they came back switched off. The order that works: edit, reload storage, switch them on again, check the state of each one.

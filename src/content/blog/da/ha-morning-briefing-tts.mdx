@@ -3,7 +3,7 @@ title: "En talt morgenbriefing i Home Assistant: kalender, vejr og elpris"
 seoTitle: "Talt morgenbriefing i Home Assistant: kalender og elpris"
 description: "En talt besked kl. 06:00 hver dag i Home Assistant: Google AI TTS, tre familiekalendere, elbilens status, trafik fra Waze, elpris og affaldsnedtælling."
 pubDate: 2026-05-31
-updatedDate: 2026-11-05
+updatedDate: 2026-12-03
 tags: ["stemme", "kalender", "energi", "automatisering"]
 lang: "da"
 translationKey: "ha-morning-briefing-tts"
@@ -15,17 +15,19 @@ faqs:
     answer: "Tilføj endnu en calendar.get_events-handling med et nyt navn i response_variable, og læg dens liste af begivenheder til den samlede liste i TTS-skabelonen, altså set events = events_a + events_b + events_c. Hvert kald til calendar.get_events skal have sin egen response_variable."
 ---
 
+**Opdatering, december 2026:** Automationen længere nede svarer nu til den, der kører hos mig. Den nævner de tre billigste timer i træk for strøm i stedet for prisen lige nu, siger hvilke spande der hentes, siger til, når vejr- eller affaldsdata mangler, og opdaterer rejsetiderne, før den taler.
+
 Hver morgen åbnede jeg Home Assistant-appen for at se dagens kalender, kigge på vejret og vurdere ud fra elprisen, om aftenen var et godt tidspunkt at starte opvaskemaskinen. Tre forskellige opslag før kaffen.
 
-Morgenbriefingen erstattede det hele. Kl. 06:00 læser højttaleren i køkkenet dagens aftaler fra tre familiekalendere op, sammen med udetemperaturen, en påmindelse om affald, når det hentes i morgen, og den aktuelle elpris. Det hele tager cirka 15 sekunder.
+Morgenbriefingen erstattede det hele. Kl. 06:00 læser højttaleren i køkkenet dagens aftaler fra tre familiekalendere op, sammen med udetemperaturen, hvilke affaldsspande der hentes i dag eller i morgen, hvad bilen har brug for, turen på arbejde på hverdage og de tre billigste timer i træk for strøm.
 
 ## Hvad briefingen siger
 
 På en typisk morgen lyder det sådan her:
 
-> *"God morgen! I dag er det mandag. Temperaturen ude er 14 grader. Du har 2 aftaler i dag: tandlæge, teammøde. Husk: affald hentes i morgen. Elprisen er 0,42 kroner per kilowattime."*
+> *"God morgen! I dag er det mandag. Temperaturen ude er 14 grader. Du har 2 aftaler i dag: tandlæge, teammøde. Husk: plast og mad- og drikkekartoner hentes i morgen. Strøm er billigst mellem kl. 12 og 15, gennemsnitligt 0,42 kroner per kilowattime."*
 
-På en rolig dag uden aftaler og uden affaldsafhentning lige forude bliver den kortet ned til vejr og pris. Der læses ikke noget op, hvis der ikke er noget at sige.
+Linjerne om bilen og trafikken har jeg udeladt i eksemplet. Skal ingen spande hentes, siges der ikke noget om affald. Manglende data er undtagelsen: Kan vejr, affald eller rejsetid ikke hentes, får det sin egen sætning.
 
 ## Det centrale mønster: `calendar.get_events` med `response_variable`
 
@@ -73,13 +75,23 @@ I templaten for beskeden:
 
 ## Den komplette automation
 
+Det her er min kørende automation med to forenklinger: én rute på arbejde, hvor min sammenligner to, og ingen trafikmeldinger. Begge dele er beskrevet længere nede. Min adresse i entitetsnavnene er skiftet ud.
+
 ```yaml
 alias: "Morgenbriefing: TTS kl. 06"
 mode: single
-trigger:
-  - platform: time
+triggers:
+  - trigger: time
     at: "06:00:00"
-action:
+actions:
+  - action: homeassistant.update_entity
+    target:
+      entity_id:
+        - sensor.rejsetid_arbejde
+        - sensor.rejsetid_arbejde_normal
+    continue_on_error: true
+  - delay:
+      seconds: 20
   - action: calendar.get_events
     target:
       entity_id: calendar.rolf_szimnau_dk
@@ -115,28 +127,39 @@ action:
         {% set events_louise = kalender_louise['calendar.louise_familie']['events'] %}
         {% set events = events_rolf + events_annette + events_louise %}
         {% set temp = state_attr('weather.forecast_home', 'temperature') %}
-        {% set affald = states('sensor.affalddk_din_adresse_naeste_afhentning') | int(99) %}{# navnet indeholder din adresse #}
-        {% set elpris = states('sensor.energi_data_service') | float(0) | round(2) %}
         {% set km = states('sensor.garage_el_rey_range') | int(0) %}
         {% set bat = states('sensor.garage_el_rey_battery_level') | int(0) %}
         {% set maal = states('number.garage_el_rey_charge_target') | int(80) %}
-        {% set lader = states('sensor.garage_el_rey_charging_status') %}
+        {% set lader = states('sensor.garage_el_rey_charging_status') | lower %}
         {% set ac = states('climate.garage_el_rey_climate_control') %}
         {% set rejsetid = states('sensor.rejsetid_arbejde') | float(0) | round(0) | int %}
         {% set normal = states('sensor.rejsetid_arbejde_normal') | float(0) | round(0) | int %}
         God morgen! I dag er det {{ dag }}.
-        Temperaturen ude er {{ temp }} grader.
+        {% if temp is number %}Temperaturen ude er {{ temp | string | replace('.', ',') }} grader.
+        {% else %}Temperaturdata mangler.
+        {% endif %}
         {% if events | length > 0 %}
         Du har {{ events | length }} aftale{% if events | length > 1 %}r{% endif %} i dag:
         {% for event in events %}{{ event.summary }}{% if not loop.last %}, {% endif %}{% endfor %}.
         {% else %}Ingen aftaler i dag.
         {% endif %}
-        {% if affald == 0 %}Husk: affald hentes i dag!
-        {% elif affald == 1 %}Husk: affald hentes i morgen.
+        {% set spande = [
+          ('sensor.affalddk_din_adresse_pap_papir_glas_metal', 'papir, glas og metal'),
+          ('sensor.affalddk_din_adresse_rest_madaffald', 'rest- og madaffald'),
+          ('sensor.affalddk_din_adresse_plast_mad_drikkekartoner', 'plast og mad- og drikkekartoner')] %}
+        {% set a = namespace(idag=[], imorgen=[]) %}
+        {% for e, n in spande %}
+        {% set d = states(e) | int(-1) %}
+        {% if d == 0 %}{% set a.idag = a.idag + [n] %}{% elif d == 1 %}{% set a.imorgen = a.imorgen + [n] %}{% endif %}
+        {% endfor %}
+        {% if states('sensor.affalddk_din_adresse_naeste_afhentning') in ['unavailable', 'unknown'] %}Affaldsdata mangler.
+        {% else %}
+        {% if a.idag %}Husk: {{ a.idag | join(' samt ') }} hentes i dag.{% endif %}
+        {% if a.imorgen %}Husk: {{ a.imorgen | join(' samt ') }} hentes i morgen.{% endif %}
         {% endif %}
         {% if km > 0 and km < 100 %}Elroq har kun {{ km }} kilometer tilbage.
         {% endif %}
-        {% if lader | lower == 'charging' %}Elroq lader: {{ bat }}% ud af {{ maal }}%.
+        {% if lader == 'charging' %}Elroq lader: {{ bat }}% ud af {{ maal }}%.
         {% elif bat < maal %}Elroq er {{ bat }}% – har ikke nået målet på {{ maal }}%.
         {% endif %}
         {% if ac != 'off' %}Elroq varmer op.
@@ -145,8 +168,21 @@ action:
         {% if rejsetid > 0 %}Kørsel til arbejde tager {{ rejsetid }} minutter{% if normal > 0 and rejsetid - normal >= 5 %}, {{ rejsetid - normal }} minutter mere end normalt{% endif %}.
         {% else %}Trafikdata mangler.
         {% endif %}{% endif %}
-        Elprisen er {{ elpris }} kroner per kilowattime.
+        {% set prices = state_attr('sensor.energi_data_service', 'today') %}
+        {% set window = 3 %}
+        {% set ns = namespace(best_start=now().hour, best_sum=9999) %}
+        {% for i in range(now().hour, 24 - window + 1) %}
+        {% set s = namespace(total=0) %}
+        {% for j in range(window) %}{% set s.total = s.total + prices[i+j] %}{% endfor %}
+        {% if s.total < ns.best_sum %}{% set ns.best_sum = s.total %}{% set ns.best_start = i %}{% endif %}
+        {% endfor %}
+        {% set el_avg = (ns.best_sum / window) | round(2) %}
+        Strøm er billigst mellem kl. {{ ns.best_start }} og {{ ns.best_start + window }}, gennemsnitligt {{ el_avg | string | replace('.', ',') }} kroner per kilowattime.
 ```
+
+Prisdelen leder kun i de timer, der er tilbage af dagen. Kl. 06:00 er det næsten hele døgnet.
+
+Affaldssensorerne kommer fra den brugerdefinerede integration [Affald.dk](https://github.com/briis/affalddk). Hver spand har sin egen sensor, der tæller dage til afhentning.
 
 ## Tilpasning
 
@@ -162,7 +198,7 @@ condition:
 
 **En anden TTS-motor**: skift `tts.google_ai_tts` ud med `tts.google_translate_en_com`, hvis du vil have den gratis løsning.
 
-**En anden elpris-sensor**: erstat `sensor.energi_data_service` med din egen sensor for spotprisen.
+**En anden elpris-sensor**: erstat `sensor.energi_data_service` med din egen sensor for spotprisen. Skabelonen forventer en attribut, `today`, med 24 timepriser.
 
 ## Elbilens status og forvarmning
 
@@ -199,7 +235,7 @@ Tre indstillinger afgør, om den virker. Brug `zone.home` som startpunkt. Skrive
 
 Lad felterne til veje, der skal med eller udelukkes, stå tomme, medmindre du ved præcis, hvad der skal stå i dem. De sammenlignes tegn for tegn med vejnavnene i ruten, inklusive vejnummeret i parentes (`E45`, `E20 / E45`). Står der en adresse i et af dem, afviser Waze alle ruter. Sensoren bliver stående på `unknown`, og det eneste spor er en advarsel i loggen: »No routes matched your filters«. Sådan kørte min, indtil jeg gik på jagt efter fejlen. De præcise vejnavne får du ved at kalde `waze_travel_time.get_travel_times` under Udviklerværktøjer → Handlinger med start og mål. Svaret viser dem for hver rute.
 
-Home Assistant laver entitets-id'et ud fra det navn, du giver integrationen. Jeg har omdøbt mine til `sensor.rejsetid_arbejde` og `sensor.rejsetid_arbejde_normal`, og dem bruger eksemplerne herunder.
+Home Assistant laver entitets-id'et ud fra det navn, du giver integrationen. Eksemplerne her bruger `sensor.rejsetid_arbejde` og `sensor.rejsetid_arbejde_normal`.
 
 ### Hvor meget værre end normalt?
 

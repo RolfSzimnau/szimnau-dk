@@ -3,25 +3,27 @@ title: "Ein Tado-Heizungs-Dashboard mit card_mod, das wirklich einen Blick wert 
 seoTitle: "Tado-Heizungs-Dashboard mit card_mod, das sich lohnt"
 description: "Mushroom-Klimakarte für Tado in Home Assistant mit card_mod-Atemanimation bei aktiver Heizung. Erst für fünf Zonen gebaut, heute für eine."
 pubDate: 2025-03-07
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 tags: ["heizung", "dashboard"]
 lang: "de"
 translationKey: "tado-home-assistant-dashboard"
 heroImage: "/blog-images/klima-tado.jpg"
 faqs:
   - question: "Was bringt die Tado-Integration in Home Assistant?"
-    answer: "Sie ist in HA eingebaut (Tado Internet Bridge und Konto nötig). Jede Zone erscheint als Klima-Entität mit Updates in unter fünf Sekunden, dazu kommen Binärsensoren für Tados Fenster-offen-Erkennung."
+    answer: "Sie ist in HA eingebaut (Tado Internet Bridge und Konto nötig). Jede Zone erscheint als Klima-Entität mit Updates in unter fünf Sekunden, dazu kommen Binärsensoren für Tados Fenster-offen-Erkennung. Heute nutze ich stattdessen Tado Hijack, weil es Tados tägliche API-Quote verwaltet."
   - question: "Wie funktioniert die Atem-Animation bei aktiver Heizung?"
-    answer: "Eine CSS-Keyframe-Animation per card-mod auf der Mushroom-Klimakarte, die nur läuft, solange hvac_action auf heating steht. Bei fünf Zonen im Raster ließ sich das auf einen Blick lesen, weil nur die aktiven pulsierten. Heute habe ich eine Zone, deshalb sitzt der Puls auf dem Symbol der Karte, und die Karte wird gedimmt, wenn die Heizung ruht."
+    answer: "Eine CSS-Keyframe-Animation per card-mod auf der Mushroom-Klimakarte, die nur läuft, solange hvac_action auf heating steht. Bei fünf Zonen im Raster ließ sich das auf einen Blick lesen, weil nur die aktiven pulsierten. Auf meinem Dashboard vom November 2026 mit nur einer Zone saß der Puls auf dem Symbol der Karte, und die Karte wurde gedimmt, wenn die Heizung ruhte."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
+**Update, Dezember 2026:** Seit dem 26. November steht die Wärmepumpe in der Ansicht Climate von [Our Home](/de/blog/our-home-dashboard-2026/) als normale Tile-Karte mit Solltemperatur und vier Schaltflächen: off, auto, heat und cool. Sie pulsiert nicht und wird nicht gedimmt. Darunter zeigen zwei kleine Karten die Zeit fürs Vorheizen und fürs Nachheizen am Nachmittag. Außerdem gibt es jetzt eine allgemeine Warnung, wenn eine Tür oder ein Fenster zu lange offen steht.
+
 **Update, November 2026:** Ich habe jetzt eine Tado-Zone, nicht mehr fünf: die Daikin-Wärmepumpe im Wohnzimmer. Das Raster mit fünf Zonen, die Schleifen über fünf Klima-Entitäten und die Automatisierungen für Abwesenheit und offene Fenster weiter unten beschreiben einen früheren Aufbau. Die Atemanimation funktioniert auf einer einzelnen Karte genauso, deshalb habe ich den Code so gelassen.
 
-Die Karte, die ich heute nutze, ist eine Mushroom-Klimakarte namens „Living room“ mit Plus- und Minus-Schaltflächen und Schaltflächen für off, auto, cool, heat, dry und fan only. Ihr Symbol leuchtet orange und „atmet“, solange die Pumpe heizt, leuchtet blau beim Kühlen und grün, wenn nur der Lüfter läuft, und ist grau im Leerlauf. Die ganze Karte wird auf 40 % Deckkraft gedimmt, wenn die Zone aus ist oder im Leerlauf.
+Im November 2026 war die Karte eine Mushroom-Klimakarte namens „Living room“ mit Plus- und Minus-Schaltflächen und Schaltflächen für off, auto, cool, heat, dry und fan only. Ihr Symbol leuchtete orange und „atmete“, solange die Pumpe heizte, leuchtete blau beim Kühlen und grün, wenn nur der Lüfter lief, und war grau im Leerlauf. Die ganze Karte wurde auf 40 % Deckkraft gedimmt, wenn die Zone aus war oder im Leerlauf.
 
-Die Absenkung bei Abwesenheit und den Fensteralarm betreibe ich heute nicht. Die Fenster überwachen stattdessen IKEA-Sensoren, über die ich im [Beitrag zum Fenster-Blueprint](/de/blog/window-heating-automation/) geschrieben habe. Außerdem nutze ich inzwischen Tado Hijack aus HACS statt der eingebauten Integration, weil es Tados tägliche API-Quote verwaltet.
+Die Absenkung bei Abwesenheit und Tados Fensteralarm nutze ich heute nicht. Die Fenster überwachen stattdessen IKEA-Sensoren, über die ich im [Beitrag zum Fenster-Blueprint](/de/blog/window-heating-automation/) geschrieben habe. Außerdem nutze ich inzwischen Tado Hijack aus HACS statt der eingebauten Integration, weil es Tados tägliche API-Quote verwaltet.
 
 </div>
 
@@ -57,7 +59,7 @@ Ein Besucher fragte, ob das Haus atmet. Das fühlte sich richtig an.
 
 Den Block für jede Zone duplizieren und die Entitäts-ID tauschen. Das Jinja2 innerhalb von `card_mod` wird zur Renderzeit ausgewertet, jede Karte entscheidet also selbstständig ob sie animiert.
 
-## Die beiden Wohnzimmerkarten heute
+## Die beiden Wohnzimmerkarten im November 2026
 
 ![Die Klimakarte „Living room“ mit Auto, 20,5 °C und Sollwert 22, darunter die Karte „Price-shifted preheating“ mit Vorheizfenster um 4 Uhr und Nachmittags-Nachheizung um 12 Uhr](/blog-images/tado-living-room-card.webp)
 

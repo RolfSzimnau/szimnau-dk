@@ -3,8 +3,8 @@ title: "En hændelsesliste med kun registreringer fra kameraer i Home Assistant"
 seoTitle: "Eventliste kun med detektioner til Home Assistant-kameraer"
 description: "Logbogskortet viser både Detected og Cleared for kamerasensorer. Løsningen: en input_text som løbende log, en automation med trigger-id'er og et markdown-kort."
 pubDate: 2026-07-18
-updatedDate: 2026-11-08
-verifiedOn: "HA 2026.7"
+updatedDate: 2026-12-03
+verifiedOn: "HA 2026.12"
 tags: ["kamera", "sikkerhed", "dashboard", "automatisering"]
 lang: "da"
 translationKey: "detection-event-log-home-assistant"
@@ -33,6 +33,7 @@ Automationen reagerer kun på `on`. «Cleared» rører den aldrig:
 ```yaml
 alias: Sentinel event log
 mode: queued
+max: 10
 triggers:
   - trigger: state
     entity_id: binary_sensor.sentinel_person
@@ -84,6 +85,8 @@ content: >-
 Resultatet er listen på billedet øverst: kun registreringer, dobbelt så lang historik på samme plads og ingen «Cleared»-linjer.
 
 ## Det viser overvågningsvisningen
+
+**Opdatering, december 2026:** Skærmbilledet og beskrivelsen i dette afsnit er fra mit gamle tabletdashboard. På Our Home, mit hoveddashboard i dag, ligger listen under **Recent detections** i visningen Security. Person, køretøj, dyr og bevægelse er felter af typen tile, projektør og lydoptagelse har deres egne under Camera controls, og man skal bekræfte, før lydoptagelsen skifter.
 
 ![Overvågningsvisningen på en tablet: seks statusfelter for bevægelse, person, dyr, køretøj, projektør og lyd og en liste med de ti seneste registreringer fra kl. 13.38 til 14.48](/blog-images/security-recent-events.webp)
 

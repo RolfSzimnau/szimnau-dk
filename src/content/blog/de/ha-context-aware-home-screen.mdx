@@ -2,7 +2,7 @@
 title: "Der Home-Assistant-Startbildschirm, der nur Relevantes zeigt"
 description: "Wie ich einen HA-Startbildschirm mit bedingten Karten, priorisiertem Alert-Ticker und einem Škoda-Bereich der sich je nach Ladestand ändert gebaut habe."
 pubDate: 2025-06-27
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 tags: ["dashboard", "automatisierung"]
 lang: "de"
 translationKey: "ha-context-aware-home-screen"
@@ -16,7 +16,9 @@ faqs:
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Update, November 2026:** Ich habe die Startansicht noch einmal durchgesehen und korrigiert, was nicht mehr zum Text passte. Die Karte „Quick actions“ deckt jetzt Haushaltsgeräte und den Fernseher ab, nicht mehr das Licht. Die Müllkarte ist immer sichtbar, und die Warnung vor der Abholung morgen kommt aus dem Alert-Ticker. Die Schaltfläche fürs Ladekabel steht nicht mehr neben „Klima Boost“. Der Screenshot ganz oben zeigt noch das Layout von 2025. Unten im Beitrag gibt es einen neuen Abschnitt über Quick actions und das Müll-Banner, mit einem Screenshot der heutigen Startansicht.
+**Update, Dezember 2026:** Seit dem 26. November habe ich ein neues Haupt-Dashboard namens Our Home, und dieser Beitrag beschreibt noch die frühere Startansicht. Der Alert-Ticker ist weg. Die neue Startansicht zeigt für jede Sache, die Aufmerksamkeit braucht, eine eigene Mushroom-Template-Karte, und wenn nichts anliegt, steht dort jetzt „All good“ oder „Nothing urgent“ mit der Zahl der Geräte, die Probleme machen. Die Regel, nie „alles in Ordnung“ anzuzeigen, gilt also nicht mehr. Auch die Karte „Quick actions“ gibt es nicht mehr. Die Fernseher-Zeilen (Play/Pause und Pausenlicht) erscheinen, während ferngesehen wird, und statt zwei Warnungen je Tonne gibt es eine: „Bins today“ oder „Bins tomorrow“. Licht, Auto, Sicherheit und Strompreis sind kleine Kacheln, die immer da sind. Die Schaltfläche fürs Ladekabel liegt jetzt in der Auto-Ansicht und fragt vorher nach, und wenn das Auto an kalten Morgen zu Hause steht, erscheint eine Karte, mit der sich der Innenraum vorheizen lässt. Wie es heute aussieht, steht im [Beitrag über Our Home](/de/blog/our-home-dashboard-2026/).
+
+**Update, November 2026:** Ich habe die Startansicht noch einmal durchgesehen und korrigiert, was nicht mehr zum Text passte. Die Karte „Quick actions“ deckt jetzt Haushaltsgeräte und den Fernseher ab, nicht mehr das Licht. Die Müllkarte ist immer sichtbar, und die Warnung vor der Abholung morgen kommt aus dem Alert-Ticker. Die Schaltfläche fürs Ladekabel steht nicht mehr neben „Klima Boost“. Der Screenshot ganz oben zeigt noch das Layout von 2025. Unten im Beitrag gibt es einen neuen Abschnitt über Quick actions und das Müll-Banner, mit einem Screenshot der Startansicht aus jenem Monat.
 
 </div>
 
@@ -34,23 +36,27 @@ Ganz oben sitzt eine `custom:alert-ticker-card` (HACS) mit `show_when_clear: fal
 type: custom:alert-ticker-card
 show_when_clear: false
 cycle_interval: 6
+cycle_animation: fade
 alerts:
   - entity: binary_sensor.sentinel_person
     state: "on"
     message: "👤 Person an Sentinel erkannt"
+    theme: warning
     priority: 1
     tap_action:
       action: navigate
       navigation_path: /nyt-mobil/overvagning
-  - entity: lawn_mower.flora
-    state: error
-    message: "⚠️ Flora Fehler"
-    priority: 1
   - entity: sensor.muellabfuhr_naechste_abholung
     operator: "=="
     state: "1"
     message: "🗑️ Müll wird morgen abgeholt"
+    theme: warning
     priority: 3
+  - entity: lawn_mower.flora
+    state: error
+    message: "⚠️ Flora Fehler"
+    theme: emergency
+    priority: 1
 ```
 
 Personenerkennung ist Priorität 1. Müll morgen ist Priorität 3. Tippst du die Personenwarnung an, landest du direkt in der Überwachungsansicht. Wenn alles ruhig ist: nichts. Kein leerer Balken, kein "Alles in Ordnung". Einfach nichts.
@@ -68,15 +74,13 @@ Das hat eine Weile gedauert. Die Spülmaschinenkarte hat je nach Zustand drei v�
 ```yaml
 - type: conditional
   conditions:
-    - entity: sensor.geschirrspueler_betriebszustand
+    - entity: sensor.dishwasher_operation_state
       state: BSH.Common.EnumType.OperationState.Run
   card:
-    type: tile
-    name: Spülmaschine läuft
-    card_mod:
-      style: >
-        ha-card { background: rgba(30,136,229,0.15) !important;
-        border: 1px solid rgba(30,136,229,0.3) !important; }
+    type: custom:mushroom-template-card
+    entity: sensor.dishwasher_operation_state
+    name: Dishwasher running
+    icon_color: blue
 ```
 
 Drei Zustände, drei verschiedene Karten, keine Redundanz.
@@ -168,7 +172,7 @@ Mehrere weitere Karten sind bedingt. Alle erscheinen erst, wenn etwas aktiv ist:
 
 Die Karte „Quick actions“ hat eine eigene Bedingung. Sie erscheint, wenn die Spülmaschine bereit ist oder läuft, wenn an der Waschmaschine ein Programm gewählt ist, läuft oder fertig ist, wenn ein Lüfter im Bad an ist oder wenn der Fernseher läuft. Trifft nichts davon zu, ist die ganze Karte weg, samt Überschrift. Erscheint sie, hat auch jede Zeile ihre eigene Bedingung, und es steht nur da, was gerade gilt.
 
-![Die Startansicht heute: eine Müllwarnung im Alert-Ticker, die Karte Quick actions mit Spülmaschine, Fernseher und Pausenlicht und die bernsteinfarbene Karte Turn All Lights Off](/blog-images/home-screen-conditional-cards.webp)
+![Die Startansicht im November 2026: eine Müllwarnung im Alert-Ticker, die Karte Quick actions mit Spülmaschine, Fernseher und Pausenlicht und die bernsteinfarbene Karte Turn All Lights Off](/blog-images/home-screen-conditional-cards.webp)
 
 Auf dem Screenshot ist sie da, weil die Spülmaschine befüllt ist und auf dem Fernseher Prime Video läuft. Der Fernseher bringt zwei Zeilen mit: eine zum Pausieren und Fortsetzen und eine namens „Pause light“. Die holt das Licht für die Pause hoch und dimmt es beim nächsten Antippen wieder. Ich muss weder die Ansicht Appliances öffnen noch die Fernbedienung suchen.
 

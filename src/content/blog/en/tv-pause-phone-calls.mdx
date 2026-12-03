@@ -1,62 +1,77 @@
 ---
 title: "Pausing the TV Automatically for Regular Calls and Messenger"
-description: "One automation pauses the TV the moment either phone rings. Regular calls resume automatically, Messenger video calls get a notification button."
+description: "One automation pauses the TV when my phone rings, resumes it after the call, and since an October test I know it catches Messenger calls too."
 pubDate: 2025-10-17
-updatedDate: 2026-10-01
+updatedDate: 2026-12-03
 tags: ["media", "notifications", "automation"]
 lang: "en"
 translationKey: "tv-pause-phone-calls"
 heroImage: "/blog-images/tv-pause-on-phone-call-1200.jpg"
 faqs:
   - question: "How does Home Assistant know a phone is ringing?"
-    answer: "The HA Companion App exposes a phone state sensor (ringing, in_call, offhook, idle). One automation pauses the TV when either phone leaves idle and resumes playback when the call ends."
-  - question: "Why do Messenger calls need special handling?"
-    answer: "Messenger video calls don't change the Android phone state sensor, so they are detected via the notification sensor instead. Since call end can't be detected reliably, the notification carries a manual resume button."
+    answer: "The HA Companion App exposes a phone state sensor (ringing, in_call, offhook, idle). One automation pauses the TV when the sensor on my phone leaves idle and resumes playback when it returns to idle."
+  - question: "Do Messenger calls need special handling?"
+    answer: "Not on my Pixel 10. In a test on 9 October 2026, Android reported Messenger calls on the ordinary phone state sensor, so they follow the same path as regular calls. The separate notification branch I built for them has not been needed."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Update, October 2026:** Regular calls still pause the TV as described. The Messenger part is not running in my setup right now: the `last_notification` sensor is disabled in Home Assistant, and it needs the Companion app to have access to the phone's notifications. The automation below is unchanged, but that part of it only fires again once the sensor is enabled.
+**Update, December 2026:** I have rewritten this post to match what runs now. Messenger calls turn out to reach the phone state sensor, only my own phone triggers the automation, it sends a message on pause and on resume, and it no longer presses play if the TV has been switched off in the meantime. The October note saying the Messenger part was down drew the wrong conclusion: the notification branch is idle, but the calls were being caught anyway.
 
 </div>
 
 The problem is obvious once you've experienced it enough times. Someone calls. You scramble for the remote. You find it under a cushion. You pause the film. You've already missed the first sentence of the conversation.
 
-The automation is one condition: if a phone rings and the TV is on, pause it. When the call ends, resume it.
+The idea is simple: if my phone rings and the TV is on, pause it. When the call ends, resume it. Only my Pixel 10 triggers this. The phone sensor on the other phone in the house is disabled.
 
 ## The phone sensor
 
 The **HA Companion App** (free, Google Play / App Store) exposes `sensor.pixel_10_phone_state` with four states: `ringing`, `in_call`, `offhook`, `idle`. Install the app, sign in to your HA instance, and the sensor appears automatically with no extra configuration. The trigger covers all three non-idle states, because you want the TV to pause the moment the phone rings, not after you've answered.
 
-The TV remote entity (`remote.tv_stuen`) comes from the **Android TV** integration. It's built into HA: add it under Integrations and point it at your TV's IP. The automation first checks whether the TV remote is actually on. There's no point sending a pause command to a TV that's already off or was already paused. `input_boolean.tv_was_playing` handles the latter. It's set to `on` when the automation pauses and checked before resuming. Without it, a call could restart something that was intentionally paused before the call came in.
+The TV remote entity (`remote.tv_stuen`) comes from the **Android TV Remote** integration. It's built into HA: add it under Integrations and point it at your TV's IP. `media_player.tv_stuen` is a second entity for the same set, from Google Cast. The automation first checks whether the TV remote is actually on. There's no point sending a pause command to a TV that's already off or was already paused. `input_boolean.tv_was_playing` handles the latter. It's set to `on` when the automation pauses and checked before resuming. Without it, a call could restart something that was intentionally paused before the call came in.
 
 ```yaml
-alias: TV — Pause on phone call
-trigger:
-  - platform: state
+alias: "TV: Pause on phone call"
+triggers:
+  - trigger: state
     entity_id: sensor.pixel_10_phone_state
     to: [ringing, in_call, offhook]
-    id: phone
-condition:
+conditions:
   - condition: state
     entity_id: remote.tv_stuen
     state: "on"
   - condition: state
     entity_id: input_boolean.tv_was_playing
     state: "off"
-action:
+actions:
   - action: input_boolean.turn_on
     target:
       entity_id: input_boolean.tv_was_playing
-  - action: remote.send_command
-    target:
-      entity_id: remote.tv_stuen
+  - parallel:
+      - action: media_player.media_pause
+        target:
+          entity_id: media_player.tv_stuen
+        continue_on_error: true
+      - action: remote.send_command
+        target:
+          entity_id: remote.tv_stuen
+        data:
+          command: MEDIA_PAUSE
+        continue_on_error: true
+  - action: notify.alle_enheder
     data:
-      command: MEDIA_PAUSE
+      title: "📞 Call detected"
+      message: "TV paused automatically"
+      data:
+        tag: tv_pause_call
   - wait_for_trigger:
-      - platform: state
+      - trigger: state
         entity_id: sensor.pixel_10_phone_state
         to: idle
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: tv_resume_after_call
     timeout: "02:00:00"
     continue_on_timeout: true
   - delay:
@@ -64,67 +79,67 @@ action:
   - condition: state
     entity_id: input_boolean.tv_was_playing
     state: "on"
-  - action: remote.send_command
-    target:
-      entity_id: remote.tv_stuen
-    data:
-      command: MEDIA_PLAY
+  - if:
+      - condition: state
+        entity_id: media_player.tv_stuen_2
+        state: ["off", "unavailable"]
+    then:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.tv_was_playing
+      - stop: "TV switched off during the call"
+  - parallel:
+      - action: media_player.media_play
+        target:
+          entity_id: media_player.tv_stuen
+        continue_on_error: true
+      - action: remote.send_command
+        target:
+          entity_id: remote.tv_stuen
+        data:
+          command: MEDIA_PLAY
+        continue_on_error: true
   - action: input_boolean.turn_off
     target:
       entity_id: input_boolean.tv_was_playing
+  - action: notify.alle_enheder
+    data:
+      title: "▶️ Call ended"
+      message: "TV resumes playback"
+      data:
+        tag: tv_pause_call
 ```
+
+This is slightly condensed: I've left out two template conditions that ignore the sensor coming back from `unavailable`.
+
+Both pause commands run side by side for a reason. On 28 August 2026 a call lasted from 21:53 to 22:06, the trace said success and `media_player.tv_stuen` showed `paused`, but the picture kept playing. The only command then was `remote.send_command`, which injects a key press and gets no confirmation back. Now the Cast pause goes out at the same time, and `continue_on_error` stops one failing from blocking the other.
+
+The check before play came on 9 October, after a Messenger call switched the TV back on. Its first version asked the Cast entity, `media_player.tv_stuen`, which in my living room reads `off` while an app that doesn't use Cast is playing, so those apps stayed paused. Since 3 December the check asks `media_player.tv_stuen_2` instead, the Android TV Remote entity, which follows the television's own power state.
 
 The 2-second delay before resuming is intentional. Without it the play command fires while the call is still technically ending. The phone sensor hits `idle` a fraction of a second before the call actually drops, and the audio comes back mid-goodbye.
 
 The 2-hour timeout is a safety net. If a call somehow doesn't register as ended, the automation doesn't sit waiting forever. `continue_on_timeout: true` means it resumes regardless after two hours.
 
-## Messenger is different
+## Messenger turned out not to be different
 
-Messenger video calls don't register in `phone_state`. They come through as a notification. The companion app exposes `sensor.pixel_10_last_notification`, and when the state contains "opkald" (call), it's a Messenger call.
+I built a second branch for Messenger because I assumed those video calls never reached `phone_state`. It listens to the Companion app's last notification sensor and looks for "opkald" (call). On 9 October 2026 I finally tested it with a real call. Android reported the call on the phone state sensor (`ringing`, `offhook`, `idle`), so the ordinary branch had it. The notification sensor, `sensor.huset_pixel_10_last_notification`, is enabled in Home Assistant but read `unknown` the whole time.
 
-The handling is different because the end of a Messenger call is less reliable to detect. Instead of waiting for the sensor to go idle, it sends an actionable notification with a single button: **Resume TV**. Tapping it fires the resume immediately. If nobody taps within 30 minutes, the automation continues anyway.
+The branch is still in the automation and does no harm. If your phone really doesn't report Messenger calls, the part that differs is the notification with a button, followed by a 30-minute timeout:
 
 ```yaml
-  - choose:
-      - conditions:
-          - condition: template
-            value_template: >
-              {{ 'opkald' in (trigger.to_state.state | lower) }}
-        sequence:
-          - action: remote.send_command
-            target:
-              entity_id: remote.tv_stuen
-            data:
-              command: MEDIA_PAUSE
-          - action: notify.alle_enheder
-            data:
-              title: "📞 Messenger call"
-              message: "TV paused — tap to resume"
-              data:
-                actions:
-                  - action: tv_resume_after_call
-                    title: Resume TV
-          - wait_for_trigger:
-              - platform: event
-                event_type: mobile_app_notification_action
-                event_data:
-                  action: tv_resume_after_call
-              - platform: state
-                entity_id: sensor.pixel_10_phone_state
-                to: idle
-            timeout: "00:30:00"
-            continue_on_timeout: true
-          - action: remote.send_command
-            target:
-              entity_id: remote.tv_stuen
-            data:
-              command: MEDIA_PLAY
+  - action: notify.alle_enheder
+    data:
+      title: "📞 Messenger call"
+      message: "TV paused, tap to resume"
+      data:
+        tag: tv_pause_call
+        actions:
+          - action: tv_resume_after_call
+            title: Resume TV
 ```
-
-The 30-minute timeout on Messenger versus 2 hours on regular calls reflects reality: Messenger video calls rarely last more than half an hour. A regular phone call to a parent might go for an hour and a half.
 
 ## What this actually solves
 
 The scramble for the remote. That's it. It sounds small. After a few weeks of not having to do it, you notice how often it used to happen, and how the first thing you did when the call ended was find the remote and un-pause, which is not what you want to be thinking about.
 
-The automation runs silently. There's no "TV paused" banner unless it's a Messenger call that needs the manual resume button. Regular calls: it pauses, you talk, it resumes. Nothing to confirm, nothing to tap.
+It isn't silent: each pause and each resume sends a push to my `notify.alle_enheder` group, both with the same tag so the second replaces the first. Apart from that there is nothing to confirm and nothing to tap. It pauses, you talk, it resumes.

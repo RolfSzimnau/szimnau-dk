@@ -1,44 +1,68 @@
 ---
 title: "Weihnachtslichter im Garten nach Sonnenuntergang schalten"
-description: "Meine Gartenbeleuchtung zur Weihnachtszeit geht 15 Minuten nach Sonnenuntergang an, um 23 Uhr und bei Sonnenaufgang aus und läuft nur von November bis Januar."
+description: "Meine Weihnachtsbeleuchtung folgt der Sonne: Eine Automatisierung schaltet die angehakten Lichter ein, Scheduler schaltet ab, Stromausfälle werden abgefangen."
 pubDate: 2025-11-28
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
+verifiedOn: "HA 2026.12"
 tags: ["licht", "automatisierung"]
 lang: "de"
 translationKey: "outdoor-lights-sunset-schedule"
 heroImage: "/blog-images/outdoor-lights-schedule-2026.jpg"
 faqs:
   - question: "Wie schaltet man Weihnachtsbeleuchtung in Home Assistant nach Sonnenuntergang ein?"
-    answer: "Lege im HACS-Integration Scheduler einen Zeitplan mit der Zeit sunset+00:15:00 an und gib ihm eine Bedingung auf einen Saison-Helfer, zum Beispiel einen Template-Binärsensor, der im November, Dezember und Januar an ist. Ein zweiter Zeitplan schaltet um 23 Uhr und bei Sonnenaufgang aus. Außerhalb der Saison passiert nichts."
+    answer: "Ich nutze eine Automatisierung mit einem Sonnen-Trigger 15 Minuten nach Sonnenuntergang und einem Zeit-Trigger um 5:30 Uhr, mit einer Bedingung auf einen Saison-Sensor, der im November, Dezember und Januar an ist. Sie schaltet nur die Lichter ein, die in einigen input_boolean-Helfern angehakt sind. Ein Zeitplan in der HACS-Integration Scheduler schaltet um 23 Uhr und bei Sonnenaufgang alles aus."
   - question: "Wie bringt man Außenleuchten nach einem Stromausfall wieder zum Leuchten?"
-    answer: "Ein Zustands-Trigger auf jeder Leuchte löst aus, wenn sie von unavailable auf on oder off wechselt und 15 Sekunden in diesem Zustand bleibt. Bedingungen für die Zeitfenster (nach Sonnenuntergang plus 15 Minuten und vor 23 Uhr, oder nach 5:30 Uhr bei Sonne unter dem Horizont) begrenzen das, und die Aktion ruft light.turn_on für die auslösende Leuchte auf."
+    answer: "Ein Zustands-Trigger auf jeder Leuchte löst aus, wenn sie von unavailable auf on oder off wechselt und 15 Sekunden in diesem Zustand bleibt. Bedingungen für die Saison, die Zeitfenster (nach Sonnenuntergang plus 15 Minuten und vor 23 Uhr, oder nach 5:30 Uhr bei Sonne unter dem Horizont) und das Häkchen der Leuchte begrenzen das, dann wird light.turn_on für die auslösende Leuchte aufgerufen."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Update, November 2026:** Die Govee- und LEDVANCE-Leuchten und die beiden Automatisierungen aus der ersten Fassung gibt es nicht mehr. Die Außenbeleuchtung ist jetzt Weihnachtsbeleuchtung mit drei Scheduler-Zeitplänen, die nur von November bis Januar laufen, und einer Automatisierung, die eine Leuchte nach einem Stromausfall wieder einschaltet. Ich habe den Beitrag neu geschrieben und einen neuen Screenshot des Dashboards eingefügt.
+**Update, Dezember 2026:** Das Einschalten übernimmt nicht mehr Scheduler. Seit dem 9. November macht das eine Automatisierung, damit ich anhaken kann, welche Lichter mitmachen, ohne einen Zeitplan zu bearbeiten. Ausgeschaltet wird weiterhin mit Scheduler. Auch der Abschnitt zum Dashboard ist neu, weil die Lichter am 26. November auf ein neues Haupt-Dashboard umgezogen sind. Das Titelbild und der ältere Screenshot zeigen das vorherige.
 
 </div>
 
-Am 6. November um 17:54 Uhr hat bei mir eine kleine Automatisierung ein Gartenlicht eingeschaltet, das gerade wieder erreichbar geworden war. Der Zeitplan hatte etwa eine Stunde vorher geschaltet und hätte es nicht noch einmal versucht. Von allein hätte er den Ausfall nicht bemerkt.
+Am 6. November um 17:54 Uhr hat bei mir eine kleine Automatisierung ein Gartenlicht eingeschaltet, das gerade wieder erreichbar geworden war. Der abendliche Lauf lag etwa eine Stunde zurück und hätte sich nicht wiederholt.
 
-Seit der ersten Fassung dieses Beitrags hat sich viel geändert. Statt Govee und LEDVANCE hängt jetzt Weihnachtsbeleuchtung im Garten. Sie soll nur drei Monate im Jahr laufen, und ein Zeitplan, der das ganze Jahr mit einer festen Zeit um Mitternacht abschaltet, passt dazu nicht.
+Seit der ersten Fassung dieses Beitrags hat sich viel geändert, und seit November noch einmal. Im Garten hängt Weihnachtsbeleuchtung, die nur drei Monate im Jahr laufen soll, und nicht jeden Abend soll alles davon leuchten.
 
-## Fünf Geräte, drei Zeitpläne
+## Fünf Geräte, zwei Zuständige
 
-Flutlichter, Bodenstrahler und eine Lichterkette bilden eine Lichtgruppe, `light.udendors_lys` („udendørs“ ist dänisch für draußen). Daneben hängen zwei Matter-Steckdosen, `switch.garden_plug_1` und `switch.garden_plug_2`. Drei Zeitpläne im HACS-Integration Scheduler steuern die Gruppe und beide Steckdosen:
+Flutlichter, Bodenstrahler und eine Lichterkette bilden eine Lichtgruppe, `light.udendors_lys` („udendørs“ ist dänisch für draußen). Daneben hängen zwei Matter-Steckdosen, `switch.garden_plug_1` und `switch.garden_plug_2`.
 
-| Zeitplan | Wann | Nur wenn | Was passiert |
+| Wer | Wann | Nur wenn | Was passiert |
 |---|---|---|---|
-| Einschalten | Sonnenuntergang +15 Min. | Saison an | Gruppe mit Helligkeit 255, beide Steckdosen an |
-| Ausschalten | 23:00 Uhr und noch einmal bei Sonnenaufgang | Saison an | Gruppe und beide Steckdosen aus |
-| Morgens ein | 5:30 Uhr | Saison an und Sonne unter dem Horizont | wie Einschalten |
+| Automatisierung | Sonnenuntergang +15 Min. | Saison an | angehakte Leuchten mit Helligkeit 255 an, angehakte Steckdosen an |
+| Automatisierung | 5:30 Uhr | Saison an und Sonne unter dem Horizont | wie am Abend |
+| Scheduler-Zeitplan | 23:00 Uhr und noch einmal bei Sonnenaufgang | Saison an | Gruppe und beide Steckdosen aus |
+
+Die beiden alten Einschalt-Zeitpläne liegen weiter in Scheduler, aber ausgeschaltet. So kann ich zurück, falls mich die Automatisierung im Stich lässt.
+
+## Häkchen statt Zeitplan bearbeiten
+
+Ein Scheduler-Zeitplan benennt seine Entitäten fest. Wenn die Flutlichter einen Abend aussetzen sollten, musste ich den Plan ändern und daran denken, ihn zurückzuändern. Jetzt gibt es fünf Helfer `input_boolean.outdoor_auto_*`, einen je Leuchte und Steckdose, und die Automatisierung prüft jeden, bevor sie etwas anfasst:
+
+```yaml
+- if:
+    - condition: state
+      entity_id: input_boolean.outdoor_auto_flood_lights
+      state: "on"
+  then:
+    - action: light.turn_on
+      target:
+        entity_id: light.smart_flood_lights
+      data:
+        brightness: 255
+```
+
+Derselbe Block wiederholt sich für die anderen vier. Die Blöcke für die Steckdosen überspringen außerdem eine Dose, die `unavailable` ist. So bleibt das Protokoll frei von Warnungen, wenn eine ausgesteckt ist.
+
+Dazu kommt `input_boolean.outdoor_auto_next_run_only`. Schalte ich ihn ein, speichert eine zweite Automatisierung die aktuellen Häkchen mit `scene.create`. Nach dem nächsten Lauf stellt die Hauptautomatisierung diese Szene wieder her und schaltet den Helfer aus. Einen Neustart von Home Assistant übersteht die Szene nicht. Fehlt sie, werden alle fünf angehakt.
 
 ## Die Sonne legt den Abend fest
 
-Die Einschaltzeit steht als `sunset+00:15:00` im Zeitplan. Scheduler schreibt den Sonnen-Offset direkt in die Uhrzeit, ein eigener Trigger ist nicht nötig. Heute ergibt das 16:44 Uhr, Mitte Dezember sind es etwa 15:55 Uhr. Die 15 Minuten behalte ich, weil der Himmel in dem Moment, in dem die Sonne rechnerisch untergeht, noch hell ist und eine Lichterkette in diesem Licht kaum zu sehen ist.
+Der Abend-Trigger ist ein gewöhnlicher Sonnen-Trigger mit `offset: "00:15:00"`. Am 3. Dezember hat er um 16:12 Uhr ausgelöst. Die 15 Minuten behalte ich, weil der Himmel in dem Moment, in dem die Sonne rechnerisch untergeht, noch hell ist und eine Lichterkette in diesem Licht kaum zu sehen ist.
 
-Ausgeschaltet wird um 23:00 Uhr, fest. Der Morgenlauf braucht ebenfalls ein Ende, deshalb gibt es ein zweites Ausschalten bei Sonnenaufgang. Morgen ist das um 7:42 Uhr.
+Ausgeschaltet wird fest um 23:00 Uhr. Der Morgenlauf braucht ebenfalls ein Ende, deshalb hat der Zeitplan einen zweiten Termin bei Sonnenaufgang.
 
 ## Warum 5:30 Uhr nur im Dunkeln
 
@@ -52,42 +76,49 @@ Von November bis Januar ist es um 5:30 Uhr immer dunkel, denn die Sonne geht hie
 {{ now().month in [11, 12, 1] }}
 ```
 
-Das ist eine Monatsabfrage, mehr nicht. Alle drei Zeitpläne haben sie als Bedingung, außerhalb der Saison läuft also nichts. Das gilt in beide Richtungen. Im Juli gehen die Lichter nicht an, und wenn ich an einem Sommerabend die Gartensteckdosen von Hand einschalte, schaltet sie um 23:00 Uhr nichts aus.
+Das ist eine Monatsabfrage, mehr nicht. Die Einschalt-Automatisierung, der Ausschaltplan und die Automatisierung für Stromausfälle nutzen den Sensor, außerhalb der Saison läuft also nichts. Das gilt in beide Richtungen. Im Juli gehen die Lichter nicht an, und wenn ich an einem Sommerabend die Gartensteckdosen von Hand einschalte, bleiben sie auch nach 23:00 Uhr an.
 
 ## Nach einem Stromausfall
 
-Eine Leuchte, die ohne Strom war, kann ausgeschaltet zurückkommen. Ein Zeitplan, der schon gelaufen ist, versucht es erst zur nächsten Zeit wieder. Dafür gibt es eine kleine Automatisierung, `automation.outdoor_lights_turn_on_after_power_restore`. Sie reagiert, wenn eine Leuchte der Gruppe von unavailable auf on oder off wechselt und 15 Sekunden dort bleibt, damit sie sich stabilisiert hat, bevor der Befehl ankommt. Dann schaltet sie diese Leuchte mit 255 ein, sofern eines von zwei Zeitfenstern offen ist:
+Eine Leuchte, die ohne Strom war, kann ausgeschaltet zurückkommen, und ein Lauf, der schon vorbei ist, wiederholt sich nicht. Dafür gibt es `automation.outdoor_lights_turn_on_after_power_restore`. Sie reagiert, wenn eine der drei Leuchten von unavailable auf on oder off wechselt und 15 Sekunden dort bleibt, damit sie sich stabilisiert hat, bevor der Befehl ankommt. Dann schaltet sie diese Leuchte mit 255 ein, sofern die Saison läuft, die Leuchte angehakt ist und eines von zwei Zeitfenstern offen ist:
 
 - nach Sonnenuntergang +15 Min. und vor 23:00 Uhr
 - nach 5:30 Uhr und vor 12:00 Uhr, solange die Sonne unter dem Horizont steht
 
 Der Modus ist `parallel`, damit zwei Leuchten, die gleichzeitig zurückkommen, beide behandelt werden.
 
-Sie prüft jetzt auch den Saison-Sensor: Kommt im Februar eine Leuchte nach einem Stromausfall zurück, bleibt sie, wie sie ist, weil kein Zeitplan läuft. Die Bedingung habe ich am 8. November ergänzt, nachdem mir die Lücke beim Schreiben dieses Beitrags aufgefallen war.
+## Warum die Hälfte bei Scheduler blieb
 
-## Scheduler oder Automatisierung?
-
-In Scheduler ändere ich eine Zeit auf einer Karte im Dashboard, ohne YAML zu öffnen. Der nächste Auslösezeitpunkt liegt als Attribut am Schalter jedes Zeitplans, das Dashboard muss also nichts ausrechnen.
-
-Eine Automatisierung könnte dasselbe. Sie hat außerdem Traces, die Scheduler nicht hat. Wenn ein Zeitplan nicht auslöst, habe ich weniger Anhaltspunkte. Die Bedingungen in Scheduler sind einfache Prüfungen, ob eine Entität einen bestimmten Wert hat, und die Zeitpläne liegen im Speicher von Home Assistant statt in einer YAML-Datei, die ich in die Versionsverwaltung legen kann. Es ist außerdem eine benutzerdefinierte Komponente. Wer sich in YAML wohlfühlt, kommt mit den zwei Automatisierungen aus der ersten Fassung weiterhin gut zurecht.
+Beim Ausschalten gibt es nichts zu wählen: Alles geht aus. Das erledigt ein Zeitplan gut, und die Uhrzeit ändere ich auf einer Karte, ohne YAML zu öffnen. Das Einschalten brauchte eine Bedingung je Leuchte, eine einmalige Ausnahme und das Überspringen von Dosen, die offline sind. Das ist Arbeit für eine Automatisierung. Sie hat außerdem Traces: Bleibt etwas dunkel, sehe ich, welche Bedingung nein gesagt hat.
 
 ## Das Dashboard
 
-Jeder Zeitplan ist eine Mushroom-Template-Karte, die `next_trigger` aus ihrem Schalter liest. Der Text der ersten Zeile stammt aus dieser Vorlage (die Texte sind englisch, wie auf allen meinen Dashboards):
+In der Ansicht Lights gibt es eine Karte, „Automatic outdoor lights“, mit dem nächsten Zeitpunkt und den angehakten Lichtern. Ein Tippen öffnet die Unteransicht „Outdoor schedule“ mit Karten für Abend, Nacht und Morgen, den fünf Häkchen, „Select all“, „Use this choice next time only“ und der Scheduler-Karte für die Ausschaltzeiten. Die ausgegrauten Pläne darin sind die alten Einschaltpläne, und eine Zeile darüber sagt, dass sie aus bleiben sollen.
+
+Die Abendkarte ist eine Mushroom-Template-Karte. Ihre zweite Zeile sieht so aus (die Texte sind englisch, wie auf dem ganzen Dashboard):
 
 ```jinja
-{% set nt = state_attr('switch.schedule_afaff2', 'next_trigger') %}
-{% if is_state('switch.schedule_afaff2', 'off') %}Disabled
+{% set m = {'input_boolean.outdoor_auto_flood_lights': 'Flood',
+            'input_boolean.outdoor_auto_ground_lights': 'Ground',
+            'input_boolean.outdoor_auto_string_lights': 'String',
+            'input_boolean.outdoor_auto_garden_plug_1': 'Plug 1',
+            'input_boolean.outdoor_auto_garden_plug_2': 'Plug 2'} %}
+{% set ns = namespace(l=[]) %}
+{% for e, n in m.items() %}{% if is_state(e, 'on') %}{% set ns.l = ns.l + [n] %}{% endif %}{% endfor %}
+{% set nx = state_attr('sun.sun', 'next_setting') %}
+{% if is_state('automation.outdoor_lights_turn_on_selected_lights', 'off') %}Disabled
 {% elif is_state('binary_sensor.julelys_saeson', 'off') %}Out of season (Nov–Jan)
 {% elif is_state('light.udendors_lys', 'on') %}Active · lights on
-{% elif nt %}Next: {{ as_local(as_datetime(nt)).strftime('%H:%M') }} · sunset +15 min
+{% elif ns.l | length == 0 %}No lights selected
+{% elif nx %}Next: {{ as_local(as_datetime(nx) + timedelta(minutes=15)).strftime('%H:%M') }} · {{ ns.l | join(', ') }}
+  {%- if is_state('input_boolean.outdoor_auto_next_run_only', 'on') %} · once{% endif %}
 {% else %}Disabled{% endif %}
 ```
 
-![Der Bereich Schedule in der Ansicht Lights: Outdoor lights turn on ist aktiv, turn off kommt als Nächstes um 23:00 Uhr, morning on um 5:30 Uhr wenn es dunkel ist](/blog-images/glass-lights-schedule.webp)
+Das Template liest die Automatisierung und `sun.sun`, denn für den Abendlauf gibt es keinen Zeitplan-Schalter mit `next_trigger` mehr. Die Nachtkarte liest dieses Attribut weiterhin aus dem Ausschaltplan.
 
-Die Schaltfläche „Manage schedules“ unter den Zeilen öffnet ein Pop-up mit der Scheduler-Karte, in der sich die Zeiten ändern lassen.
+![Der frühere Bereich Schedule auf dem vorherigen Dashboard, November 2026: drei Scheduler-Zeitpläne für Ein, Aus und morgens Ein](/blog-images/glass-lights-schedule.webp)
 
 ## Eine Falle beim Umbenennen
 
-Ich habe die drei Zeitpläne mit `scheduler.edit` und einem neuen `name` umbenannt. Danach waren die Schalter in Home Assistant verschwunden. Erst nach `scheduler.reload_storage` kamen sie wieder, und zwar ausgeschaltet. Die Reihenfolge, die funktioniert: ändern, Speicher neu laden, wieder einschalten und prüfen, dass alle drei an sind.
+Als es noch drei Zeitpläne waren, habe ich sie mit `scheduler.edit` und einem neuen `name` umbenannt. Danach waren die Schalter in Home Assistant verschwunden. Erst nach `scheduler.reload_storage` kamen sie wieder, und zwar ausgeschaltet. Die Reihenfolge, die funktioniert: ändern, Speicher neu laden, wieder einschalten und den Zustand jedes einzelnen prüfen.

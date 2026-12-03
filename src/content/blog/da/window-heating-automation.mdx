@@ -1,45 +1,44 @@
 ---
-title: "Et Home Assistant-blueprint der stopper varmen når vinduet åbnes"
-seoTitle: "Home Assistant-blueprint: stop varmen når vinduet åbnes"
-description: "Radiatoren i min datters værelse slukker når vinduet åbnes og tænder igen når det lukkes. Bygget som Blueprint, så næste rum tager 30 sekunder."
+title: "Stop varmen når vinduet åbnes med Home Assistant"
+seoTitle: "Home Assistant: stop varmen når vinduet åbnes"
+description: "Sådan holder mine radiatorer pause, når et vindue eller en yderdør står åben: først et blueprint, nu én automation, der selv finder sensorerne."
 pubDate: 2026-05-17
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
+verifiedOn: "HA 2026.12"
 tags: ["varme", "sensorer", "automatisering"]
 lang: "da"
 translationKey: "window-heating-automation"
 heroImage: "/blog-images/Hjem_MYGGBETT_Hero.jpg.png"
 faqs:
   - question: "Hvordan virker automationen, der slukker varmen, når vinduet åbnes?"
-    answer: "En vinduessensor fra IKEA starter en blueprint-automation. Når vinduet åbnes, gemmes Mill-radiatorens tilstand, og varmen slukkes efter et minut. Når vinduet lukkes, får radiatoren præcis den tidligere tilstand tilbage."
-  - question: "Hvorfor en blueprint og ikke en almindelig automation?"
-    answer: "For at kunne genbruge den. Næste rum er bare blueprint, vælg sensor, vælg radiator. Det tager cirka 30 sekunder og kræver ingen ny kode. Det virker til Mill-radiatorerne, mens stuen, der styres af Tado, kræver sin egen logik."
+    answer: "Én automation tjekker hvert 30. sekund. Den finder Matter-vinduessensorerne og Mill-radiatorerne i samme område i Home Assistant, slukker radiatoren, når et vindue har stået åbent i et minut eller en yderdør i fem, og sætter den tilbage på varme, når alt i rummet har været lukket i 90 sekunder."
+  - question: "Skal man bruge et blueprint eller en automation pr. rum?"
+    answer: "Jeg begyndte med et blueprint og en automation pr. rum. Jeg har erstattet det med én automation, der arbejder ud fra områder og enhedsklasser, så en ny sensor er med, når den står i det rigtige rum."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Opdatering, november 2026:** En af de tre vinduessensorer har været offline siden 3. november, og blueprint'et kan ikke gøre noget ved et vindue, det ikke kan se. Jeg har lavet en alarm til det og skrevet om den i et nyt afsnit nedenfor. Jeg har også rettet entitets-id'erne og rumlisten: kontoret og soveværelset har nu deres egne sensorer.
+**Opdatering, december 2026:** Det er ikke længere blueprintet, der kører. Siden 29. november dækker én automation alle rum, og de tre blueprint-automationer er slået fra. Den vinduessensor, der var offline, er parret igen. Jeg har beholdt første udgave nedenfor, fordi idéen stadig dur, og skrevet, hvad der har afløst den.
 
 </div>
 
-Radiatoren i min datters værelse kørte for fuld varme med vinduet åbent. Hun er snart tyve, og at huske at lukke vinduet er ikke noget, der sker konsekvent. Jeg lagde mærke til, at vinduet havde stået åbent i en time, varmen på, udetemperatur på cirka 4°C. Det er bogstaveligt talt penge ud af vinduet, og det ville blive ved med at ske.
+Radiatoren i min datters værelse kørte for fuld varme med vinduet åbent. Hun er snart tyve, og at huske at lukke vinduet er ikke noget, der sker konsekvent. Jeg opdagede, at vinduet havde stået åbent i en time med varmen på og cirka 4 °C udenfor. Penge direkte ud af vinduet, og det ville blive ved.
 
-Løsningen var en vinduessensor og én Home Assistant-automation. Den ekstra time jeg brugte var på at bygge den som et Blueprint, så næste gang det samme mønster dukker op i et andet rum, tager det 30 sekunder, ikke en hel eftermiddag.
+Løsningen var en vinduessensor og én automation i Home Assistant.
 
-## Hardware: IKEA vinduessensor + Mill-radiator
+## Hardware: IKEA-vinduessensor og Mill-radiator
 
-En **IKEA MYGGBETT** dør/vinduessensor på min datters vindue (`binary_sensor.myggbett_door_window_sensor_door_2`). Radiatoren er en første-generations **Mill**-enhed, `climate.louise`, som kun understøtter to modes: `heat` og `off`. Jeg har den samme første-gen model på mit kontor.
+Tre **IKEA MYGGBETT** dør- og vinduessensorer over Matter, hos min datter, på kontoret og i soveværelset. Radiatorerne i de rum er fra **Mill**. Min datters hedder `climate.louise`, og vinduessensoren er `binary_sensor.myggbett_door_window_sensor_door_2`.
 
-Soveværelset og køkkenet kører nyere Mill-radiatorer med flere HVAC-modes. Blueprint'et håndterer dem alle. Det gemmer den præcise tilstand før slukning og gendanner den, når vinduet lukkes, uanset hvilken mode eller temperatur radiatoren stod på.
+Stuen har en Daikin-varmepumpe, som [Tado](/da/blog/tado-home-assistant-dashboard/) styrer. Det er en anden integration med sine egne tilstande, og den er med vilje holdt udenfor.
 
-Stuen har en Daikin varmepumpe, som Tado styrer. Det er en anden integration med sine egne modes, så den får sin egen tilgang.
-
-Mill har en indbygget åbent-vindue-detektion, men den virker ved at registrere temperaturfald. Den er langsom til at reagere og overser korte åbninger fuldstændigt. MYGGBETT-sensoren er øjeblikkelig og præcis.
+Mill har sin egen registrering af åbne vinduer, men den måler temperaturfald. Den er længe om at reagere og overser korte åbninger. MYGGBETT-sensoren melder med det samme.
 
 ![IKEA MYGGBETT sensor monteret på min datters vindue](/blog-images/home_MYGGBETT.jpg)
 
-## Byg Home Assistant Blueprint'et
+## Første udgave: et blueprint
 
-I stedet for at hardkode entiteterne til min datters værelse byggede jeg logikken som et Blueprint på `/config/blueprints/automation/homeassistant/window_heating_control.yaml`. Inputfelterne tager en vinduessensor, en climate-entity og en konfigurerbar forsinkelse:
+I stedet for at skrive min datters entiteter fast ind byggede jeg logikken som et blueprint i `/config/blueprints/automation/homeassistant/window_heating_control.yaml` med en vinduessensor, en climate-entitet og en forsinkelse som input:
 
 ```yaml
 blueprint:
@@ -64,7 +63,7 @@ blueprint:
           unit_of_measurement: min
 ```
 
-Automation-instansen for min datters værelse er tre linjer:
+Automationen til hendes værelse fyldte så kun få linjer:
 
 ```yaml
 - alias: "Vindue → Varme: Datterens værelse"
@@ -76,9 +75,7 @@ Automation-instansen for min datters værelse er tre linjer:
       delay_minutes: 1
 ```
 
-## Gem og gendan tilstand
-
-Blueprint'et slukker ikke bare radiatoren. Det gemmer først den præcise tilstand via en dynamisk scene:
+Før radiatoren blev slukket, gemte blueprintet dens tilstand i en dynamisk scene, og den scene blev gendannet, når vinduet blev lukket:
 
 ```yaml
 - action: scene.create
@@ -93,8 +90,6 @@ Blueprint'et slukker ikke bare radiatoren. Det gemmer først den præcise tilsta
     hvac_mode: "off"
 ```
 
-Scene-ID'et udledes af automationens eget entity ID. Det er unikt per instans, så der er ingen manuel navngivning. Når vinduet lukkes, gendanner Blueprint'et præcis den gemte scene:
-
 ```yaml
 - action: scene.turn_on
   target:
@@ -102,65 +97,94 @@ Scene-ID'et udledes af automationens eget entity ID. Det er unikt per instans, s
   continue_on_error: true
 ```
 
-Det betyder, at den gendanner det, radiatoren lavede (18°C, 22°C eller allerede slukket), og ikke bare en hardkodet `heat`-mode. `continue_on_error: true` håndterer det tilfælde, hvor vinduet lukkes, inden automationen nogensinde er kørt (ingen snapshot eksisterer endnu).
+Med en `for:`-forsinkelse på åbningen påvirkede en hurtig udluftning ikke varmen.
 
-## 1-minuts forsinkelsen
+## Hvorfor jeg skiftede det ud
 
-`for: minutes: !input delay_minutes` på åbnet-triggeren er det, der gør det praktisk. Når vinduet åbnes, starter HA en intern nedtælling. Lukkes vinduet, inden minuttet er gået, annulleres triggeren, og automationen kører slet ikke. En hurtig udluftning slukker ikke varmen.
+Hver ny sensor krævede en ny automation, og jeg bliver ved med at købe sensorer. Døre var slet ikke med. Og en automation, der kun reagerer i det øjeblik vinduet åbnes, får ikke en chance til, hvis radiatoren overhører kommandoen. Det kan en radiator, der styres via skyen, godt finde på.
 
-`mode: restart` håndterer kanttilfældet, hvor en lukning-trigger ankommer, mens en åbnet-trigger stadig tæller ned. Lukning-triggeren vinder med det samme og tænder varmen igen. Ingen kø, ingen race condition.
+## Én automation til alle rum
 
-## Notifikationer
-
-Når varmen slukker sker to ting: en push-notifikation sendes til alle enheder via `notify.alle_enheder`, og en stemmebesked afspilles på køkkenhøjtaleren:
+Den nye hedder «Dør og vindue: varmepause» og nævner hverken en sensor eller en radiator. Den kører på et ur:
 
 ```yaml
-- action: notify.alle_enheder
-  data:
-    title: "Vindue åbent 🪟"
-    message: "Datterens vindue har stået åbent i 1 minut — varmen er slukket"
-- action: tts.cloud_say
+triggers:
+  - trigger: time_pattern
+    seconds: "/30"
+variables:
+  window_limit_seconds: 60
+  door_limit_seconds: 300
+  settle_seconds: 90
+  retry_seconds: 300
+```
+
+Først samler den åbningerne: alle Matter-`binary_sensor` med enhedsklassen `window`, og døre kun, hvis jeg har givet dem etiketten Yderdør. Etikettens id er `yderdor`, så en indvendig dør aldrig kan slukke varmen.
+
+```jinja
+{% set ns = namespace(out=[]) %}
+{% for s in states.binary_sensor
+     | selectattr('entity_id', 'in', integration_entities('Matter') + integration_entities('matter'))
+     | selectattr('attributes.device_class', 'defined')
+     | selectattr('attributes.device_class', 'in', ['window', 'door']) %}
+  {% set door = s.attributes.device_class == 'door' %}
+  {% if area_id(s.entity_id) and (not door or s.entity_id in label_entities('yderdor')) %}
+    {% set ns.out = ns.out + [{'area': area_id(s.entity_id), 'door': door, 'state': s.state,
+                               'age': (now() - s.last_changed).total_seconds() | int}] %}
+  {% endif %}
+{% endfor %}
+{{ ns.out }}
+```
+
+Radiatorerne er Mill-integrationens `climate`-entiteter, og en sensor og en radiator hører sammen, når de står i samme område. Et vindue, der har været åbent i 60 sekunder, eller en yderdør åben i 5 minutter, sætter radiatoren på pause. Når alt i området har været lukket i 90 sekunder, går den tilbage til `heat`.
+
+Intet regnes for gjort, før radiatorens egen tilstand viser det:
+
+```yaml
+- action: climate.set_hvac_mode
+  continue_on_error: true
   target:
-    entity_id: media_player.hojtaler_kokken
+    entity_id: "{{ repeat.item.entity }}"
   data:
-    message: "Datterens vindue er åbent. Varmen er slukket."
-    language: da-DK
+    hvac_mode: "off"
+- wait_template: "{{ is_state(repeat.item.entity, 'off') }}"
+  timeout:
+    seconds: 60
+  continue_on_timeout: true
 ```
 
-## Dashboard-kortet
+Før kommandoen skriver automationen pausen i `input_text.vindue_varme_pauset`, så en genstart midt i det hele ikke efterlader et koldt rum, ingen kan forklare. Virker en kommando ikke, prøver den igen efter 5 minutter, og kan radiatoren ikke tændes igen i en halv time, får jeg besked på telefonen. Tænder jeg selv en radiator, der er på pause, får den lov at være tændt. Falder en sensor ud under en pause, holder den pausen i 30 minutter og ikke længere.
 
-AlertTicker-kortet (`custom:alert-ticker-card`) finder vinduessensorer automatisk via `device_class: window`. Der er ingen manuel entity-liste, så det dækker også sensorer, der tilføjes senere:
+Én ting kan jeg ikke vise endnu: Da jeg byggede automationen den 29. november, havde en rigtig pause og gendannelse med et åbent vindue ikke kørt. Jeg havde testet skabelonerne mod de faktiske tilstande, og det er ikke det samme.
+
+## Besked i telefonen og i køkkenet
+
+Når en radiator er slukket, får alle telefoner i huset en besked via `notify.alle_enheder`, og højttaleren i køkkenet siger det. Første udgave af indlægget brugte `tts.cloud_say`. Nu bruger automationen `tts.speak` med en tekst-til-tale-entitet:
 
 ```yaml
-type: custom:alert-ticker-card
-show_when_clear: true
-clear_message: "Alle vinduer lukket — varme aktiv"
-alerts:
-  - device_class: window
-    state: "on"
-    message: "{name} er åbent — varme kan være deaktiveret"
-    theme: window
-    priority: 2
+- action: tts.speak
+  continue_on_error: true
+  target:
+    entity_id: tts.google_translate_en_com
+  data:
+    media_player_entity_id: media_player.hojtaler_kokken
+    message: "{{ repeat.item.room }}: vinduet er åbent. Varmen er slukket."
+    language: da
 ```
 
-Når alle vinduer er lukket viser kortet et grønt "alt OK" slide. Når et er åbent skifter det til en animeret alert med sensorens friendly name i beskeden.
+En anden automation tager sig af det glemte. Den sender besked til min telefon, når en dør har stået åben i 15 minutter uanset tidspunktet på døgnet, eller et vindue i 2 timer mellem kl. 07 og 22, og kun når der er under 15 °C udenfor. En sensor med etiketten Uden alarm (`uden_alarm`) springes over.
 
 ## Når en vinduessensor går offline
 
-Blueprint'et reagerer kun, når en sensor melder `on`. En sensor, der ikke melder noget, er usynlig for det. Hvis batteriet dør, eller sensoren falder ud af Matter-netværket, bliver tilstanden `unavailable`, og så slukker der ingenting, når vinduet åbnes. Radiatoren varmer videre ud ad det åbne vindue, og ingenting siger det til mig.
+Varmestyringen virker kun for sensorer, der melder noget. Et fladt batteri eller en tabt Matter-forbindelse gør sensoren `unavailable`, og så slukker intet, når vinduet åbnes.
 
-Sådan er det lige nu. En af mine tre sensorer har været `unavailable` siden kl. 15.00 den 3. november. Da jeg skriver det her den 8. november, er det fem dage. De sandsynlige årsager er et tomt batteri eller en Matter-forbindelse, der er røget. Jeg har ikke fundet ud af hvilken, og sensoren er stadig offline, så jeg kan ikke kalde det løst.
+Det lærte jeg 3. november, da en af sensorerne blev tavs. Fem dage senere var den stadig væk, og den blev først parret igen 29. november. Alle tre melder fuldt batteri, mens jeg skriver.
 
-Om aftenen den 3. november, cirka to og en halv time efter at sensoren faldt ud, lavede jeg en automation, der hedder «Vindue: sensor offline». Den har de tre sensorer skrevet ind enkeltvis og sender en push-besked til min telefon, når en af dem har været `unavailable` i mere end seks timer. Beskeden siger, at varmestyringen i rummet er blind, og at jeg skal tjekke batteriet og parre sensoren igen. Seks timer, fordi de sensorer, der virker, som de skal højst havde 16 sekunder uden forbindelse over en uge, så korte udfald udløser den ikke.
+Alarmen, jeg byggede dengang, hedder nu «Dør og vindue: sensor offline». Den finder selv sensorerne, tjekker hver time og sender besked, når en har været utilgængelig i over seks timer. Hver morgen kl. 09 minder den om dem, der stadig mangler, og beskeden forsvinder, når sensoren er tilbage. Seks timer, fordi de raske sensorer højst var utilgængelige i 16 sekunder i den uge, jeg målte. Den ser på faste tidspunkter efter, hvornår sensoren sidst har ændret sig, i stedet for at bruge en `for:`-udløser, som en genstart nulstiller.
 
-En trigger med `for: hours: 6` har to svagheder. En genstart nulstiller tælleren, og en sensor, der allerede er `unavailable`, når Home Assistant starter, skifter aldrig tilstand, så triggeren udløses ikke. Netop sådan var det med den her sensor, som allerede var offline, da jeg gemte automationen. Derfor er der en trigger mere: hver morgen kl. 9.00 tjekker automationen alle tre sensorer og sender en besked om dem, der har været `unavailable` i seks timer eller mere. Jeg bliver altså mindet om det hver morgen, til sensoren er tilbage. Hver sensor har sit eget notifikations-tag, så en ny besked erstatter den gamle i stedet for at hobe sig op.
+## På dashboardet
 
-Sidste kørsel var i dag kl. 9.00. Jeg kan kun se de to seneste kørsler, fordi sporene blev ryddet, da Home Assistant genstartede kl. 8.44 den 7. november. Gårsdagens tjek ser ud til ikke at have gjort noget: genstarten havde nulstillet sensorens «sidst ændret» 16 minutter før, så sensoren endnu ikke havde været offline i seks timer. I dag sendte tjekket beskeden.
+Hoveddashboardet viser kun et «Window open»-kort, mens et af de tre vinduer står åbent, med rummets navn og besked om, at varmen holder pause. Før brugte jeg et AlertTicker-kort på det gamle dashboard. Det nye kort har stadig en fast liste: Automationerne finder selv en ny sensor, men det gør dashboardet ikke.
 
-En alarm får ikke varmestyringen til at virke igen. Indtil jeg skifter batteriet eller parrer sensoren igen, har det rum ingen vinduesstyring.
+## Et nyt rum
 
-## Genbruge Blueprint'et i andre rum
-
-Indstillinger → Automationer → Opret → Fra Blueprint → vælg "Vindue → Varme slukker" → vælg sensor og radiator → gem. Ingen ny kode. Det er hele pointen med at bygge det som et Blueprint fra starten frem for en hardkodet automation.
-
-Kontoret og soveværelset har nu deres egne sensorer og Blueprint-automationer, med samme konfiguration på nær entiteterne. Køkkenets Mill-radiator virker på samme måde, når den får en vinduessensor. Daikinaggregatet i stuen er en anden sag: Tado styrer den og skal have sin egen logik, når den tid kommer.
+Par sensoren, læg den i samme område som rummets Mill-radiator, og giv en dør etiketten Yderdør, hvis den skal sætte varmen på pause. Der er ingen automation at oprette.

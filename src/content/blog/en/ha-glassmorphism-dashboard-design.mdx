@@ -1,9 +1,9 @@
 ---
 title: "The Glassmorphism CSS Behind All My Home Assistant Dashboards"
 seoTitle: "Glassmorphism CSS for Home Assistant Dashboards"
-description: "The six CSS constants I use on every card across three HA dashboards, plus patterns for progress bars, map cards and the ::before overlay."
+description: "The six CSS constants behind the glass cards on my older Home Assistant dashboards, plus progress bars, map cards and the ::before overlay."
 pubDate: 2024-12-13
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 verifiedOn: "HA 2026.7"
 tags: ["dashboard"]
 lang: "en"
@@ -15,6 +15,12 @@ faqs:
   - question: "Can the glass style be defined once instead of repeated per card?"
     answer: "Not cleanly without maintaining a custom theme. Card-mod styles don't cascade into nested cards reliably, so a snippets.yaml template is pasted per card. CSS custom properties in a theme YAML would be the proper fix."
 ---
+
+<div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Update, December 2026:** The dashboards I wrote this CSS for have been hidden since November 26. My main dashboard, [Our Home](/en/blog/our-home-dashboard-2026/), gets its glass look from the Frosted Glass Dark theme and is generated from Python code, with card-mod used only for the progress bars and the bottom bar. The CSS below shows how I styled the older dashboards.
+
+</div>
 
 I rebuilt my Home Assistant dashboards three times before they looked like they belonged together. The first version was Tailwind-ish flat cards. Fine. The second was too many colors. The third landed on glassmorphism (translucent frosted cards on a deep navy background), and I've left it alone since.
 
@@ -158,11 +164,11 @@ card_mod:
 
 The `"."` key is the correct one for mushroom cards in HA 2024+. Not `ha-card`, not the component name, but `"."`. I spent longer than I'd like to admit testing other selectors before this one worked.
 
-## The same rules on a working page
+## The same rules on my old tablet page
 
-The Lights page on my wall tablet uses nothing but the constants above. What makes it more than a coat of paint is that the tiles read the real state.
+The Lights page on my old wall tablet dashboard, replaced on November 26, used nothing but the constants above. What made it more than a coat of paint was that the tiles read the real state.
 
-![The Schedule section of the Lights page: three rows showing the outdoor lights' next turn-on, turn-off and morning start, with an active row glowing](/blog-images/glass-lights-schedule.webp)
+![The Schedule section of the old Lights page: three rows showing the outdoor lights' next turn-on, turn-off and morning start, with an active row glowing](/blog-images/glass-lights-schedule.webp)
 
 - **Scene tiles read the lights, not a switch.** Movie only says On when film mode is on, neither of the two tunable white bulbs is on and at least one of the two RGBW bulbs is. If someone switches a light by hand, the tile stops claiming the scene.
 - **Night counts.** It shows how many lights are on across the living room and the garden ("5 on") and runs the good-night script when tapped.
@@ -176,6 +182,8 @@ YAML doesn't have variables. Every card that uses the glass treatment gets its o
 
 My workaround: a `snippets.yaml` file sitting in my config folder with the full outer card template as a comment. Paste from there when creating new cards. It's not elegant but it's maintainable.
 
-The right solution is custom CSS properties in the theme: `var(--glass-bg)` defined once, referenced everywhere. This works if you maintain a custom theme YAML. I haven't made that leap yet.
+On Our Home the problem is gone, because the theme draws the glass and a builder written in Python writes the cards.
+
+For dashboards edited by hand, the right solution is custom CSS properties in the theme: `var(--glass-bg)` defined once, referenced everywhere. This works if you maintain a custom theme YAML. I haven't made that leap yet.
 
 For a full working example of these patterns applied to a real dashboard (glass cards, badge suppression, section dividers), see the [Tado climate dashboard post](/en/blog/tado-home-assistant-dashboard/).

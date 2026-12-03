@@ -2,16 +2,19 @@
 title: "Sonos und Google Nest als ein System in Home Assistant"
 description: "Ein Sonos-Lautsprecher und vier Google Nest Audio als ein System. Vereint über Home Assistant Scripts, ohne Bridges und ohne Abo."
 pubDate: 2026-01-23
+updatedDate: 2026-12-03
 tags: ["medien", "automatisierung"]
 lang: "de"
 translationKey: "sonos-google-nest-home-assistant"
 heroImage: "/blog-images/szimnau-smart-speaker-automation-ha.jpg"
 faqs:
   - question: "Können Sonos und Google-Nest-Lautsprecher über Home Assistant zusammenspielen?"
-    answer: "Ja. HA unterstützt beide von Haus aus, und drei Skripte (join, unjoin und transfer) machen aus einem Sonos im Wohnzimmer und vier Nest Audio ein steuerbares System, ohne Bridge und ohne Abo."
+    answer: "Ja. HA unterstützt beide von Haus aus, und drei Skripte (alle pausieren, alle stoppen, Lautstärke setzen) behandeln einen Sonos im Wohnzimmer und vier Google-Lautsprecher als eine Gruppe von Playern, ohne Bridge und ohne Abo. Sie steuern die Wiedergabe, gruppieren aber nicht den Ton."
   - question: "Was klappt nicht, wenn man Sonos und Google-Lautsprecher zusammenlegt?"
     answer: "TTS-Durchsagen unterbrechen die Musik auf den Google-Lautsprechern, und sie läuft danach nicht weiter. Für Sonos gibt es einen Umweg über announce. TTS daher am besten nur in Räume schicken, in denen normalerweise keine Musik läuft."
 ---
+
+**Update, Dezember 2026:** Ich habe den Beitrag mit meiner Installation abgeglichen. Die drei Skripte gibt es wie gezeigt, nur schaltet „Alle stoppen“ die Player inzwischen aus. Keine Automatisierung und keines meiner Dashboards ruft sie noch auf. Die Beispiele weiter unten sind deshalb nur noch als Beispiele gekennzeichnet.
 
 Sonos und Google sind Konkurrenten. Ihre Apps sprechen nicht miteinander. Hat man einen Sonos-Lautsprecher im Wohnzimmer und Google Nest Audio Lautsprecher in Schlafzimmern und Küche, hat man zwei separate Musiksysteme ohne gemeinsame Steuerung.
 
@@ -29,13 +32,13 @@ Alles andere ist Google Nest Audio oder Google Home:
 - Küche (`media_player.hojtaler_kokken`)
 - Werkstatt (`media_player.vaerksted`)
 
-Fünf Lautsprecher, zwei Marken, null native Kompatibilität.
+Fünf Lautsprecher, zwei Marken, keine native Kompatibilität. Inzwischen stehen mehr Google-Lautsprecher im Haus, als die Skripte abdecken.
 
 ## Wie HA beide integriert
 
 Die **Sonos**-Integration in HA ist nativ eingebaut und hervorragend. Sie findet den Lautsprecher automatisch über das lokale Netzwerk, ohne Sonos-Cloud-Abhängigkeit für die grundlegende Wiedergabesteuerung.
 
-Google-Lautsprecher werden über die **Google Home**-Integration (ebenfalls nativ eingebaut) oder die ältere **Cast**-Integration eingebunden. Beide stehen in HAs Integrationsliste und liefern `media_player`-Entitäten mit Standard-Play/Pause/Lautstärke-Services.
+Google-Lautsprecher kommen über die eingebaute Integration **Google Cast** dazu. Beide liefern `media_player`-Entitäten mit den üblichen Aktionen für Wiedergabe, Pause und Lautstärke.
 
 Da HA alles auf dieselbe `media_player`-Domäne mappt, kann man einen Sonos und einen Google-Lautsprecher mit identischen Service-Aufrufen steuern:
 
@@ -70,10 +73,13 @@ sequence:
 ```
 
 **Alle stoppen:**
+
+Mein laufendes Skript schaltet die Player aus, statt ihnen einen Stoppbefehl zu schicken.
+
 ```yaml
 alias: alle_hojtalere_stop
 sequence:
-  - service: media_player.media_stop
+  - service: media_player.turn_off
     target:
       entity_id:
         - media_player.stue
@@ -103,9 +109,11 @@ sequence:
         - media_player.vaerksted
 ```
 
-Ich rufe diese aus Automationen, Dashboard-Buttons und Sprachbefehlen auf. Das Lautstärke-Script ist abends besonders nützlich: Ein Sprachbefehl senkt alles auf 15%, ohne in drei verschiedenen Apps nach einzelnen Lautsprecherreglern zu suchen.
+Solche Skripte lassen sich per Knopf, aus einer Automatisierung oder von Hand starten. Abends ist das Lautstärke-Skript praktisch: Ein Aufruf mit 0,15 dreht alle fünf leiser, ohne den Umweg über drei Apps.
 
 ## Praktische Automationen
+
+Zwei Muster, die auf den Skripten aufbauen. Bei mir läuft heute keines davon, und `group.family` sowie `media_player.samsung_tv` musst du durch eigene Entitäten ersetzen.
 
 **Das Haus verlassen.** Wenn die letzte Person geht, alles pausieren, was spielt:
 
@@ -141,7 +149,7 @@ action:
 
 ## Dashboard-Steuerung
 
-Eine `custom:mushroom-chips-card` (HACS, Mushroom-Suite) in der Haupt-Ansicht für schnelle Einzel-Tippen-Kontrolle:
+Früher lag auf meiner alten Startansicht eine `custom:mushroom-chips-card` (Mushroom-Suite) für die Bedienung per Antippen. Auf meinen Dashboards ist sie nicht mehr, aufgebaut war sie so:
 
 ```yaml
 type: custom:mushroom-chips-card
@@ -165,14 +173,14 @@ chips:
         volume: 0.2
 ```
 
-Drei Chips, alle Lautsprecher abgedeckt. Sie liegt neben den WiZ-Beleuchtungskontrollen und ist zu einem der meistgenutzten Teile des Dashboards geworden.
+Drei Chips, je einer pro Skript.
 
 ## Was HA nicht löst
 
-Natives Gruppieren zwischen Sonos und Google ist über HA weiterhin unmöglich. Man kann kein Audio vom Sonos zu einem Google-Lautsprecher senden, weil sie unterschiedliche Streaming-Protokolle verwenden (RAAT vs Cast). HA kann sie gleichzeitig steuern, aber die Audiowiedergabe nicht synchronisieren.
+Natives Gruppieren zwischen Sonos und Google ist über HA weiterhin unmöglich. Man kann kein Audio vom Sonos zu einem Google-Lautsprecher senden, weil jede Marke Lautsprecher mit ihrem eigenen System gruppiert (Sonos-Gruppen und Google Cast). HA kann sie gleichzeitig steuern, aber die Audiowiedergabe nicht synchronisieren.
 
 Für synchronisierte Musik nutze ich entweder Sonos allein (via Sonos-Gruppierung) oder Google allein (via Cast). Die HA-Scripts sind für Steuerung, nicht für Streaming.
 
 Die andere Lücke ist TTS. HAs TTS-Engine kann an jeden `media_player` senden, aber in der Praxis unterbricht TTS die Wiedergabe und nimmt sie danach nicht wieder auf. Für Sonos gibt es einen Workaround mit `tts.speak` und der `announce`-Option. Für Google-Lautsprecher existiert noch kein sauberes Äquivalent. TTS-Benachrichtigungen schicke ich nur an Räume, in denen normalerweise keine Musik läuft.
 
-Trotz dieser Einschränkungen ist es wirklich nützlich, fünf Lautsprecher von zwei Herstellern unter einer gemeinsamen Steuerungsschicht zu haben. Das tägliche Zwei-Apps-Jonglieren war unterschwellig nervig, und jetzt ist es einfach weg.
+Trotz dieser Einschränkungen lohnen sich die zwanzig Zeilen YAML: Von einer Stelle aus erreiche ich fünf Lautsprecher von zwei Herstellern.

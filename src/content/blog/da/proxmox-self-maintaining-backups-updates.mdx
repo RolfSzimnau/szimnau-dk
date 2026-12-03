@@ -3,7 +3,7 @@ title: "Proxmox til Home Assistant: backup til Google Drive, trygge opdateringer
 seoTitle: "Proxmox: backup til Google Drive og sikre opdateringer"
 description: "Sådan tager min Proxmox-server backup af Home Assistant til Google Drive, opdaterer sig selv med sikkerhedstjek og giver telefonen besked, når noget fejler."
 pubDate: 2026-11-21
-updatedDate: 2026-11-22
+updatedDate: 2026-12-03
 tags: ["infrastruktur", "vedligehold", "notifikationer"]
 lang: "da"
 translationKey: "proxmox-self-maintaining-backups-updates"
@@ -67,7 +67,7 @@ Proxmox kræver, at både body og alle headerværdier er base64-kodet. Min førs
 
 ## Let's Encrypt uden at åbne en port
 
-UniFis lokale DNS kan pege et navn på en adresse, men ikke på en port, så `proxmox.szimnau.dk` ville stadig kræve `:8006`. En lille systemd-service sender derfor port 443 videre til 8006 på serveren. Jeg begrænsede reglen til serverens egen adresse, fordi en almindelig omdirigering af 443 også kunne ramme HTTPS-trafik fra gæsterne, når den går over broen:
+UniFis lokale DNS kan pege et navn på en adresse, men ikke på en port, så et navn som `proxmox.example.com` ville stadig kræve `:8006`. En lille systemd-service sender derfor port 443 videre til 8006 på serveren. Jeg begrænsede reglen til serverens egen adresse, fordi en almindelig omdirigering af 443 også kunne ramme HTTPS-trafik fra gæsterne, når den går over broen:
 
 ```bash
 iptables -t nat -A PREROUTING -d <server-ip> -p tcp --dport 443 -j REDIRECT --to-ports 8006
@@ -112,7 +112,7 @@ Den uovervågede søndagskørsel virkede. Kl. 03.00 tog Proxmox backuppen, kl. 0
 
 Ét tjek fejlede. Beskeden «Proxmox is up» efter den genstart nåede aldrig min telefon. Min bedste forklaring er, at Home Assistant svarer på port 8123, før dens webhooks er klar, så beskeden ramte en lukket dør. Scriptet venter nu to minutter, efter at Home Assistant svarer, før det sender. Jeg har ikke genstartet serveren igen for at bekræfte rettelsen.
 
-Gendannelsen virker. Jeg hentede nattens backup fra Drive, bekræftede at den var identisk med den lokale fil (samme størrelse og samme MD5-sum) og gendannede den til en midlertidig VM med `qmrestore --unique 1`. Det tog cirka to minutter. Jeg startede aldrig VM'en, for en ekstra Home Assistant på samme netværk og med den samme Zigbee-dongle ville give problemer. I stedet monterede jeg datapartitionen skrivebeskyttet via en loop-enhed og fandt Home Assistants konfiguration, automationerne og databasen, og så slettede jeg VM'en igen. Proxmox har ikke `kpartx` med, så jeg brugte `losetup -rP` til at få partitionerne frem.
+Gendannelsen virker. Jeg hentede nattens backup fra Drive, bekræftede at den var identisk med den lokale fil (samme størrelse og samme MD5-sum) og gendannede den til en midlertidig VM med `qmrestore --unique 1`. Det tog cirka to minutter. Jeg startede aldrig VM'en, for en ekstra Home Assistant på samme netværk og med den samme Thread-radio ville give problemer. I stedet monterede jeg datapartitionen skrivebeskyttet via en loop-enhed og fandt Home Assistants konfiguration, automationerne og databasen, og så slettede jeg VM'en igen. Proxmox har ikke `kpartx` med, så jeg brugte `losetup -rP` til at få partitionerne frem.
 
 Det beviser filerne og diskens opbygning, ikke at den gendannede VM starter.
 

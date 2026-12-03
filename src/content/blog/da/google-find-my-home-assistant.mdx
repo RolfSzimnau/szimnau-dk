@@ -3,6 +3,7 @@ title: "Google Find My i Home Assistant: Spor enheder på et mørkt dashboard"
 seoTitle: "Google Find My Device i Home Assistant: FMDN-guide"
 description: "Sæt Google Find My Device op i Home Assistant med googlefindmy-ha. Ret unavailable-tilstanden og få et mørkt Leaflet-kort på dit dashboard."
 pubDate: 2026-06-14
+updatedDate: 2026-12-03
 verifiedOn: "HA 2026.7"
 tags: ["sikkerhed", "dashboard"]
 lang: "da"
@@ -14,6 +15,8 @@ faqs:
   - question: "Kan Google Find My minde mig om, at nøglerne ligger hjemme?"
     answer: "Ikke pålideligt. FMDN er afhængig af, at Android-telefoner i nærheden opfanger trackeren via Bluetooth, og det kan tage alt fra et minut til en halv time. Skal nøglerne opdages ved døren med det samme, er en ESP32 som BLE-proxy det rigtige værktøj. Den melder tilbage på få sekunder."
 ---
+
+**Opdatering, december 2026:** Jeg fjernede Find My-integrationen og kortet fra min Home Assistant den 5. august 2026, fordi jeg ikke brugte dem. Resten af indlægget beskriver opsætningen, som den så ud dengang, og jeg har ikke afprøvet fremgangsmåden siden. ESP32'en med ESPHomes BLE-proxy er der stadig. Det er den, [ventilatorerne på badeværelserne](/da/blog/fresh-intellivent-sky-ble-proxy-home-assistant/) går igennem.
 
 Der er to fundamentalt forskellige use cases for sporing af genstande, og de fleste opdager forskellen på den hårde måde. **Google Find My** (FMDN) er bygget til én af dem: du har mistet din taske et sted i byen og skal indkredse den til et kvarter. Det gør den godt. Den anden gør den ikke godt: du vil vide, om dine nøgler hænger på krogen, inden du låser hoveddøren.
 

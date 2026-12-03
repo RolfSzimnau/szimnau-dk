@@ -3,6 +3,7 @@ title: "Home Assistant Recorder: Sådan reducerede jeg databasevæksten fra 160 
 seoTitle: "Home Assistant Recorder: fra 160 MB/dag til under 50 MB"
 description: "Min SQLite-database i HA nåede 963 MB på seks dage. Den præcise recorder-konfiguration, der skar den daglige vækst med over 70 %, med komplet YAML."
 pubDate: 2026-05-31
+updatedDate: 2026-12-03
 verifiedOn: "HA 2026.7"
 tags: ["vedligehold"]
 lang: "da"
@@ -14,6 +15,8 @@ faqs:
   - question: "Påvirker det automationer eller dashboards, når entiteter udelukkes fra recorderen?"
     answer: "Nej. Recorderen styrer kun historikken i Historik-panelet og energi-dashboardet. Automationer, scripts og de aktuelle tilstande på Lovelace-kort er ikke berørt, for de læser fra tilstandsmaskinen og ikke fra databasen."
 ---
+
+**Opdatering, december 2026:** Konfigurationen nedenfor er den fra maj 2026. Noget af den rammer ting, jeg ikke længere kører: MySkoda og FlightRadar24 er væk, og de 59 update-entiteter er siden blevet til 67. Jeg har også rettet afsnittet om at tage ændringerne i brug, for det sagde, at du kunne springe en genstart over, som du faktisk ikke kan undvære.
 
 Min SQLite-database i Home Assistant nåede 963 MB på bare seks dage, omkring 160 MB om dagen med 5 dages opbevaring. Det er mere end tre gange så meget, som en veloptimeret opsætning bør give.
 
@@ -71,7 +74,7 @@ recorder:
       - sensor.skoda_elroq_charging_state
 ```
 
-`include:`-blokken laver en undtagelse fra mønsteret `sensor.skoda_elroq_*` for de tre entiteter, jeg faktisk bruger i historikken. Entitetsnavnene er fra MySkoda, som jeg har fjernet siden. Med VW Group Connect hedder de `sensor.garage_<bilnavn>_*`, og mønsteret er det samme.
+`include:`-blokken lavede en undtagelse fra mønsteret `sensor.skoda_elroq_*` for de tre entiteter, jeg brugte i historikken. Navnene er fra MySkoda, som jeg har fjernet siden, så Škoda-linjerne rammer ikke noget i dag og kan slettes. Jeg har ikke flyttet udelukkelsen over på VW Group Connect. Siden oktober 2026 gemmer jeg alle `sensor.garage_<bilnavn>_*` i recorderen. Det koster under 1 MB om dagen, og jeg vil have langtidsstatistikken, så jeg kan sammenligne rækkevidde og forbrug hen over vinteren.
 
 ## Begrundelsen for udeladelserne
 
@@ -83,9 +86,9 @@ recorder:
 
 **`sensor.u6_lite_*` og `sensor.uap_ac_pro_*`** dækker diagnostik fra UniFi-adgangspunkterne. CPU- og hukommelsesforbrug ændrer sig hvert minut, og det giver tusindvis af målinger om ugen, som ingen bruger til noget.
 
-## Tag ændringerne i brug uden genstart
+## Tag ændringerne i brug
 
-Når du har gemt `configuration.yaml`, så genindlæs recorderen og komprimer databasen i ét trin:
+Recorderen læser sine indstillinger i `configuration.yaml`, når Home Assistant starter. Tjek konfigurationen under Udviklerværktøjer → YAML, genstart Home Assistant, og komprimer derefter databasen:
 
 ```
 Developer Tools → Actions → recorder.purge
@@ -95,7 +98,7 @@ Developer Tools → Actions → recorder.purge
 
 `repack: true` kører SQLites `VACUUM`, som fysisk gør databasefilen mindre. Uden den bliver filen ved med at have sin største størrelse, også efter gamle rækker er slettet.
 
-De nye udeladelser virker med det samme. Gamle data for de udeladte entiteter bliver ryddet væk af den normale daglige oprydning over de næste fem dage.
+`recorder.purge` sletter gamle rækker og pakker filen sammen. Den genindlæser ikke din konfiguration, så uden genstarten sker der ingenting med de nye udeladelser. Efter genstarten bliver der ikke skrevet nye rækker for de udeladte entiteter, og deres gamle historik forsvinder med den daglige oprydning i løbet af de næste fem dage.
 
 ## Det, der er værd at gemme
 

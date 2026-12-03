@@ -3,7 +3,7 @@ title: "Lüfter im Bad-Überwachung in Home Assistant: XIAO ESP32-C3 Bluetooth-P
 seoTitle: "Fresh Intellivent Sky in Home Assistant per Bluetooth-Proxy"
 description: "XIAO ESP32-C3 als Bluetooth-Proxy für Home Assistant, Fresh Intellivent Sky Lüfter über BLE, und ein Absturz, der wie ein Reichweitenproblem aussah."
 pubDate: 2026-07-08
-updatedDate: 2026-08-27
+updatedDate: 2026-12-03
 verifiedOn: "HA 2026.8"
 tags: ["esp32", "sensoren", "automatisierung"]
 lang: "de"
@@ -32,7 +32,7 @@ Einmal als ESPHome-Gerät hinzugefügt, registriert es sich selbst als Bluetooth
 
 Das Bluetooth-Funkmodul des Home-Assistant-Hosts deckt etwa einen Raum ab, vielleicht zwei bei freier Sichtlinie. Alles darüber hinaus ist ein Funkloch für jede reine BLE-Integration: kein Zigbee-artiges Mesh, keine Repeater-Logik, nur "in Reichweite" oder "nicht in Reichweite". Ein einziges günstiges ESP32-Board behebt ein ganzes Funkloch auf einmal, und du kannst beliebig viele weitere überall dort platzieren, wo du USB-Strom hast. Jedes weitere fügt einfach Abdeckung hinzu, ohne Kopplung oder Konfiguration pro Gerät auf der Proxy-Seite.
 
-Ich betreibe das parallel zu einem [Google-Find-My-Setup](/de/blog/google-find-my-home-assistant/), das ebenfalls von Bluetooth abhängt. Die FAQ dort nennt explizit einen ESP32-BLE-Proxy als richtiges Werkzeug, wenn man eine Ablesung innerhalb von Sekunden braucht statt "wann auch immer gerade ein Handy vorbeikommt".
+Früher lief das neben einem [Google-Find-My-Setup](/de/blog/google-find-my-home-assistant/), das ebenfalls von Bluetooth abhängt. Das habe ich im August 2026 entfernt. Die FAQ dort nennt ausdrücklich einen ESP32-BLE-Proxy als richtiges Werkzeug, wenn man eine Ablesung innerhalb von Sekunden braucht statt „wann auch immer gerade ein Handy vorbeikommt“.
 
 ## Die Fresh-Intellivent-Sky-Lüfter hinzufügen
 

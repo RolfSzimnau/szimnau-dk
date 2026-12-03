@@ -3,17 +3,24 @@ title: "eTilbudsavis i Home Assistant: sorteret efter butik og med besked, når 
 seoTitle: "eTilbudsavis i Home Assistant: sorteret efter butik"
 description: "Sådan fik jeg eTilbudsavis ind i Home Assistant: varer sorteret efter butik, prisen i beskrivelsen og en push-besked, når man ankommer til en butik."
 pubDate: 2026-06-09
-verifiedOn: "HA 2026.7"
+updatedDate: 2026-12-03
+verifiedOn: "HA 2026.12"
 tags: ["indkøb", "automatisering"]
 lang: "da"
 translationKey: "etilbudsavis-shopping-list"
 heroImage: "/blog-images/etilbudsavis-notification.webp"
 faqs:
   - question: "Hvad tilføjer eTilbudsavis-integrationen til indkøbslisten i Home Assistant?"
-    answer: "CagosDk-integrationen fra HACS laver en todo-liste, hvor hver vare har butikkens navn og den aktuelle tilbudspris i beskrivelsen. Listen er sorteret efter butik, så varerne samler sig efter, hvor tilbuddet gælder."
+    answer: "Min fork af CagosDks integration laver en todo-liste, hvor hver vare har butikkens navn, prisen og tilbudsdatoen i beskrivelsen. Listen er sorteret efter butik, så varerne samler sig efter, hvor tilbuddet gælder."
   - question: "Hvordan virker notifikationerne, når man nærmer sig en butik?"
     answer: "Der er en zone i HA omkring hver butik. Når du ankommer, sammenligner en automation zonens navn med varernes beskrivelse, så du i Bilka kun får en notifikation med de varer, der er på tilbud netop der. Det kræver, at du vedligeholder en zone for hver butik, du handler i."
 ---
+
+<div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Opdatering, december 2026:** Mine ændringer i `todo.py` ligger nu i min egen fork, så en opdatering fra ophavsmanden ikke længere sletter dem. HACS hedder Marketplace siden Home Assistant 2026.11. Zoneudløseren og butiksopslaget nedenfor er skiftet ud med det, der kører i dag: det gamle opslag brugte `trigger.zone` som nøgle og ville ikke have ramt.
+
+</div>
 
 Jeg stod i Netto og vidste ikke, om der var noget på listen herfra. Det var der, men det lå gemt midt i femten varer fra tre andre butikker. Jeg scrollede og fandt dem til sidst. Sådan gik det hver gang.
 
@@ -21,7 +28,7 @@ Ugen før havde nogen i en dansk Facebook-gruppe nævnt, at Home Assistant kunne
 
 ## Integrationen fra CagosDk på GitHub
 
-Udgangspunktet er en HACS-integration lavet af [CagosDk](https://github.com/CagosDk/hacs-etilbudsavis). Tilføj den via HACS → Integrationer → Brugerdefinerede repositories, indsæt adressen fra GitHub, og tilføj integrationen. Den opretter en `todo`-entitet for hver af dine eTilbudsavis-lister, og min hedder `todo.min_indkobsliste`. Derfra dukker den op som et almindeligt todo-kort i HA og i Companion-appen på telefonen.
+Udgangspunktet er en brugerdefineret integration lavet af [CagosDk](https://github.com/CagosDk/hacs-etilbudsavis). Jeg kører [min egen fork](https://github.com/RolfSzimnau/hacs-etilbudsavis) med ændringerne nedenfor. Tilføj repositoriet som brugerdefineret i Marketplace (HACS før Home Assistant 2026.11), og tilføj så integrationen. Den opretter en `todo`-entitet for hver af dine eTilbudsavis-lister, og min hedder `todo.min_indkobsliste`. Derfra dukker den op som et almindeligt todo-kort i HA og i Companion-appen på telefonen.
 
 <img src="/blog-images/etilbudsavis-shopping-Chip.jpg" alt="Home Assistant dashboard med et indkøbskurv-chip der viser antal varer på listen" style="max-width: 480px; display: block; margin: 2rem auto; border-radius: 12px;" />
 
@@ -95,39 +102,41 @@ Resultatet: varer, der ikke er krydset af, kommer først, derefter sorteret alfa
 
 <img src="/blog-images/etilbudsavis-shopping-list.webp" alt="eTilbudsavis indkøbsliste i Home Assistant companion-appen, sorteret efter butik med pris og dato synlig" style="max-width: 360px; display: block; margin: 2rem auto; border-radius: 16px;" />
 
-To ting er værd at vide, før du retter i filen. For det første ligger `todo.py` i `/config/custom_components/etilbudsavis/todo.py` på HA-maskinen, og HACS-opdateringer overskriver den. Ændringerne er så små, at det tager et par minutter at lægge dem ind igen. For det andet kræver ændringer i Python-filer i brugerdefinerede integrationer en **fuld genstart af HA**. `reload_config_entry` tømmer ikke Pythons cache af moduler.
+To ting er værd at vide, før du retter i filen. For det første ligger `todo.py` i `/config/custom_components/etilbudsavis/todo.py` på HA-maskinen, og en opdatering af integrationen overskriver lokale rettelser. Derfor ligger mine i forken. For det andet kræver ændringer i Python-filer i brugerdefinerede integrationer en **fuld genstart af HA**. `reload_config_entry` tømmer ikke Pythons cache af moduler.
 
 ## Zoner og besked, når man er tæt på
 
-Det er den del, Facebook-kommentaren handlede om. Home Assistant har zoner: man tegner en cirkel rundt om en adresse, og Companion-appen holder øje med, hvornår telefonen er inden for cirklen. Jeg oprettede zoner for de butikker, vi faktisk handler i: Min Købmand, ABC Lavpris, Bilka, Lidl, Føtex og to Netto-butikker.
+Det er den del, Facebook-kommentaren handlede om. Home Assistant har zoner: man tegner en cirkel rundt om en adresse, og Companion-appen holder øje med, hvornår telefonen er inden for cirklen. Jeg oprettede zoner for de butikker, vi faktisk handler i: Min Købmand, ABC Lavpris, Bilka, to Lidl-butikker, Føtex og to Netto-butikker.
 
 En automation går i gang, når enten min Pixel 10 eller min kones Pixel 9a ankommer til en af zonerne:
 
 ```yaml
-trigger:
-  - platform: zone
-    entity_id:
-      - device_tracker.pixel_10
-      - device_tracker.pixel_9a
+triggers:
+  - trigger: zone
+    entity_id: device_tracker.pixel_10
     zone: zone.bilka
     event: enter
-  # ... gentages for hvert butiks-zone
+    id: bilka
+  - trigger: zone
+    entity_id: device_tracker.pixel_9a
+    zone: zone.bilka
+    event: enter
+    id: bilka
+  # ... det samme par for hver butikszone
 ```
 
-Automationen kobler hver zone til et butiksnavn i en `variables`-blok. To Netto-adresser peger på det samme navn, så de giver den samme besked, uanset hvilken af butikkerne man ankommer til:
+Hver udløser har et id, og en `variables`-blok oversætter id'et til et butiksnavn. De to Netto-zoner deler id, og det samme gør de to Lidl-zoner, så de giver den samme besked:
 
 ```yaml
 variables:
   butik_lookup:
-    zone.min_kobmand: "Min Kobmand"
-    zone.abc_lavpris: "ABC Lavpris"
-    zone.bilka: "Bilka"
-    zone.lidl_1: "Lidl"
-    zone.lidl_2: "Lidl"
-    zone.fotex: "Føtex"
-    zone.netto_1: "Netto"
-    zone.netto_2: "Netto"
-  butik_navn: "{{ butik_lookup[trigger.zone] | default('') }}"
+    min_kobmand: "Min Kobmand"
+    abc_lavpris: "ABC Lavpris"
+    bilka: "Bilka"
+    lidl: "Lidl"
+    fotex: "Føtex"
+    netto: "Netto"
+  butik_navn: "{{ butik_lookup[trigger.id] | default('') }}"
 ```
 
 Handlingen henter den aktuelle liste med `todo.get_items`, filtrerer de varer, hvis `description` starter med butikkens navn, og sender en push-besked, hvis der er et match:

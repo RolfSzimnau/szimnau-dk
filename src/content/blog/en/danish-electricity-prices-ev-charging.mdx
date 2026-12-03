@@ -2,7 +2,7 @@
 title: "Danish Spot Prices in Home Assistant for EV Charging"
 description: "Energi Data Service in Home Assistant: hourly spot prices, an ApexCharts step chart and the cheapest charging window, plus the Elroq automation I retired."
 pubDate: 2025-05-02
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 tags: ["energy", "ev", "automation"]
 lang: "en"
 translationKey: "danish-electricity-prices-ev-charging"
@@ -15,6 +15,8 @@ faqs:
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Update, December 2026:** The energy view moved to my new main dashboard, [Our Home](/en/blog/our-home-dashboard-2026/), on November 26. I rewrote the section about it.
 
 **Update, November 2026**
 
@@ -141,21 +143,19 @@ content: >
 
 The logic: find the minimum price for the day, then expand the window to include all adjacent hours within 25% of that minimum. The card re-renders automatically whenever the sensor updates, so no separate automation is needed.
 
-## The view on my tablet
+## The Energy view on Our Home
 
-![The Energy view on the wall tablet: a stepped price line for today and tomorrow, a peak tariff row, rows with yesterday's use and the month's saving, and a forecast chart from Carnot](/blog-images/energy-prices-tablet-view.webp)
+The view starts with the current price and one of "Cheap now", "Normal price" or "Expensive now", with all tariffs and VAT included. "Cheapest rest of today" picks the longest run of hours still ahead where the price stays within 25 percent of the lowest, and shows it as a time range with that lowest price. "Cheapest tomorrow" does the same for the next day and only appears when `binary_sensor.energi_tomorrow_valid` is on.
 
-This is the Energy view on the wall tablet. The chart at the top is the stepped line from above, drawn as a plain orange line. In November the price runs from 2 to 7 kr/kWh, because the sensor's price already includes the grid tariff. The green, orange and red thresholds from the example would be red all day, so I dropped the colours.
+The next card names the peak grid tariff hours and how much they add. It is worked out from the `tariffs` attribute, where the integration keeps my grid operator's hourly tariffs. A template takes the hours within 10 percent of the highest tariff and subtracts the tariff of the median hour. Inside those hours the second line changes to "Peak tariff right now: avoid heavy loads".
 
-The chart covers today and tomorrow. Before 13:00 tomorrow has no prices yet, so the view holds two chart cards, one over 24 hours and one over 48, and `binary_sensor.energi_tomorrow_valid` decides which one is visible. It turns on around 13:00, when the integration has fetched tomorrow's prices. In the screenshot the right half is tomorrow: 6.63 kr at 17:00, almost three times the 2.30 kr at 04:00.
+The chart is a single `apexcharts-card` covering 48 hours from midnight: today in orange and tomorrow in green, both as smooth areas with a dot on the cheapest hour and a line for now. Under it is Carnot's forecast from the `forecast` attribute, a dashed grey line from the day after tomorrow with a green dot on each day's cheapest hour. Those aren't fixed prices, so I read it for the pattern.
 
-The row under the chart, "Peak grid tariff 17–21 · +0.32 kr/kWh", is worked out from the `tariffs` attribute, where the integration keeps my grid operator's hourly tariffs. A template takes the hours within 10 percent of the highest tariff and subtracts the tariff of the median hour. Today that gives 17 to 21 and 0.32 kr/kWh. While the clock is inside that window, the second line changes to "Peak tariff right now: avoid heavy loads".
+The consumption cards come from Eloverblik, which delivers at least a day late. An automation stores the day's hourly prices at 12:00 and again at 23:55. When the meter data arrives, a second automation multiplies each hour's kWh by that hour's price, once for every complete day, and compares the total with the same kWh at the day's average price. The difference is the "saved" figure, shown for the latest calculated day and summed for the month, with last month beside it. It is what shifting load is worth, not a saving against a fixed price.
 
-The "Today" and "Tomorrow" rows show the lowest and highest hour and the average, taken from `raw_today`, `raw_tomorrow` and `today_mean`. "Best time today" only looks at the hours from now on, so late in the evening it points at 23:00, as in the screenshot. Its icon is green when the cheapest hour is now, amber when it is within two hours and blue otherwise.
+Until November 26 the same information sat on a tablet page that looked like this:
 
-The two rows at the top come from Eloverblik, which delivers consumption a day late. That is why the screenshot says 2026-11-07. An automation stores the day's 24 prices at 23:55. When the meter data arrives, a second automation multiplies each hour's kWh by that hour's price and compares the sum with the same kWh at the day's average price. The difference is the "saved" figure: 8.98 kr for yesterday, 73 kr for the month. It is what shifting load is worth, not a saving against a fixed price.
-
-The chart on the right is Carnot's forecast, which the integration delivers in the `forecast` attribute as hourly prices for the coming days. I draw it from the day after tomorrow, because the two days before it have real prices. The green dots mark the cheapest hour of each day. In the screenshot the forecast sits lower than the real prices, so I read it for the pattern, which day will be cheap. The price that counts arrives at 13:00 the day before.
+![The old Energy view on the wall tablet in November 2026: a stepped price line for today and tomorrow, a peak tariff row, rows with yesterday's use and the month's saving, and a forecast chart from Carnot](/blog-images/energy-prices-tablet-view.webp)
 
 ## The charging automation
 

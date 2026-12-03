@@ -2,7 +2,7 @@
 title: "Vaskemaskinen venter nu på den billigste strøm"
 description: "Vaskemaskinen gik i stykker, så jeg valgte en Miele for den indbyggede Home Assistant-integration, men den mangler opvaskemaskinens forsinkede start."
 pubDate: 2026-07-28
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 verifiedOn: "HA 2026.7"
 tags: ["dashboard", "energi", "automatisering", "stemme"]
 lang: "da"
@@ -14,6 +14,12 @@ faqs:
   - question: "Kan Home Assistant starte en Miele-vaskemaskine i den billigste strømtime?"
     answer: "Ikke direkte. I modsætning til Boschs Home Connect har Miele intet register til udskudt start. Løsningen er en input_datetime-hjælper med det beregnede starttidspunkt og en automation med tidstrigger, der trykker på startknappen, når tiden er inde."
 ---
+
+<div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Opdatering, december 2026:** To ting i indlægget var forkerte. Opvaskeren har ingen `finish_at`-select, og kortet regner faktisk en procentvis fremdrift ud, selv om teksten længere nede sagde det modsatte. Begge dele er rettet. Skærmbilledet af kortet under kørsel er fra min tidligere tabletvisning.
+
+</div>
 
 Den gamle vaskemaskine gav op en søndag. Jeg havde hverken tid eller lyst til at researche i to uger, så det blev en Miele. Dels skulle den skiftes akut, dels har Miele haft en officiel core-integration i Home Assistant siden 2025.5. Ingen HACS, ingen tredjeparts-vedligeholder, der en dag stopper med at svare på GitHub issues. Efter opvaskemaskinen tænkte jeg, at jeg vidste, hvad jeg gik ind til.
 
@@ -29,8 +35,10 @@ sensor.washing_machine_program             — cottons, woollens, quick_intense,
 sensor.washing_machine_program_phase       — main_wash, rinse, spin, ...
 sensor.washing_machine_remaining_time
 sensor.washing_machine_elapsed_time
-sensor.washing_machine_energy_consumption / _forecast
-sensor.washing_machine_water_consumption / _forecast
+sensor.washing_machine_energy_consumption
+sensor.washing_machine_energy_forecast
+sensor.washing_machine_water_consumption
+sensor.washing_machine_water_forecast
 sensor.washing_machine_twindos_1_level / _2_level
 binary_sensor.washing_machine_door
 binary_sensor.washing_machine_remote_control
@@ -42,7 +50,7 @@ Hovedsensoren har nitten mulige værdier, hvilket undrede mig indtil jeg fandt u
 
 ## Knappen der ikke var der
 
-Jeg ville have samme trick som på opvaskemaskinen: læg tøj i, vælg program, tryk én knap, og lad den selv finde ud af, hvornår strømmen er billigst. På Bosch-siden er det én enkelt `select.dishwasher_finish_at`-entitet. Du sætter et tidspunkt, og maskinen tæller selv baglæns.
+Jeg ville have samme trick som på opvaskemaskinen: læg tøj i, vælg program, tryk én knap, og lad den selv finde ud af, hvornår strømmen er billigst. På Bosch-siden giver integrationen mig en `time`-entitet til starten: jeg skriver et klokkeslæt i den, trykker på start, og så venter maskinen selv.
 
 Miele har intet tilsvarende. Ingen forsinkelses-select, intet relativt starttidspunkt. Kun tre knapper: start, stop, pause. Vil man have en forsinket start, må man selv levere forsinkelsen.
 
@@ -75,6 +83,8 @@ actions:
     target:
       entity_id: button.washing_machine_start
 ```
+
+Det er den korte udgave. Den rigtige automation kræver også, at `binary_sensor.washing_machine_remote_control` er slået til, og sender mig en besked, hvis maskinen ikke venter, når tiden kommer.
 
 En `time`-trigger, der peger på en `input_datetime`, genindlæser helperens værdi ved hver reload. En genstart mellem nu og det planlagte tidspunkt ødelægger altså ikke planen. Det ville et almindeligt `delay:`-trin i et script derimod gøre.
 
@@ -112,7 +122,7 @@ Begge apparater melder sig på køkkenhøjttaleren når de er færdige. Jeg kopi
 
 ## Der hvor det stadig halter
 
-Der er ingen procent-færdig-sensor. Opvaskemaskinen (Bosch/Home Connect) giver et pænt tal fra 0 til 100; Miele giver kun forløbne og resterende minutter. Jeg kunne selv udregne en procentsats, men et udledt tal som maskinen faktisk ikke rapporterer selv føltes forkert at sætte på et dashboard, så kortet viser bare fasen og minutterne tilbage.
+Der er ingen sensor for, hvor langt programmet er i procent. Opvaskeren (Bosch/Home Connect) melder selv et tal fra 0 til 100, mens Miele kun giver forløbne og resterende minutter. Bjælken på kortet regner jeg selv ud fra de to, så den er et skøn, der flytter sig, når maskinen ændrer den resterende tid.
 
 `binary_sensor.washing_machine_problem` er også frustrerende vag. Den går bare til `on`, og det er det. Ingen fejlkode, ingen beskrivelse. Jeg har en ticker-post til den, og den siger "tjek den", hvilket er ærligt, men ikke ligefrem handlingsanvisende.
 

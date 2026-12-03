@@ -3,6 +3,7 @@ title: "Google Find My in Home Assistant: Geräte auf einem dunklen Dashboard ve
 seoTitle: "Google Find My Device in Home Assistant einrichten"
 description: "Google Find My Device in Home Assistant mit googlefindmy-ha einrichten: unavailable-Status beheben und die Leaflet-Karte im Dashboard abdunkeln."
 pubDate: 2026-06-14
+updatedDate: 2026-12-03
 verifiedOn: "HA 2026.7"
 tags: ["sicherheit", "dashboard"]
 lang: "de"
@@ -14,6 +15,8 @@ faqs:
   - question: "Kann Google Find My mich erinnern, wenn der Schlüssel zu Hause liegt?"
     answer: "Nicht zuverlässig. FMDN ist darauf angewiesen, dass Android-Handys in der Nähe den Tracker per Bluetooth erfassen, und das dauert zwischen einer Minute und einer halben Stunde. Soll der Schlüssel an der Tür sofort erkannt werden, ist ein ESP32 als BLE-Proxy das richtige Werkzeug. Der meldet sich innerhalb von Sekunden."
 ---
+
+**Update, Dezember 2026:** Ich habe die Find-My-Integration samt Karte am 5. August 2026 aus meinem Home Assistant entfernt, weil ich sie nicht genutzt habe. Der Rest des Beitrags beschreibt den damaligen Stand, und die Anleitung habe ich seitdem nicht mehr getestet. Den BLE-Proxy mit ESPHome gibt es weiterhin. Über ihn sind meine [Lüfter im Bad](/de/blog/fresh-intellivent-sky-ble-proxy-home-assistant/) angebunden.
 
 Es gibt zwei grundlegend verschiedene Anwendungsfälle für die Objektverfolgung, und die meisten Menschen lernen den Unterschied auf die harte Tour. **Google Find My** (FMDN) ist für einen davon gebaut: Man hat seine Tasche irgendwo in der Stadt verloren und muss sie auf ein Viertel eingrenzen. Das macht es gut. Das andere macht es nicht gut: Man möchte wissen, ob die Schlüssel am Haken hängen, bevor man die Haustür abschließt.
 

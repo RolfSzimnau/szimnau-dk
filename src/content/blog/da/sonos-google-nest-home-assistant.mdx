@@ -2,16 +2,19 @@
 title: "Sonos og Google Nest som ét anlæg i Home Assistant"
 description: "Sådan samler jeg en Sonos i stuen og fire Google Nest Audio-højttalere med scripts i Home Assistant. Uden broer fra tredjepart og uden abonnement."
 pubDate: 2026-01-23
+updatedDate: 2026-12-03
 tags: ["medier", "automatisering"]
 lang: "da"
 translationKey: "sonos-google-nest-home-assistant"
 heroImage: "/blog-images/szimnau-smart-speaker-automation-ha.jpg"
 faqs:
   - question: "Kan Sonos og Google Nest-højttalere spille sammen via Home Assistant?"
-    answer: "Ja. HA har indbygget understøttelse af begge, og tre scripts (join, unjoin og transfer) får en Sonos i stuen og fire Nest Audio til at opføre sig som ét system, uden bro og uden abonnement."
+    answer: "Ja. HA har indbygget understøttelse af begge, og tre scripts (pause alle, stop alle og lydstyrke) behandler en Sonos i stuen og fire Google-højttalere som én samlet flok, uden bro og uden abonnement. De styrer afspilningen, men grupperer ikke lyden."
   - question: "Hvad virker ikke, når Sonos og Google-højttalere samles?"
     answer: "TTS-beskeder afbryder musikken på Google-højttalerne, og den starter ikke igen bagefter. Sonos har en løsning med announce. Send derfor helst kun TTS til rum, hvor der normalt ikke spiller musik."
 ---
+
+**Opdatering, december 2026:** Jeg har holdt indlægget op mod min installation. De tre scripts findes som vist, bortset fra at Stop alle nu slukker afspillerne. Ingen automation og ingen af mine dashboards kalder dem længere, så eksemplerne med automationer og knapper længere nede står nu som netop eksempler.
 
 Sonos og Google er konkurrenter, og deres apps taler ikke sammen. Har du en Sonos i stuen og Google Nest Audio i soveværelset og køkkenet, har du to separate musiksystemer, der ikke kan styres samlet.
 
@@ -29,13 +32,13 @@ Resten er Google Nest Audio eller Google Home:
 - Køkken (`media_player.hojtaler_kokken`)
 - Værksted (`media_player.vaerksted`)
 
-Fem højttalere, to mærker og ingen indbygget kompatibilitet.
+Fem højttalere, to mærker og ingen indbygget kompatibilitet. Der er i dag flere Google-højttalere i huset, end de tre scripts tager med.
 
 ## Sådan får HA fat i begge
 
 **Sonos**-integrationen er indbygget i HA og solid. Den finder selv højttaleren på det lokale netværk og er ikke afhængig af Sonos' cloud til almindelig afspilning.
 
-Google-højttalerne kommer ind via integrationen **Google Home** (indbygget) eller den ældre **Cast**, som begge findes på HA's liste over integrationer. Begge giver `media_player`-entiteter med de almindelige handlinger til afspilning, pause og lydstyrke.
+Google-højttalerne kommer ind via den indbyggede integration **Google Cast**. Begge giver `media_player`-entiteter med de almindelige handlinger til afspilning, pause og lydstyrke.
 
 Fordi HA lægger det hele i det samme `media_player`-domæne, kan du styre en Sonos og en Google-højttaler med de samme handlinger:
 
@@ -70,10 +73,13 @@ sequence:
 ```
 
 **Stop alle:**
+
+Scriptet, der kører hos mig, slukker afspillerne i stedet for at sende en stopkommando.
+
 ```yaml
 alias: alle_hojtalere_stop
 sequence:
-  - service: media_player.media_stop
+  - service: media_player.turn_off
     target:
       entity_id:
         - media_player.stue
@@ -103,9 +109,11 @@ sequence:
         - media_player.vaerksted
 ```
 
-Jeg kalder dem fra automationer, knapper på dashboardet og stemmekommandoer. Lydstyrke-scriptet er især nyttigt om aftenen: én stemmekommando sætter alt til 15 % uden at skulle finde de enkelte højttalere i tre forskellige apps.
+Scripts som disse kan kaldes fra en knap, en automation eller i hånden. Lydstyrken er den praktiske om aftenen: ét kald med 0,15 skruer ned for alle fem, uden at man skal rundt i tre apps.
 
 ## Praktiske automationer
+
+Her er to mønstre, der kan bygges oven på scripts. Ingen af dem kører hos mig i dag, og `group.family` og `media_player.samsung_tv` skal erstattes med dine egne entiteter.
 
 **Når alle tager af sted**: når den sidste person går, sættes alt, der spiller, på pause:
 
@@ -141,7 +149,7 @@ action:
 
 ## Styring fra dashboardet
 
-Jeg har et `custom:mushroom-chips-card` (HACS, Mushroom-pakken) på forsiden, så alt kan styres med ét tryk:
+Tidligere havde jeg et `custom:mushroom-chips-card` (Mushroom-pakken) på min gamle forside, så alt kunne styres med ét tryk. Det ligger ikke på nogen af mine dashboards længere, men sådan så det ud:
 
 ```yaml
 type: custom:mushroom-chips-card
@@ -165,14 +173,14 @@ chips:
         volume: 0.2
 ```
 
-Tre chips, der styrer alle højttalere. De sidder ved siden af styringen af WiZ-lyset og er blevet en af de mest brugte dele af dashboardet.
+Tre knapper, én til hvert script.
 
 ## Det, HA ikke løser
 
-Sonos og Google kan stadig ikke grupperes sammen, heller ikke via HA. Du kan ikke sende lyd fra en Sonos til en Google-højttaler, fordi de bruger forskellige protokoller til streaming (RAAT og Cast). HA kan styre dem på samme tid, men kan ikke synkronisere afspilningen.
+Sonos og Google kan stadig ikke grupperes sammen, heller ikke via HA. Du kan ikke sende lyd fra en Sonos til en Google-højttaler, fordi hvert mærke grupperer højttalere med sit eget system (Sonos' grupper og Google Cast). HA kan styre dem på samme tid, men kan ikke synkronisere afspilningen.
 
 Til synkroniseret musik bruger jeg enten Sonos alene (med Sonos' egne grupper) eller Google alene (via Cast). Scripts i HA er til styring, ikke til streaming.
 
 Den anden mangel er TTS. HA's TTS kan sende til enhver `media_player`, men i praksis afbryder den afspilningen og starter den ikke igen. På Sonos kan man komme uden om det med `tts.speak` og indstillingen `announce`. For Google-højttalere findes der ikke noget tilsvarende endnu. Jeg sender derfor kun talte beskeder til rum, hvor der normalt ikke spiller musik.
 
-Trods begrænsningerne er det virkelig nyttigt at have fem højttalere fra to producenter samlet ét sted. Det daglige skift mellem to apps var irriterende i det stille, og nu er det bare væk.
+Trods begrænsningerne er de tyve linjer YAML givet godt ud: fra ét sted når jeg fem højttalere fra to producenter.

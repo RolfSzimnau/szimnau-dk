@@ -3,17 +3,24 @@ title: "eTilbudsavis in Home Assistant: Sorted by Store, with Proximity Alerts"
 seoTitle: "eTilbudsavis in Home Assistant: Sorted by Store"
 description: "How I connected eTilbudsavis to Home Assistant, sorted the list by store with price in the description, and added proximity push notifications for each store."
 pubDate: 2026-06-09
-verifiedOn: "HA 2026.7"
+updatedDate: 2026-12-03
+verifiedOn: "HA 2026.12"
 tags: ["shopping", "automation"]
 lang: "en"
 translationKey: "etilbudsavis-shopping-list"
 heroImage: "/blog-images/etilbudsavis-notification.webp"
 faqs:
   - question: "What does the eTilbudsavis integration add to a Home Assistant shopping list?"
-    answer: "The CagosDk HACS integration creates a todo list where items carry the store name and current offer price in the description, sorted by store, so the list groups itself by where each offer is valid."
+    answer: "My fork of the CagosDk custom integration creates a todo list where each item carries the store name, price and offer date in the description, sorted by store, so the list groups itself by where each offer is valid."
   - question: "How do the store proximity notifications work?"
     answer: "HA zones are defined around each store, and an automation matches the zone name against item descriptions on arrival. Walking into Bilka pushes a notification listing only the items on offer there. It requires maintaining a zone per store you shop in."
 ---
+
+<div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Update, December 2026:** My changes to `todo.py` now live in my own fork, so an upstream update no longer wipes them. HACS is called Marketplace since Home Assistant 2026.11. The zone trigger and the store lookup below are replaced with what runs today: the old lookup keyed on `trigger.zone` and would not have matched.
+
+</div>
 
 Eight items. Four stores. I was standing in Bilka with no idea which of them belonged there. I opened the eTilbudsavis app, scrolled through the full list, picked out the two that said Bilka, and put the phone away. The whole thing took longer than finding the actual items.
 
@@ -21,7 +28,7 @@ A week earlier, someone in a Danish Facebook group had mentioned you could set u
 
 ## The integration: CagosDk on GitHub
 
-The starting point is a HACS custom integration by [CagosDk](https://github.com/CagosDk/hacs-etilbudsavis). Add it via HACS → Integrations → Custom Repositories, paste the GitHub URL, and add the integration. It creates a `todo` entity for each of your eTilbudsavis shopping lists (mine is `todo.min_indkobsliste`). From there it shows up as a native HA todo card and in the iOS/Android companion app.
+The starting point is a custom integration by [CagosDk](https://github.com/CagosDk/hacs-etilbudsavis). I run [my fork](https://github.com/RolfSzimnau/hacs-etilbudsavis) of it, with the changes described below. In the Marketplace (HACS before Home Assistant 2026.11), add the repository as a custom repository and then add the integration. It creates a `todo` entity for each of your eTilbudsavis shopping lists (mine is `todo.min_indkobsliste`). From there it shows up as a native HA todo card and in the iOS/Android companion app.
 
 <img src="/blog-images/etilbudsavis-shopping-Chip.jpg" alt="Home Assistant dashboard showing a shopping cart chip with the number of pending items" style="max-width: 480px; display: block; margin: 2rem auto; border-radius: 12px;" />
 
@@ -95,39 +102,41 @@ The result: incomplete items before complete, then alphabetical by store, then a
 
 <img src="/blog-images/etilbudsavis-shopping-list.webp" alt="eTilbudsavis shopping list in the Home Assistant companion app, sorted by store with price and date visible" style="max-width: 360px; display: block; margin: 2rem auto; border-radius: 16px;" />
 
-Two things worth knowing before you edit the file. First, `todo.py` lives at `/config/custom_components/etilbudsavis/todo.py` on your HA machine, and HACS updates will overwrite it. The changes are small enough that reapplying them takes a few minutes. Second, after editing any Python file in a custom component, a **full HA restart** is required. `reload_config_entry` doesn't flush Python's module cache. Only a restart does.
+Two things worth knowing before you edit the file. First, `todo.py` lives at `/config/custom_components/etilbudsavis/todo.py` on your HA machine, and an update of the integration overwrites local edits. That is why mine are committed to the fork. Second, after editing any Python file in a custom component, a **full HA restart** is required. `reload_config_entry` doesn't flush Python's module cache. Only a restart does.
 
 ## Zones and proximity notifications
 
-This is the part from the Facebook post. Home Assistant has a `zone` entity type: you place a circle around a location, and the companion app on your phone tracks when you enter or leave it. I created zones for each store I actually shop at: Min Kobmand, ABC Lavpris, Bilka, Lidl, Føtex, and two Netto locations.
+This is the part from the Facebook post. Home Assistant has a `zone` entity type: you place a circle around a location, and the companion app on your phone tracks when you enter or leave it. I created zones for each store I actually shop at: Min Kobmand, ABC Lavpris, Bilka, two Lidl stores, Føtex, and two Netto stores.
 
 An automation triggers when either my Pixel 10 or my wife's Pixel 9a enters any of those zones:
 
 ```yaml
-trigger:
-  - platform: zone
-    entity_id:
-      - device_tracker.pixel_10
-      - device_tracker.pixel_9a
+triggers:
+  - trigger: zone
+    entity_id: device_tracker.pixel_10
     zone: zone.bilka
     event: enter
-  # ... repeated for each store zone
+    id: bilka
+  - trigger: zone
+    entity_id: device_tracker.pixel_9a
+    zone: zone.bilka
+    event: enter
+    id: bilka
+  # ... the same pair for every store zone
 ```
 
-The automation maps each zone entity to a store name in a `variables` block. Two Netto locations point to the same name, so they produce the same notification either way:
+Each trigger carries an id, and a `variables` block maps the id to a store name. The two Netto zones share an id, and so do the two Lidl zones, so either one gives the same notification:
 
 ```yaml
 variables:
   butik_lookup:
-    zone.min_kobmand: "Min Kobmand"
-    zone.abc_lavpris: "ABC Lavpris"
-    zone.bilka: "Bilka"
-    zone.lidl_1: "Lidl"
-    zone.lidl_2: "Lidl"
-    zone.fotex: "Føtex"
-    zone.netto_1: "Netto"
-    zone.netto_2: "Netto"
-  butik_navn: "{{ butik_lookup[trigger.zone] | default('') }}"
+    min_kobmand: "Min Kobmand"
+    abc_lavpris: "ABC Lavpris"
+    bilka: "Bilka"
+    lidl: "Lidl"
+    fotex: "Føtex"
+    netto: "Netto"
+  butik_navn: "{{ butik_lookup[trigger.id] | default('') }}"
 ```
 
 The action then calls `todo.get_items`, filters items whose `description` starts with the store name, and sends a push if any match:

@@ -3,7 +3,7 @@ title: "Ein gesprochenes Morgen-Briefing in Home Assistant: Kalender, Wetter und
 seoTitle: "Gesprochenes Morgen-Briefing in Home Assistant"
 description: "Tägliches 06:00-Sprachbriefing in Home Assistant: Google AI TTS, drei Familienkalender, EV-Status, Waze-Verkehr, Strompreis und Müllabfuhr."
 pubDate: 2026-05-31
-updatedDate: 2026-11-05
+updatedDate: 2026-12-03
 tags: ["sprache", "kalender", "energie", "automatisierung"]
 lang: "de"
 translationKey: "ha-morning-briefing-tts"
@@ -15,9 +15,11 @@ faqs:
     answer: "Leg eine weitere Aktion calendar.get_events mit einem neuen Namen in response_variable an und häng ihre Termine im TTS-Template an die Gesamtliste an, also set events = events_a + events_b + events_c. Jeder Aufruf von calendar.get_events braucht seine eigene response_variable."
 ---
 
+**Update, Dezember 2026:** Die Automatisierung weiter unten entspricht jetzt der, die bei mir läuft. Sie nennt die drei günstigsten Stunden am Stück statt des aktuellen Strompreises, sagt, welche Tonnen abgeholt werden, meldet fehlende Wetter- oder Abfalldaten und aktualisiert die Fahrzeiten, bevor sie spricht.
+
 Jeden Morgen öffnete ich die Home Assistant App, um den Tageskalender zu prüfen, einen Blick auf das Wetter zu werfen und den Strompreis für die Nacht zu beurteilen. Drei separate Abfragen vor dem Kaffee.
 
-Die Morgen-Briefing-Automation hat das alles ersetzt. Um 06:00 Uhr liest der Küchenlautsprecher die heutigen Termine aus drei Familienkalendern vor, nennt die Außentemperatur, warnt vor der morgigen Müllabfuhr und gibt den aktuellen Stromspot-Preis an. Das Ganze dauert etwa 15 Sekunden.
+Das Morgenbriefing hat das alles ersetzt. Um 06:00 Uhr liest der Küchenlautsprecher die heutigen Termine aus drei Familienkalendern vor, dazu die Außentemperatur, die Tonnen, die heute oder morgen abgeholt werden, was das Auto braucht, werktags den Weg zur Arbeit und die drei günstigsten Stromstunden am Stück. Gesprochen wird auf Dänisch.
 
 ## Das Kernmuster: `calendar.get_events` mit `response_variable`
 
@@ -51,13 +53,23 @@ Für jeden Kalender eine separate `calendar.get_events`-Aktion mit eigenem `resp
 
 ## Die vollständige Automation
 
+Das ist meine laufende Automatisierung mit zwei Vereinfachungen: eine Route zur Arbeit, während meine zwei vergleicht, und keine Verkehrsmeldungen. Beides folgt weiter unten. Meine Adresse in den Entitätsnamen ist ersetzt.
+
 ```yaml
 alias: "Morgen-Briefing: TTS um 06:00"
 mode: single
-trigger:
-  - platform: time
+triggers:
+  - trigger: time
     at: "06:00:00"
-action:
+actions:
+  - action: homeassistant.update_entity
+    target:
+      entity_id:
+        - sensor.pendelzeit
+        - sensor.pendelzeit_normal
+    continue_on_error: true
+  - delay:
+      seconds: 20
   - action: calendar.get_events
     target:
       entity_id: calendar.rolf_szimnau_dk
@@ -93,28 +105,39 @@ action:
         {% set events_louise = kalender_louise['calendar.louise_familie']['events'] %}
         {% set events = events_rolf + events_annette + events_louise %}
         {% set temp = state_attr('weather.forecast_home', 'temperature') %}
-        {% set affald = states('sensor.affalddk_deine_adresse_naechste_abholung') | int(99) %}{# der Name enthält deine Adresse #}
-        {% set elpris = states('sensor.energi_data_service') | float(0) | round(2) %}
         {% set km = states('sensor.garage_el_rey_range') | int(0) %}
         {% set bat = states('sensor.garage_el_rey_battery_level') | int(0) %}
         {% set maal = states('number.garage_el_rey_charge_target') | int(80) %}
-        {% set lader = states('sensor.garage_el_rey_charging_status') %}
+        {% set lader = states('sensor.garage_el_rey_charging_status') | lower %}
         {% set ac = states('climate.garage_el_rey_climate_control') %}
-        {% set rejsetid = states('sensor.rejsetid_arbejde_travel_time') | float(0) | round(0) | int %}
-        {% set normal = states('sensor.rejsetid_arbejde_normal') | float(0) | round(0) | int %}
+        {% set rejsetid = states('sensor.pendelzeit') | float(0) | round(0) | int %}
+        {% set normal = states('sensor.pendelzeit_normal') | float(0) | round(0) | int %}
         God morgen! I dag er det {{ dag }}.
-        Temperaturen ude er {{ temp }} grader.
+        {% if temp is number %}Temperaturen ude er {{ temp | string | replace('.', ',') }} grader.
+        {% else %}Temperaturdata mangler.
+        {% endif %}
         {% if events | length > 0 %}
         Du har {{ events | length }} aftale{% if events | length > 1 %}r{% endif %} i dag:
         {% for event in events %}{{ event.summary }}{% if not loop.last %}, {% endif %}{% endfor %}.
         {% else %}Ingen aftaler i dag.
         {% endif %}
-        {% if affald == 0 %}Husk: affald hentes i dag!
-        {% elif affald == 1 %}Husk: affald hentes i morgen.
+        {% set spande = [
+          ('sensor.affalddk_deine_adresse_pap_papir_glas_metal', 'papir, glas og metal'),
+          ('sensor.affalddk_deine_adresse_rest_madaffald', 'rest- og madaffald'),
+          ('sensor.affalddk_deine_adresse_plast_mad_drikkekartoner', 'plast og mad- og drikkekartoner')] %}
+        {% set a = namespace(idag=[], imorgen=[]) %}
+        {% for e, n in spande %}
+        {% set d = states(e) | int(-1) %}
+        {% if d == 0 %}{% set a.idag = a.idag + [n] %}{% elif d == 1 %}{% set a.imorgen = a.imorgen + [n] %}{% endif %}
+        {% endfor %}
+        {% if states('sensor.affalddk_deine_adresse_naechste_abholung') in ['unavailable', 'unknown'] %}Affaldsdata mangler.
+        {% else %}
+        {% if a.idag %}Husk: {{ a.idag | join(' samt ') }} hentes i dag.{% endif %}
+        {% if a.imorgen %}Husk: {{ a.imorgen | join(' samt ') }} hentes i morgen.{% endif %}
         {% endif %}
         {% if km > 0 and km < 100 %}Elroq har kun {{ km }} kilometer tilbage.
         {% endif %}
-        {% if lader | lower == 'charging' %}Elroq lader: {{ bat }}% ud af {{ maal }}%.
+        {% if lader == 'charging' %}Elroq lader: {{ bat }}% ud af {{ maal }}%.
         {% elif bat < maal %}Elroq er {{ bat }}% – har ikke nået målet på {{ maal }}%.
         {% endif %}
         {% if ac != 'off' %}Elroq varmer op.
@@ -123,8 +146,19 @@ action:
         {% if rejsetid > 0 %}Kørsel til arbejde tager {{ rejsetid }} minutter{% if normal > 0 and rejsetid - normal >= 5 %}, {{ rejsetid - normal }} minutter mere end normalt{% endif %}.
         {% else %}Trafikdata mangler.
         {% endif %}{% endif %}
-        Elprisen er {{ elpris }} kroner per kilowattime.
+        {% set prices = state_attr('sensor.energi_data_service', 'today') %}
+        {% set window = 3 %}
+        {% set ns = namespace(best_start=now().hour, best_sum=9999) %}
+        {% for i in range(now().hour, 24 - window + 1) %}
+        {% set s = namespace(total=0) %}
+        {% for j in range(window) %}{% set s.total = s.total + prices[i+j] %}{% endfor %}
+        {% if s.total < ns.best_sum %}{% set ns.best_sum = s.total %}{% set ns.best_start = i %}{% endif %}
+        {% endfor %}
+        {% set el_avg = (ns.best_sum / window) | round(2) %}
+        Strøm er billigst mellem kl. {{ ns.best_start }} og {{ ns.best_start + window }}, gennemsnitligt {{ el_avg | string | replace('.', ',') }} kroner per kilowattime.
 ```
+
+Der Preisteil durchsucht nur die restlichen Stunden des Tages, um 06:00 Uhr also fast den ganzen Tag. Das Template erwartet am Preissensor ein Attribut `today` mit 24 Stundenpreisen. Die Abfallsensoren stammen aus der Custom Integration [Affald.dk](https://github.com/briis/affalddk), die für jede Tonne die Tage bis zur Abholung zählt.
 
 ## Anpassung
 
@@ -175,7 +209,7 @@ Drei Einstellungen entscheiden, ob sie funktioniert. Verwenden Sie `zone.home` a
 
 Lassen Sie die Felder für einzuschließende und auszuschließende Straßen leer, solange Sie nicht genau wissen, was hineingehört. Sie werden Zeichen für Zeichen mit den Straßennamen der Route verglichen, die Straßennummer in Klammern eingeschlossen (`E45`, `E20 / E45`). Steht dort eine Adresse, verwirft Waze jede Route. Der Sensor bleibt dann auf `unknown`, und die einzige Spur ist eine Warnung im Log: „No routes matched your filters“. Meiner lief so, bis ich nach dem Fehler gesucht habe. Die genauen Straßennamen liefert die Aktion `waze_travel_time.get_travel_times` unter Entwicklerwerkzeuge → Aktionen, aufgerufen mit Start und Ziel. Die Antwort listet sie für jede Route auf.
 
-Home Assistant bildet die Entitäts-ID aus dem Namen der Integration. Ich habe meine in `sensor.pendelzeit` und `sensor.pendelzeit_normal` umbenannt, und diese Namen verwenden die Beispiele unten.
+Home Assistant bildet die Entitäts-ID aus dem Namen der Integration. Die Beispiele hier verwenden `sensor.pendelzeit` und `sensor.pendelzeit_normal`.
 
 ### Wie viel schlechter als sonst?
 

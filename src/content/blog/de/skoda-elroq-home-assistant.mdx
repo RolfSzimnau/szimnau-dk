@@ -2,7 +2,7 @@
 title: "Škoda Elroq und Home Assistant, sechs Monate später"
 description: "Von MyŠkoda zu VW Group Connect in Home Assistant: was die Integration liefert, was fehlt, und ein EV-Dashboard mit Akkustatus und Vorheizen."
 pubDate: 2026-04-13
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 verifiedOn: "HA 2026.11"
 tags: ["ev", "dashboard"]
 lang: "de"
@@ -19,6 +19,12 @@ faqs:
     answer: "Das Autobild kommt in bedingte Karten, eine pro Ladestatus, und jede bekommt per card_mod einen Rand und ein Leuchten: grün bei CHARGING und CONSERVING, orange bei CHARGING_INTERRUPTED und READY_FOR_CHARGING, keines bei gezogenem Kabel. Bei VW Group Connect steht der Status in Großbuchstaben, also vergleiche ihn exakt."
 ---
 
+<div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Update, Dezember 2026:** Seit dem 26. November liegt das Auto in der Ansicht Car meines Haupt-Dashboards [Our Home](/de/blog/our-home-dashboard-2026/), und die unten beschriebene Ansicht auf dem Wandtablet ist ausgeblendet, samt Ring und Chips. Die neue Ansicht zeigt zuerst den Status (Verriegelung, Akku, Reichweite, Laden, Türen und eine Karte, wenn das Auto unterwegs ist) und danach die Befehle. Verriegeln, Entriegeln, Innenraum vorheizen, Scheibenenteisung, Ladekabel freigeben und die beiden Tasten fürs Ladelimit (80 % im Alltag, 100 % für die Reise) fragen alle vorher nach. Die Verriegeln-Taste startet ein Skript, das dem Handy meldet, ob das Auto bestätigt hat. Neu ist auch eine Benachrichtigung, wenn das Auto zwischen 21:30 und 7 Uhr 10 Minuten lang unverriegelt zu Hause steht.
+
+</div>
+
 <div style="background:rgba(185,28,28,0.15);border:1px solid rgba(239,68,68,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
 **API-Einschränkungen (Mai 2026)**
@@ -31,7 +37,7 @@ VW Group hat App-Attestierungsanforderungen eingeführt, die den Drittanbieterzu
 
 Automationen, die auf Befehlen basieren (z. B. kalenderbasierte Vorkonditionierung), sind unzuverlässig. VW hat angekündigt, dass Apps ohne formelle Vereinbarung mit VW Group Info Services künftig keinen Zugang mehr erhalten. Der EU Data Act (12. Sept. 2026) könnte dies rechtlich ändern.
 
-Aktueller Stand: [GitHub-Issues](https://github.com/skodaconnect/homeassistant-myskoda/issues).
+Die MySkoda-Integration habe ich inzwischen entfernt, siehe den nächsten Kasten.
 
 </div>
 
@@ -45,9 +51,9 @@ Ich habe meine eigenen Elroq-Automationen bereits auf [VW Group Connect](https:/
 
 </div>
 
-## Die Elroq-Ansicht auf dem Wandtablet
+## Die alte Elroq-Ansicht auf dem Wandtablet
 
-Das Tablet im Flur hat eine eigene Ansicht fürs Auto. Sie beantwortet eine einzige Frage von der Tür aus: Ist der Elroq fahrbereit? Die Codebeispiele weiter unten stammen aus meinem MySkoda-Aufbau, ihre Entitätsnamen sind also veraltet. Dieser Abschnitt verwendet die aktuellen von VW Group Connect.
+Bis zum 26. November hatte das Tablet im Flur eine eigene Ansicht fürs Auto. Sie beantwortete eine einzige Frage von der Tür aus: Ist der Elroq fahrbereit? Die Codebeispiele weiter unten stammen aus meinem MySkoda-Aufbau, ihre Entitätsnamen sind also veraltet. Dieser Abschnitt verwendet die aktuellen von VW Group Connect.
 
 ### Der Ring ums Auto
 
@@ -252,6 +258,8 @@ alerts:
 
 Das Zeitfenster ist wichtig. Tagsüber ist das Auto ständig vom Ladegerät getrennt. Die Warnung ist nur nachts relevant, wenn es laden sollte. Außerhalb dieses Fensters bleibt sie still, unabhängig vom Kabelstatus.
 
+Wenn anhand der Stundenpreise gesteuert werden soll, *wann* das Auto lädt: Dazu habe ich eine [Anleitung zu dänischen Spotpreisen und E-Auto](/de/blog/danish-electricity-prices-ev-charging/) geschrieben.
+
 ## Was der MySkoda-Integration noch fehlt
 
 Die Integration zeigt keine Ladesitzungsdaten: keine kWh in der aktuellen Sitzung, keine Ladehistorie. Du siehst die aktuelle Leistungsaufnahme, aber nicht, wie lange sie läuft oder was es kostet. Für die Smart-Charging-Automatisierung ist das in Ordnung. Um die tatsächlichen Ladekosten zu überwachen, fehlt es.
@@ -354,3 +362,5 @@ recorder:
       - sensor.skoda_elroq_outside_temperature
       - sensor.skoda_elroq_charging_state
 ```
+
+Mein Home Assistant läuft auf [Proxmox VE auf einem Dell OptiPlex 7060](/de/blog/proxmox-home-assistant-setup/), wo ein Snapshot vor dem Update mit wenigen Klicks erledigt ist. Wer noch auf einem Pi läuft und über den Umstieg nachdenkt, findet dort mehr.

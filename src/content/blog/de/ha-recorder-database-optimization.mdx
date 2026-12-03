@@ -3,6 +3,7 @@ title: "Home Assistant Recorder: Datenbankwachstum von 160 MB/Tag auf unter 50 M
 seoTitle: "Home Assistant Recorder: von 160 MB/Tag auf unter 50 MB"
 description: "Meine HA SQLite-Datenbank: 963 MB in sechs Tagen. Die exakte Recorder-Konfiguration, die das tägliche Wachstum um über 70 % senkt, mit YAML."
 pubDate: 2026-05-31
+updatedDate: 2026-12-03
 verifiedOn: "HA 2026.7"
 tags: ["wartung"]
 lang: "de"
@@ -14,6 +15,8 @@ faqs:
   - question: "Wirkt es sich auf Automatisierungen oder Dashboards aus, wenn Entitäten vom Recorder ausgeschlossen werden?"
     answer: "Nein. Der Recorder ist nur für den Verlauf im History-Panel und im Energie-Dashboard zuständig. Automatisierungen, Skripte und die aktuellen Zustände auf Lovelace-Karten merken davon nichts, denn sie lesen aus der State Machine und nicht aus der Datenbank."
 ---
+
+**Update, Dezember 2026:** Die Konfiguration unten stammt vom Mai 2026. Ein Teil davon zielt auf Dinge, die bei mir nicht mehr laufen: MySkoda und FlightRadar24 sind weg, und aus den 59 Update-Entitäten sind inzwischen 67 geworden. Außerdem habe ich den Abschnitt zum Anwenden der Änderungen korrigiert. Dort stand, du könntest dir den Neustart sparen, und das stimmt nicht.
 
 Meine Home Assistant SQLite-Datenbank erreichte 963 MB in nur sechs Tagen, also etwa 160 MB pro Tag bei einer 5-Tage-Aufbewahrungszeit. Das ist mehr als das Dreifache dessen, was ein gut konfiguriertes Setup erzeugen sollte.
 
@@ -71,7 +74,7 @@ recorder:
       - sensor.skoda_elroq_charging_state
 ```
 
-Der `include:`-Block überschreibt den `sensor.skoda_elroq_*`-Glob für die drei Entitäten, die ich tatsächlich im History-Panel verfolge. Die Entitätsnamen stammen von MySkoda, das ich inzwischen entfernt habe. Mit VW Group Connect heißen sie `sensor.garage_<autoname>_*`, das Muster bleibt gleich.
+Der `include:`-Block machte beim Glob `sensor.skoda_elroq_*` eine Ausnahme für die drei Entitäten, die ich im Verlauf verfolgt habe. Die Namen stammen von MySkoda, das ich inzwischen entfernt habe. Die Škoda-Zeilen treffen heute also nichts mehr und können raus. Auf VW Group Connect habe ich den Ausschluss nicht übertragen. Seit Oktober 2026 zeichnet der Recorder alle `sensor.garage_<autoname>_*` auf. Das kostet weniger als 1 MB pro Tag, und ich will die Langzeitstatistik, um Reichweite und Verbrauch über den Winter vergleichen zu können.
 
 ## Begründung der Ausschlüsse
 
@@ -81,9 +84,9 @@ Der `include:`-Block überschreibt den `sensor.skoda_elroq_*`-Glob für die drei
 
 **`sensor.u6_lite_*` und `sensor.uap_ac_pro_*`** erfassen UniFi Access Point-Diagnostik. CPU- und Speicherauslastung ändern sich jede Minute und erzeugen tausende Datenpunkte pro Woche ohne praktischen Wert.
 
-## Änderungen ohne Neustart anwenden
+## Änderungen anwenden
 
-Nach dem Speichern von `configuration.yaml` den Recorder neu laden und die Datenbank in einem Schritt komprimieren:
+Der Recorder liest seine Einstellungen aus der `configuration.yaml` beim Start. Prüfe die Konfiguration unter Entwicklerwerkzeuge → YAML, starte Home Assistant neu und komprimiere danach die Datenbank:
 
 ```
 Developer Tools → Actions → recorder.purge
@@ -93,7 +96,7 @@ Developer Tools → Actions → recorder.purge
 
 `repack: true` führt SQLites `VACUUM`-Operation aus, die die Datenbankdatei physisch verkleinert. Ohne diese Option bleibt die Datei auf ihrer Maximalgröße, auch nachdem alte Einträge entfernt wurden.
 
-Die neuen Ausschlüsse treten sofort nach dem Neuladen in Kraft. Historische Daten für ausgeschlossene Entitäten werden durch die normale tägliche Bereinigung in den nächsten fünf Tagen gelöscht.
+`recorder.purge` löscht alte Zeilen und packt die Datei neu. Die Aktion lädt deine Konfiguration nicht neu, ohne Neustart bewirken die neuen Ausschlüsse also nichts. Nach dem Neustart kommen für die ausgeschlossenen Entitäten keine Zeilen mehr dazu, und ihr alter Verlauf verschwindet mit der täglichen Bereinigung innerhalb der nächsten fünf Tage.
 
 ## Was in der Historie behalten werden sollte
 

@@ -1,38 +1,48 @@
 ---
 title: "Det, der faktisk er nyttigt ved Roborock-kortet i Home Assistant"
 seoTitle: "Roborock-kort i Home Assistant: det, der virker"
-description: "Roborock Q5 Pro i Home Assistant: interaktivt kort via HACS, rengøring af enkelte rum og sensorer, der advarer, før børsten er slidt op."
+description: "Roborock Q5 Pro i Home Assistant: det interaktive kort, den ekstra kortintegration bag det, rumknapper og slid på børster og filter."
 pubDate: 2025-04-04
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 tags: ["støvsuger", "dashboard"]
 lang: "da"
 translationKey: "roborock-interactive-map-ha"
 heroImage: "/blog-images/roborock-tablet-view.jpg"
 faqs:
   - question: "Hvordan får man et levende, interaktivt Roborock-kort i Home Assistant?"
-    answer: "Den indbyggede Roborock-integration (kræver en konto i skyen) giver støvsugerentiteten, og Xiaomi Vacuum Map Card fra HACS tegner kortet live, så du kan trykke på et rum for at gøre det rent."
+    answer: "Den indbyggede Roborock-integration (man logger ind med sin Roborock-konto) giver støvsugerentiteten. Jeg bruger integrationen Roborock Custom Map til kortbilledet, og Xiaomi Vacuum Map Card tegner det med zonerengøring og kør-til."
   - question: "Virker Roborock-integrationen lokalt?"
-    answer: "Officielt henter den data fra skyen cirka hvert 5. sekund. Lokal forbindelse kræver, at du trækker nøgler ud af enhedens firmware. Til at starte rengøring og se batteri og rum er skyen helt tilstrækkelig."
+    answer: "Home Assistant klassificerer den indbyggede Roborock-integration som lokal polling. Man skal stadig bruge en Roborock-konto for at sætte den op."
   - question: "Hvordan viser man slid på børster og filter i Home Assistant?"
     answer: "Hvis Roborock-integrationen melder timer tilbage (sensor.*_filter_time_left og lignende), dividerer du med delens levetid i en skabelon og viser både procent og timer, fx 91 % af 150 timer for filteret. Begræns resultatet til mellem 0 og 100."
 ---
 
+<div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Opdatering, december 2026:** Jeg har holdt indlægget op mod min installation. To ting manglede eller var forkerte: kortbilledet kommer fra endnu en brugerdefineret integration, Roborock Custom Map, og Home Assistant klassificerer den indbyggede integration som lokal polling og ikke cloud. Tabletvisningen, procentsensorerne og de to sidste automationer stammer fra tidligere opsætninger og kører ikke i dag.
+
+</div>
+
 Roborock-integrationen er bygget ind i HA, så der skal ikke bruges HACS. Tilføj den, log ind med din Roborock-konto, og støvsugeren dukker op. Hvad den ikke fortæller dig, er, at det interessante kommer fra et separat HACS-kort, der viser kortet live.
 
-## Robot-siden på vægtabletten
+## Robot-siden i min tidligere tabletvisning
 
-På vægtabletten fylder kortet venstre halvdel, og alt det andet står i én kolonne til højre. Kortet er sløret på billederne, fordi det er min grundplan. Koden længere nede stammer fra den første version af opsætningen, så entitetsnavnene og procentsensorerne er forældede.
+Siden 26. november har hoveddashboardet i stedet en visning, Robots: samme kort, et felt med sugestyrkerne, «Start», «Pause» og «Go home», de fire rumknapper (der nu beder om bekræftelse), moppetilstand og intensitet og enkle felter med timer tilbage på filter, børster og sensorer. Er robotten slukket, siger et kort det, og kortet over huset skjules.
+
+Før det fyldte kortet venstre halvdel på vægtabletten, og alt det andet stod i én kolonne til højre. Kortet er sløret på billederne, fordi det er min grundplan. Koden længere nede stammer fra den første version af opsætningen, så entitetsnavnene og procentsensorerne er forældede.
 
 ### Kortet: zoner og kør-til
 
 På kortet kan du tegne en zone, der skal gøres rent, eller sende robotten hen til et sted. Zonerengøring er et rektangel, du tegner på kortet, og kør-til er et enkelt tryk. Hængelåsen i hjørnet låser panorering og zoom, så et uheld ikke flytter kortet. Kalibreringen kommer fra selve kortbilledet, så der ikke er nogen punkter, der skal sættes manuelt, og med `two_finger_pan` ruller et stryg med én finger siden i stedet for kortet.
+
+Billedet bag kortet kommer fra den brugerdefinerede integration Roborock Custom Map. `<map>` står for navnet i mit entitets-id:
 
 ```yaml
 type: custom:xiaomi-vacuum-map-card
 entity: vacuum.robo
 vacuum_platform: Roborock
 map_source:
-  camera: image.robo_map
+  camera: image.robo_<map>_custom
 calibration_source:
   camera: true
 map_modes:
@@ -45,7 +55,7 @@ two_finger_pan: true
 
 De fire knapper (Full, Living, Bedroom, Kitchen) trykker på knapentiteter, som Roborock-integrationen opretter ud fra de rutiner, der er gemt i Roborock-appen. Et tryk er ét kald til `button.press`, så der ikke er nogen rum-id'er at slå op, og Kitchen-knappen kører en rutine, jeg har kaldt «After meals». Chippene under dem vælger sugestyrken: Quiet, Balanced, Turbo eller Max, og den aktive er farvet.
 
-![Højre kolonne på Robot-siden: status med chips for batteri og areal, rumknapper, chips til sugestyrke, vedligehold med timer tilbage og moppetilstand](/blog-images/roborock-tablet-cards.webp)
+![Højre kolonne på den tidligere Robot-side, november 2026: status med chips for batteri og areal, rumknapper, chips til sugestyrke, vedligehold med timer tilbage og moppetilstand](/blog-images/roborock-tablet-cards.webp)
 
 ### Vedligehold som procent og timer
 
@@ -63,12 +73,12 @@ Moppetilstanden er en select-entitet. Rækken med intensitet vises kun, når rob
 
 ## Integrationen
 
-Den henter data fra cloud hvert 5. sekund. Lokal forbindelse er mulig, men kræver, at man trækker nøgler ud af enhedens firmware, og det gad jeg ikke. Til alt, der betyder noget, som at starte rengøring, tjekke batteriet eller vælge rum, er cloud hurtigt nok.
+Home Assistant klassificerer den indbyggede integration som lokal polling. Opsætningen går stadig gennem en Roborock-konto.
 
-Entiteter efter opsætningen:
+Entiteterne i første udgave af indlægget så sådan ud. Mine er i dag opkaldt efter robotten, fx `vacuum.robo` og `sensor.robo_filter_time_left`:
 
 ```
-vacuum.roborock_s5_max
+vacuum.robo
 sensor.roborock_battery
 sensor.roborock_status
 sensor.roborock_last_clean_area
@@ -84,7 +94,7 @@ sensor.roborock_sensor_dirty_left
 
 ```yaml
 type: custom:xiaomi-vacuum-map-card
-entity: vacuum.roborock_s5_max
+entity: vacuum.robo
 map_source:
   camera: camera.roborock_map
 calibration_source:
@@ -107,7 +117,7 @@ map_modes:
   - template: vacuum_goto
 ```
 
-Find dine rum-id'er: Udviklerværktøjer → Skabelon, og evaluer `{{ state_attr('vacuum.roborock_s5_max', 'room_list') }}`. Id'erne er heltal, der blev tildelt, da kortet blev oprettet i appen. Mine starter ved 16, dine er sandsynligvis anderledes.
+Find dine rum-id'er: Udviklerværktøjer → Skabelon, og evaluer `{{ state_attr('vacuum.robo', 'room_list') }}`. Id'erne er heltal, der blev tildelt, da kortet blev oprettet i appen. Mine starter ved 16, dine er sandsynligvis anderledes.
 
 Støvsugerkortet ligger inde i et glas-`stack-in-card`. Kortet indeni skal have `border-radius: 0`, og beholderen udenom skal have `overflow: hidden`. Ellers stikker kortets hjørner ud over den afrundede glasramme.
 
@@ -134,6 +144,8 @@ cards:
 
 ## Vedligeholdelsessensorer
 
+Også dette afsnit beskriver den tidligere opsætning med procentsensorer, som mine nuværende entiteter ikke har.
+
 Sensorerne for børster og filter tæller ned fra 100 % til 0 %. Jeg ignorerede dem for længe og fik så en advarsel om, at hovedbørsten var nede på 8 %. Den viste sig at være *meget* mere slidt, end tallet antydede.
 
 Farvede kort for hver del med `custom:mushroom-template-card` (HACS, Mushroom-pakken) og `card_mod` (HACS):
@@ -158,7 +170,7 @@ trigger:
                 sensor.roborock_side_brush_left]
     below: 20
 action:
-  - service: persistent_notification.create
+  - action: persistent_notification.create
     data:
       title: "Roborock — tjek vedligeholdelse"
       message: >
@@ -167,7 +179,9 @@ action:
       notification_id: roborock_maintenance
 ```
 
-## Automationen, jeg bruger hver dag
+## Rengør ved afgang, dock ved hjemkomst
+
+De to automationer stammer fra en tidligere opsætning. Jeg kører dem ikke i dag, men mønstret virker.
 
 Gør rent, mens jeg er væk, og kør i docken, før jeg kommer hjem:
 
@@ -184,12 +198,12 @@ condition:
     after: "09:00:00"
     before: "18:00:00"
   - condition: state
-    entity_id: vacuum.roborock_s5_max
+    entity_id: vacuum.robo
     state: docked
 action:
-  - service: vacuum.start
+  - action: vacuum.start
     target:
-      entity_id: vacuum.roborock_s5_max
+      entity_id: vacuum.robo
 
 alias: Roborock — Dock ved hjemkomst
 trigger:
@@ -198,12 +212,12 @@ trigger:
     to: home
 condition:
   - condition: state
-    entity_id: vacuum.roborock_s5_max
+    entity_id: vacuum.robo
     state: cleaning
 action:
-  - service: vacuum.return_to_base
+  - action: vacuum.return_to_base
     target:
-      entity_id: vacuum.roborock_s5_max
+      entity_id: vacuum.robo
 ```
 
 Forsinkelsen på 5 minutter, når jeg tager af sted, er vigtig. Uden den kan et kort udsving i GPS'en starte en rengøring, og så er støvsugeren halvvejs gennem køkkenet, når jeg kommer ind ad døren igen to minutter efter.

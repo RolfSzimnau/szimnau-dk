@@ -3,7 +3,7 @@ title: "A Spoken Morning Briefing in Home Assistant: Calendar, Weather, and Elec
 seoTitle: "Spoken Morning Briefing in Home Assistant with TTS"
 description: "A daily 06:00 spoken briefing in Home Assistant: Google AI TTS, three family calendars, EV charge status, Waze traffic, power price and waste day."
 pubDate: 2026-05-31
-updatedDate: 2026-11-05
+updatedDate: 2026-12-03
 tags: ["voice", "calendar", "energy", "automation"]
 lang: "en"
 translationKey: "ha-morning-briefing-tts"
@@ -15,17 +15,19 @@ faqs:
     answer: "Add another calendar.get_events action with a new response_variable name, then append that variable's events list to the combined events list in the TTS message template. The pattern is: set events = events_a + events_b + events_c. Each calendar.get_events call must have its own unique response_variable."
 ---
 
+**Update, December 2026:** The automation below now matches what runs in my house. It speaks the cheapest three-hour window for electricity instead of the current price, names the bins that go out, says so when weather or waste data is missing, and refreshes the travel sensors before it talks.
+
 Every morning I used to open the Home Assistant app to check the day's calendar, glance at the weather widget, and mentally calculate whether tonight was a good time to run the dishwasher based on the electricity price. Three separate lookups before coffee.
 
-The briefing automation replaced all of that. At 06:00, the kitchen speaker reads out today's appointments across three family calendars, the outside temperature, a garbage collection countdown when pickup is tomorrow, and the current electricity spot price. The whole thing takes about 15 seconds.
+The briefing automation replaced all of that. At 06:00 the kitchen speaker reads out today's appointments across three family calendars, the outside temperature, which bins go out today or tomorrow, anything the car needs, the drive to work on weekdays, and the three cheapest hours in a row for electricity.
 
 ## What the briefing actually says
 
 On a typical morning it sounds like this:
 
-> *"Good morning! Today is Monday. The temperature outside is 14 degrees. You have 2 appointments today: dentist, team meeting. Garbage collection is tomorrow. The electricity price is 0.42 kroner per kilowatt-hour."*
+> *"Good morning! Today is Monday. The temperature outside is 14 degrees. You have 2 appointments today: dentist, team meeting. Remember: plastic and cartons are collected tomorrow. Power is cheapest between 12 and 15, averaging 0.42 kroner per kilowatt-hour."*
 
-On a quiet day with no appointments and no upcoming garbage collection, it trims down to weather and price. Nothing is read out if there's nothing to say. No filler lines.
+The real thing speaks Danish, and I've left the car and traffic lines out of this example. With no bins due, nothing is said about bins. Missing data is the exception: a broken weather, waste or travel sensor gets its own sentence.
 
 ## The key pattern: `calendar.get_events` with `response_variable`
 
@@ -83,17 +85,26 @@ If two people share the same event, it gets read twice. For a family briefing th
 
 ## The complete automation
 
+This is my live automation with two simplifications: one commute route where mine compares two, and no traffic incidents. Both are covered further down. I've also replaced my address in the entity names.
+
 ```yaml
 alias: "Morgenbriefing: TTS kl. 06"
 description: >
-  Daily spoken briefing on the kitchen speaker at 06:00. Covers weather,
-  family calendar events, garbage collection, EV charge status and
-  preconditioning confirmation, commute traffic, and electricity spot price.
+  Daily spoken briefing on the kitchen speaker at 06:00. Weather, family
+  calendars, bins, EV status, commute and the cheapest hours for power.
 mode: single
-trigger:
-  - platform: time
+triggers:
+  - trigger: time
     at: "06:00:00"
-action:
+actions:
+  - action: homeassistant.update_entity
+    target:
+      entity_id:
+        - sensor.commute
+        - sensor.commute_normal
+    continue_on_error: true
+  - delay:
+      seconds: 20
   - action: calendar.get_events
     target:
       entity_id: calendar.rolf_szimnau_dk
@@ -129,28 +140,39 @@ action:
         {% set events_louise = kalender_louise['calendar.louise_familie']['events'] %}
         {% set events = events_rolf + events_annette + events_louise %}
         {% set temp = state_attr('weather.forecast_home', 'temperature') %}
-        {% set affald = states('sensor.affalddk_your_address_next_pickup') | int(99) %}{# the name contains your address #}
-        {% set elpris = states('sensor.energi_data_service') | float(0) | round(2) %}
         {% set km = states('sensor.garage_el_rey_range') | int(0) %}
         {% set bat = states('sensor.garage_el_rey_battery_level') | int(0) %}
         {% set maal = states('number.garage_el_rey_charge_target') | int(80) %}
-        {% set lader = states('sensor.garage_el_rey_charging_status') %}
+        {% set lader = states('sensor.garage_el_rey_charging_status') | lower %}
         {% set ac = states('climate.garage_el_rey_climate_control') %}
-        {% set rejsetid = states('sensor.rejsetid_arbejde_travel_time') | float(0) | round(0) | int %}
-        {% set normal = states('sensor.rejsetid_arbejde_normal') | float(0) | round(0) | int %}
+        {% set rejsetid = states('sensor.commute') | float(0) | round(0) | int %}
+        {% set normal = states('sensor.commute_normal') | float(0) | round(0) | int %}
         God morgen! I dag er det {{ dag }}.
-        Temperaturen ude er {{ temp }} grader.
+        {% if temp is number %}Temperaturen ude er {{ temp | string | replace('.', ',') }} grader.
+        {% else %}Temperaturdata mangler.
+        {% endif %}
         {% if events | length > 0 %}
         Du har {{ events | length }} aftale{% if events | length > 1 %}r{% endif %} i dag:
         {% for event in events %}{{ event.summary }}{% if not loop.last %}, {% endif %}{% endfor %}.
         {% else %}Ingen aftaler i dag.
         {% endif %}
-        {% if affald == 0 %}Husk: affald hentes i dag!
-        {% elif affald == 1 %}Husk: affald hentes i morgen.
+        {% set spande = [
+          ('sensor.affalddk_your_address_pap_papir_glas_metal', 'papir, glas og metal'),
+          ('sensor.affalddk_your_address_rest_madaffald', 'rest- og madaffald'),
+          ('sensor.affalddk_your_address_plast_mad_drikkekartoner', 'plast og mad- og drikkekartoner')] %}
+        {% set a = namespace(idag=[], imorgen=[]) %}
+        {% for e, n in spande %}
+        {% set d = states(e) | int(-1) %}
+        {% if d == 0 %}{% set a.idag = a.idag + [n] %}{% elif d == 1 %}{% set a.imorgen = a.imorgen + [n] %}{% endif %}
+        {% endfor %}
+        {% if states('sensor.affalddk_your_address_next_pickup') in ['unavailable', 'unknown'] %}Affaldsdata mangler.
+        {% else %}
+        {% if a.idag %}Husk: {{ a.idag | join(' samt ') }} hentes i dag.{% endif %}
+        {% if a.imorgen %}Husk: {{ a.imorgen | join(' samt ') }} hentes i morgen.{% endif %}
         {% endif %}
         {% if km > 0 and km < 100 %}Elroq har kun {{ km }} kilometer tilbage.
         {% endif %}
-        {% if lader | lower == 'charging' %}Elroq lader: {{ bat }}% ud af {{ maal }}%.
+        {% if lader == 'charging' %}Elroq lader: {{ bat }}% ud af {{ maal }}%.
         {% elif bat < maal %}Elroq er {{ bat }}% – har ikke nået målet på {{ maal }}%.
         {% endif %}
         {% if ac != 'off' %}Elroq varmer op.
@@ -159,8 +181,19 @@ action:
         {% if rejsetid > 0 %}Kørsel til arbejde tager {{ rejsetid }} minutter{% if normal > 0 and rejsetid - normal >= 5 %}, {{ rejsetid - normal }} minutter mere end normalt{% endif %}.
         {% else %}Trafikdata mangler.
         {% endif %}{% endif %}
-        Elprisen er {{ elpris }} kroner per kilowattime.
+        {% set prices = state_attr('sensor.energi_data_service', 'today') %}
+        {% set window = 3 %}
+        {% set ns = namespace(best_start=now().hour, best_sum=9999) %}
+        {% for i in range(now().hour, 24 - window + 1) %}
+        {% set s = namespace(total=0) %}
+        {% for j in range(window) %}{% set s.total = s.total + prices[i+j] %}{% endfor %}
+        {% if s.total < ns.best_sum %}{% set ns.best_sum = s.total %}{% set ns.best_start = i %}{% endif %}
+        {% endfor %}
+        {% set el_avg = (ns.best_sum / window) | round(2) %}
+        Strøm er billigst mellem kl. {{ ns.best_start }} og {{ ns.best_start + window }}, gennemsnitligt {{ el_avg | string | replace('.', ',') }} kroner per kilowattime.
 ```
+
+The price block only searches the hours left today. At 06:00 that is nearly the whole day.
 
 ## Adapting it to your setup
 
@@ -168,7 +201,7 @@ action:
 
 **Different TTS engine.** Swap `tts.google_ai_tts` for `tts.google_translate_en_com` for the free option. Remove the `language: da-DK` field and write the message in English if using the English Google Translate engine.
 
-**Different electricity sensor.** Replace `sensor.energi_data_service` with your spot price sensor. The [Energi Data Service integration](/en/blog/danish-electricity-prices-ev-charging/) provides Danish hourly spot prices including VAT and grid tariffs.
+**Different electricity sensor.** Replace `sensor.energi_data_service` with your spot price sensor. The template expects an attribute called `today` holding 24 hourly prices. The [Energi Data Service integration](/en/blog/danish-electricity-prices-ev-charging/) provides Danish hourly spot prices including VAT and grid tariffs.
 
 **Weekdays only.** Add a condition above the actions:
 
@@ -183,7 +216,7 @@ condition:
       - fri
 ```
 
-**Different garbage sensor.** The `sensor.affalddk_your_address_next_pickup` entity comes from the [Affald.dk](https://www.home-assistant.io/integrations/afvd/) integration and returns the number of days until the next collection. Replace with your own waste collection sensor and adjust the threshold values.
+**Different garbage sensor.** The waste sensors come from the custom [Affald.dk integration](https://github.com/briis/affalddk). Each bin has its own sensor counting the days until pickup, and the entity names contain your address. Replace the three sensors and the spoken names with your own.
 
 ## Adding EV charge status and preconditioning
 
@@ -220,7 +253,7 @@ Three settings decide whether it works. Use `zone.home` as the origin. A typed a
 
 Leave the include and exclude filters empty unless you know exactly what goes in them. They are compared character for character with the street names in the route, road number in brackets included (`E45`, `E20 / E45`). An address in one of them makes Waze reject every route. The sensor then sits at `unknown`, and the only trace is a warning in the log: "No routes matched your filters". Mine ran like that until I went looking. To see the exact street names, call `waze_travel_time.get_travel_times` under Developer tools → Actions with your origin and destination. The response lists them for each route.
 
-Home Assistant derives the entity ID from the name you give the integration. I renamed mine to `sensor.commute` and `sensor.commute_normal`, which the examples below use.
+Home Assistant derives the entity ID from the name you give the integration. The examples here use `sensor.commute` and `sensor.commute_normal`.
 
 ### How much worse than usual?
 

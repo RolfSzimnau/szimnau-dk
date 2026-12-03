@@ -2,7 +2,7 @@
 title: "One Home Assistant Screen for Four People's Calendars"
 description: "How I combined four Google Calendars plus waste collection into a single colour-coded HA view that replaced the wall calendar we'd had for years."
 pubDate: 2025-07-25
-updatedDate: 2026-11-08
+updatedDate: 2026-12-03
 tags: ["calendar", "dashboard"]
 lang: "en"
 translationKey: "ha-calendar-view"
@@ -13,10 +13,12 @@ faqs:
   - question: "Can you add events from a Home Assistant dashboard to Google Calendar?"
     answer: "Yes. Set day_tap_action: add-event on calendar-card-pro and tapping a day opens a form that creates the event. Google calendars can be created in and deleted from, but not edited, because the integration has no update support."
   - question: "Which calendar-card-pro layout fits a wall tablet best?"
-    answer: "The grid layout. With view: grid, a 07:00 to 22:00 time_grid and hour_height: 31px, a full week fits a 1280x800 screen without scrolling. The list layout is better on a phone."
+    answer: "The grid layout. With view: grid, a 07:00 to 22:00 time_grid and hour_height: 31px, a full week fits a 1280x800 screen without scrolling. The list layout is better on a phone. That was the setup on my old tablet dashboard."
 ---
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
+
+**Update, December 2026:** Since November 26 the calendar lives on my new main dashboard, [Our Home](/en/blog/our-home-dashboard-2026/). The card is now on v6.1. The calendar page is a two-week list with a colour legend on every device, and the next three bin pickups sit beside it as cards. Event text is white there and each person's colour is only the line beside the event, because red text reads like an alarm. The week grid further down belongs to the old wall tablet dashboard.
 
 **Update, November 2026:** The post now describes `custom:calendar-card-pro` v5.1 (HACS), which replaced `atomic-calendar-revive`. The wall tablet shows the week as a time grid, a tap on a day creates an event, and I fixed the colours of the all-day badges. I rewrote the sections below to match.
 
@@ -83,15 +85,15 @@ Waste collection is green and the public holidays are yellow. They sit in the sa
 
 ## What the waste calendar does
 
-The `affalddk` integration creates calendar events for each pickup type: general waste, recycling, paper, glass. They show up as green entries in the view. On the home screen the waste card only appears within three days of a pickup, but here in the dedicated calendar view, you see the full schedule months out.
+The `affalddk` integration creates calendar events for each pickup. We have three kinds: paper, glass and metal in one, plastic and cartons in another, and general and food waste in the third. They show up as green entries in the view. The home screen has one waste card that is always there with the next pickup, and the calendar page shows the next three as cards beside the list.
 
 That sounds minor. It isn't. Knowing cardboard pickup is next Thursday means I actually break down boxes in time instead of cramming them in the bin the night before.
 
-## A week grid on the wall tablet
+## A week grid on the old wall tablet
 
 I used to skip the grid. I had tried a month view, and it looked correct, but I used it the way I'd used the paper calendar: not often enough, and only to check a specific date. The list was what I used.
 
-On the wall tablet the grid turned out to be the better layout. There's room for seven day columns with the hours down the side, and overlapping appointments are easy to spot.
+On the old wall tablet dashboard, which I used until November 26, the grid turned out to be the better layout. There's room for seven day columns with the hours down the side, and overlapping appointments are easy to spot.
 
 ```yaml
 type: custom:calendar-card-pro
@@ -132,4 +134,4 @@ One thing tripped me up. I had set `allow_event_edit: false` and `allow_event_de
 
 I don't use a month view or week numbers. And I don't edit events from the dashboard, because Google doesn't let HA do it.
 
-The home screen shows a compact list of the next 5 events from all calendars combined, and a tap opens the calendar page. The calendar page is the list on the phone and the grid on the tablet. When I want to plan a week out I go there. Day-to-day I just look at the home screen. Several levels of zoom off the same data.
+The home screen shows a compact list covering three days, with at most six events from all calendars combined, and a tap opens the calendar page. That page is a two-week list on every device. When I want to plan further out I go there. Day-to-day I just look at the home screen. Several levels of zoom off the same data.

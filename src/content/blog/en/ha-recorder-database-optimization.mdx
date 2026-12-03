@@ -3,6 +3,7 @@ title: "Home Assistant Recorder: Cut Database Growth from 160 MB/day to Under 50
 seoTitle: "Home Assistant Recorder: 160 MB/day Down to Under 50"
 description: "My HA SQLite database hit 963 MB in six days. The exact recorder config that cut daily growth by over 70%: full YAML and the reasoning."
 pubDate: 2026-05-31
+updatedDate: 2026-12-03
 verifiedOn: "HA 2026.7"
 tags: ["maintenance"]
 lang: "en"
@@ -14,6 +15,8 @@ faqs:
   - question: "Does excluding entities from the recorder affect automations or dashboards?"
     answer: "No. The recorder only controls historical data for the History panel and energy dashboards. Automations, scripts, and real-time Lovelace card states are completely unaffected by recorder exclusions, because they read from the state machine, not the database."
 ---
+
+**Update, December 2026:** The configuration below is the one from May 2026. Parts of it target things I no longer run: MySkoda and FlightRadar24 are gone, and the 59 update entities have since become 67. I have also corrected the section on applying the changes, because it told you to skip a restart you need.
 
 My Home Assistant SQLite database hit 963 MB after just six days, roughly 160 MB per day against a 5-day retention policy. That's more than three times what a well-tuned setup should produce.
 
@@ -71,7 +74,7 @@ recorder:
       - sensor.skoda_elroq_charging_state
 ```
 
-The `include:` block overrides the `sensor.skoda_elroq_*` glob for the three entities I actually track in the History panel: battery percentage, range, and charging state. The entity names come from MySkoda, which I have since removed. With VW Group Connect they are `sensor.garage_<car_name>_*`, and the pattern is the same.
+The `include:` block overrides the `sensor.skoda_elroq_*` glob for the three entities I tracked in the History panel: battery percentage, range, and charging state. Those names come from MySkoda, which I have since removed, so the Škoda lines match nothing today and can go. I did not carry the exclusion over to VW Group Connect. Since October 2026 I keep every `sensor.garage_<car_name>_*` entity in the recorder. It costs less than 1 MB a day, and I want the long-term statistics for comparing range and consumption through the winter.
 
 ## Breaking down the exclusions
 
@@ -85,9 +88,9 @@ The `include:` block overrides the `sensor.skoda_elroq_*` glob for the three ent
 
 **Individual `sensor.pixel_10_car_*` entries** cover Android Auto vehicle sensors. These are only populated when the phone is actively connected to a car. The rest of the time they're `unavailable`, which still generates recorder traffic.
 
-## Applying the changes without a restart
+## Applying the changes
 
-After saving `configuration.yaml`, reload the recorder and compact the database in one step:
+The recorder reads its settings from `configuration.yaml` at startup. Check the configuration under Developer Tools → YAML, restart Home Assistant, and then compact the database:
 
 ```
 Developer Tools → Actions → recorder.purge
@@ -97,7 +100,7 @@ Developer Tools → Actions → recorder.purge
 
 The `repack: true` flag runs SQLite's `VACUUM` operation, which physically shrinks the database file. Without it, the file stays at its peak size even after old records are removed. SQLite marks the space as free internally but doesn't return it to the filesystem until a VACUUM runs.
 
-The new exclusions take effect immediately after the reload. Historical data for excluded entities will be cleared by the normal daily purge over the next five days.
+`recorder.purge` deletes old rows and repacks the file. It does not reload your configuration, so without the restart the new exclusions do nothing. After the restart no new rows are written for the excluded entities, and their old history ages out with the normal daily purge over the next five days.
 
 ## What to keep in history
 
