@@ -79,7 +79,7 @@ Varmen er det bedste eksempel på, at enhederne arbejder sammen. De fire Mill-ov
 
 ![Øverste række i klimavisningen. Stuen: varmepumpens kort med knapper til tilstand, Preheat 03:00 og Top-up 12:00 og prisen 9.23 kr/kWh. Køkken og soveværelse: et kort for ovnen, den ønskede temperatur, et kort med titlen Why this setting og en knap med teksten Cold? Set it yourself.](/blog-images/our-home-2026-climate-why-this-setting.webp)
 
-Den ønskede temperatur på kortet er udgangspunktet. Why this setting viser, hvad prisstyringen har sat for den aktuelle time, og derfor kan de to tal være forskellige.
+Den ønskede temperatur på kortet er udgangspunktet. Kortet nedenunder, som på det engelske dashboard hedder «Why this setting» (hvorfor denne indstilling), viser, hvad prisstyringen har sat for den aktuelle time. Derfor kan de to tal være forskellige.
 
 Jeg ville have, at dashboardet selv kunne fortælle, hvorfor et rum står på 17,5 grader. Derfor har hvert rum et kort, der hedder «Why this setting» og bruger de samme regler som automationen. På billedet siger køkkenet «Comfort until 20:00 · price high, slightly lower · set to 17.5 °C now». Nedenunder står «Cold? Set it yourself», som tager rummet ud af prisstyringen. Har et rum stået på manuel i mere end 18 timer, minder forsiden mig om det.
 
@@ -101,7 +101,7 @@ Home Assistant sender også en besked til min telefon, når en dør- eller vindu
 
 Den 3. december kom der en automation mere til. Hver formiddag kl. 10 sender den én besked til min telefon med de enheder, der har været utilgængelige i over et døgn. Enheder, som jeg regner med er offline, har en etiket og bliver sprunget over, og er listen tom, kommer der ingen besked. Den kører første gang næste morgen.
 
-Et tjek kan fortælle, at noget er galt, uden at fortælle hvorfor. Det viste ventilatorerne på badeværelserne. De havde været offline siden den 29. oktober og den 3. november, begge stod under House health, og jeg troede, fejlen sad i ventilatorerne. Tre genstarter af Home Assistant ændrede ingenting, og næste skridt skulle have været at tage strømmen fra dem. Om aftenen den 3. december fandt jeg den rigtige årsag: ESP32'en, der fungerer som Bluetooth-proxy, var røget af netværket. Da den var tilbage, meldte begge ventilatorer sig igen inden for ti sekunder.
+Et tjek kan fortælle, at noget er galt, uden at fortælle hvorfor. Det viste ventilatorerne på badeværelserne. De havde været offline siden den 29. oktober og den 3. november, begge stod under «House health», og jeg troede, fejlen sad i ventilatorerne. Tre genstarter af Home Assistant ændrede ingenting, og næste skridt skulle have været at tage strømmen fra dem. Om aftenen den 3. december fandt jeg den rigtige årsag: ESP32'en, der fungerer som Bluetooth-proxy, var røget af netværket. Da den var tilbage, meldte begge ventilatorer sig igen inden for ti sekunder.
 
 ## Tre fejl med dato på
 

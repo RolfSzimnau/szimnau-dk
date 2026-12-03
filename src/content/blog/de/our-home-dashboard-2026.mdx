@@ -77,7 +77,7 @@ An der Heizung sieht man am besten, wie die Geräte zusammenarbeiten. Die vier M
 
 ![Die obere Reihe der Klima-Ansicht. Wohnzimmer: die Kachel der Wärmepumpe mit Modus-Schaltflächen, Preheat 03:00 und Top-up 12:00 sowie der Preis 9.23 kr/kWh. Küche und Schlafzimmer: eine Kachel für den Heizkörper, die Wunschtemperatur, eine Karte namens Why this setting und eine Schaltfläche mit dem Text Cold? Set it yourself.](/blog-images/our-home-2026-climate-why-this-setting.webp)
 
-Die Wunschtemperatur ist der Ausgangswert. Die Karte Why this setting zeigt, was die Preissteuerung für diese Stunde eingestellt hat, deshalb können die beiden Werte abweichen.
+Die Wunschtemperatur ist der Ausgangswert. Die Karte darunter, die auf dem englischen Dashboard „Why this setting“ heißt (warum diese Einstellung), zeigt, was die Preissteuerung für diese Stunde eingestellt hat. Deshalb können die beiden Werte abweichen.
 
 Das Dashboard sollte selbst sagen können, warum ein Raum auf 17,5 °C steht. Jeder Raum hat deshalb eine Karte namens „Why this setting“, die mit denselben Regeln rechnet wie die Automatisierung. Auf dem Screenshot steht bei der Küche „Comfort until 20:00 · price high, slightly lower · set to 17.5 °C now“. Darunter steht „Cold? Set it yourself“. Damit nimmt man den Raum aus der Preissteuerung. Steht ein Raum länger als 18 Stunden auf manuell, erinnert mich die Startansicht daran.
 
@@ -99,7 +99,7 @@ Home Assistant schickt mir außerdem eine Nachricht aufs Handy, wenn ein Tür- o
 
 Am 3. Dezember ist noch eine Automatisierung dazugekommen. Jeden Vormittag um 10 Uhr schickt sie mir eine einzige Nachricht mit den Geräten, die seit mehr als 24 Stunden nicht erreichbar sind. Geräte, bei denen ich das erwarte, tragen ein Label und werden übersprungen, und bei einer leeren Liste kommt gar keine Nachricht. Zum ersten Mal läuft sie am nächsten Morgen.
 
-Eine Prüfung meldet, dass etwas nicht stimmt, aber nicht, warum. Das haben die Lüfter in den Bädern gezeigt. Sie waren seit dem 29. Oktober und dem 3. November offline, House health hat beide angezeigt, und ich hielt die Lüfter für das Problem. Drei Neustarts von Home Assistant haben nichts geändert, und als Nächstes wollte ich ihnen kurz den Strom nehmen. Am Abend des 3. Dezember habe ich die eigentliche Ursache gefunden: Der ESP32, der als Bluetooth-Proxy arbeitet, war aus dem Netz verschwunden. Als er wieder da war, haben sich beide Lüfter innerhalb von zehn Sekunden zurückgemeldet.
+Eine Prüfung meldet, dass etwas nicht stimmt, aber nicht, warum. Das haben die Lüfter in den Bädern gezeigt. Sie waren seit dem 29. Oktober und dem 3. November offline, „House health“ hat beide angezeigt, und ich hielt die Lüfter für das Problem. Drei Neustarts von Home Assistant haben nichts geändert, und als Nächstes wollte ich ihnen kurz den Strom nehmen. Am Abend des 3. Dezember habe ich die eigentliche Ursache gefunden: Der ESP32, der als Bluetooth-Proxy arbeitet, war aus dem Netz verschwunden. Als er wieder da war, haben sich beide Lüfter innerhalb von zehn Sekunden zurückgemeldet.
 
 ## Drei Fehler mit Datum
 
