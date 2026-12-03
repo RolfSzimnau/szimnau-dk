@@ -36,9 +36,9 @@ export const hardwareGroups: HardwareGroup[] = [
         icon: 'terminal-window',
         link: 'https://jetkvm.com',
         text: {
-          en: 'KVM over IP on the OptiPlex. BIOS and boot screens in a browser, for the times SSH is no help.',
-          da: 'KVM over IP på OptiPlexen. BIOS og opstartsskærme i browseren, til de gange hvor SSH ikke rækker.',
-          de: 'KVM over IP am OptiPlex. BIOS und Bootbildschirme im Browser, für die Fälle, in denen SSH nicht weiterhilft.',
+          en: 'KVM over IP for the OptiPlex, meant for BIOS and boot screens in a browser when SSH is no help.',
+          da: 'KVM over IP til OptiPlexen, tænkt til BIOS og opstartsskærme i browseren, når SSH ikke rækker.',
+          de: 'KVM over IP für den OptiPlex, gedacht für BIOS und Bootbildschirme im Browser, wenn SSH nicht weiterhilft.',
         },
       },
       {
