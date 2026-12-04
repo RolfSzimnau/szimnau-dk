@@ -3,7 +3,7 @@ title: "A Spoken Morning Briefing in Home Assistant: Calendar, Weather, and Elec
 seoTitle: "Spoken Morning Briefing in Home Assistant with TTS"
 description: "A daily 06:00 spoken briefing in Home Assistant: Google AI TTS, three family calendars, EV charge status, Waze traffic, power price and waste day."
 pubDate: 2026-05-31
-updatedDate: 2026-12-03
+updatedDate: 2026-12-04
 tags: ["voice", "calendar", "energy", "automation"]
 lang: "en"
 translationKey: "ha-morning-briefing-tts"
@@ -181,16 +181,19 @@ actions:
         {% if rejsetid > 0 %}Kørsel til arbejde tager {{ rejsetid }} minutter{% if normal > 0 and rejsetid - normal >= 5 %}, {{ rejsetid - normal }} minutter mere end normalt{% endif %}.
         {% else %}Trafikdata mangler.
         {% endif %}{% endif %}
-        {% set prices = state_attr('sensor.energi_data_service', 'today') %}
+        {% set prices = state_attr('sensor.energi_data_service', 'today') | default([], true) %}
         {% set window = 3 %}
         {% set ns = namespace(best_start=now().hour, best_sum=9999) %}
-        {% for i in range(now().hour, 24 - window + 1) %}
+        {% for i in range(now().hour, (prices | length) - window + 1) %}
         {% set s = namespace(total=0) %}
         {% for j in range(window) %}{% set s.total = s.total + prices[i+j] %}{% endfor %}
         {% if s.total < ns.best_sum %}{% set ns.best_sum = s.total %}{% set ns.best_start = i %}{% endif %}
         {% endfor %}
+        {% if ns.best_sum < 9999 %}
         {% set el_avg = (ns.best_sum / window) | round(2) %}
         Strøm er billigst mellem kl. {{ ns.best_start }} og {{ ns.best_start + window }}, gennemsnitligt {{ el_avg | string | replace('.', ',') }} kroner per kilowattime.
+        {% else %}Dagens elpriser mangler.
+        {% endif %}
 ```
 
 The price block only searches the hours left today. At 06:00 that is nearly the whole day.

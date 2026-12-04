@@ -3,7 +3,7 @@ title: "Ein gesprochenes Morgen-Briefing in Home Assistant: Kalender, Wetter und
 seoTitle: "Gesprochenes Morgen-Briefing in Home Assistant"
 description: "Tägliches 06:00-Sprachbriefing in Home Assistant: Google AI TTS, drei Familienkalender, EV-Status, Waze-Verkehr, Strompreis und Müllabfuhr."
 pubDate: 2026-05-31
-updatedDate: 2026-12-03
+updatedDate: 2026-12-04
 tags: ["sprache", "kalender", "energie", "automatisierung"]
 lang: "de"
 translationKey: "ha-morning-briefing-tts"
@@ -146,16 +146,19 @@ actions:
         {% if rejsetid > 0 %}Kørsel til arbejde tager {{ rejsetid }} minutter{% if normal > 0 and rejsetid - normal >= 5 %}, {{ rejsetid - normal }} minutter mere end normalt{% endif %}.
         {% else %}Trafikdata mangler.
         {% endif %}{% endif %}
-        {% set prices = state_attr('sensor.energi_data_service', 'today') %}
+        {% set prices = state_attr('sensor.energi_data_service', 'today') | default([], true) %}
         {% set window = 3 %}
         {% set ns = namespace(best_start=now().hour, best_sum=9999) %}
-        {% for i in range(now().hour, 24 - window + 1) %}
+        {% for i in range(now().hour, (prices | length) - window + 1) %}
         {% set s = namespace(total=0) %}
         {% for j in range(window) %}{% set s.total = s.total + prices[i+j] %}{% endfor %}
         {% if s.total < ns.best_sum %}{% set ns.best_sum = s.total %}{% set ns.best_start = i %}{% endif %}
         {% endfor %}
+        {% if ns.best_sum < 9999 %}
         {% set el_avg = (ns.best_sum / window) | round(2) %}
         Strøm er billigst mellem kl. {{ ns.best_start }} og {{ ns.best_start + window }}, gennemsnitligt {{ el_avg | string | replace('.', ',') }} kroner per kilowattime.
+        {% else %}Dagens elpriser mangler.
+        {% endif %}
 ```
 
 Der Preisteil durchsucht nur die restlichen Stunden des Tages, um 06:00 Uhr also fast den ganzen Tag. Das Template erwartet am Preissensor ein Attribut `today` mit 24 Stundenpreisen. Die Abfallsensoren stammen aus der Custom Integration [Affald.dk](https://github.com/briis/affalddk), die für jede Tonne die Tage bis zur Abholung zählt.

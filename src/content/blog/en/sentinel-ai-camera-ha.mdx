@@ -2,7 +2,7 @@
 title: "Camera Notifications That Actually Tell You Something"
 description: "How I got the Sentinel camera to send useful, actionable alerts instead of 40 motion pings a day: one automation, a mute toggle, and action buttons."
 pubDate: 2025-02-07
-updatedDate: 2026-12-03
+updatedDate: 2026-12-04
 tags: ["camera", "security"]
 lang: "en"
 translationKey: "sentinel-ai-camera-ha"
@@ -16,7 +16,7 @@ faqs:
 
 **Update, November 2026:** Home Assistant 2026.11 deprecated the old `notify.android_tv_*` action, and it stops working in version 2027.5, so the TV example now uses `nfandroidtv.send_message`. I also corrected the rest of the post to match my setup today: those changes have nothing to do with the new version. The automation no longer saves a still to `/local` either, because files there can be fetched without logging in.
 
-**Update, December 2026:** I had written that `interactive: true` is what makes the message appear on the TV during playback. I can't back that up. The library describes the flag as making the notification interactive, and messages arrive on my TV without it, so it is gone from my automation and from this post. The notification buttons also open the Security view on my new dashboard now.
+**Update, December 2026:** I had written that `interactive: true` is what makes the message appear on the TV during playback. I can't back that up. The library describes the flag as making the notification interactive, and messages arrive on my TV without it, so it is gone from my automation and from this post. The notification buttons also open the Security view on my new dashboard now, and the mute reset also runs when Home Assistant starts.
 
 For about two weeks after installing the Sentinel camera, I had motion notifications turned on. Every notification said "Motion detected." Birds, shadows, a plastic bag blowing past the lens at 3am. I turned them all off and left the camera sitting there doing nothing useful for another month.
 
@@ -125,15 +125,29 @@ trigger:
   - platform: state
     entity_id: input_boolean.sentinel_notifikation_lydlos
     to: "on"
+    id: muted
+  - platform: homeassistant
+    event: start
+    id: start
+condition:
+  - condition: state
+    entity_id: input_boolean.sentinel_notifikation_lydlos
+    state: "on"
 action:
-  - delay:
-      minutes: 30
+  - if:
+      - condition: trigger
+        id: muted
+    then:
+      - delay:
+          minutes: 30
   - action: input_boolean.turn_off
     target:
       entity_id: input_boolean.sentinel_notifikation_lydlos
 ```
 
 `mode: restart` means that if the toggle is switched off and on again, the 30 minutes start over.
+
+The start trigger came on 4 December. A restart of Home Assistant cancels the 30-minute wait, but the toggle keeps its state, so a restart during those minutes left the camera muted until someone noticed. Now mute goes off when Home Assistant starts.
 
 ## Fire TV notification
 

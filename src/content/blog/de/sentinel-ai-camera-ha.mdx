@@ -3,7 +3,7 @@ title: "KI-Kamera in Home Assistant: Benachrichtigungen, die keinen verrückt ma
 seoTitle: "KI-Kamera in Home Assistant: Meldungen ohne Alarmflut"
 description: "Die Sentinel-Kamera schickt nützliche Meldungen statt 40 Bewegungsalarme am Tag: eine Automatisierung, Stumm-Schalter und Aktionsknöpfe."
 pubDate: 2025-02-07
-updatedDate: 2026-12-03
+updatedDate: 2026-12-04
 tags: ["kamera", "sicherheit"]
 lang: "de"
 translationKey: "sentinel-ai-camera-ha"
@@ -17,7 +17,7 @@ faqs:
 
 **Update, November 2026:** Home Assistant 2026.11 hat die alte Aktion `notify.android_tv_*` als veraltet markiert, ab Version 2027.5 funktioniert sie nicht mehr. Deshalb nutzt das TV-Beispiel jetzt `nfandroidtv.send_message`. Auch der Rest des Beitrags ist korrigiert und passt zu meinem heutigen Setup: Diese Änderungen haben nichts mit der neuen Version zu tun. Außerdem speichert die Automatisierung kein Standbild mehr unter `/local`, denn Dateien dort lassen sich ohne Anmeldung abrufen.
 
-**Update, Dezember 2026:** Ich hatte geschrieben, `interactive: true` sorge dafür, dass die Meldung auch während der Wiedergabe auf dem Fernseher erscheint. Belegen kann ich das nicht. Die Bibliothek beschreibt den Schalter so, dass er die Benachrichtigung interaktiv macht, und bei mir kommen die Meldungen auch ohne ihn an. Deshalb steht er weder in meiner Automatisierung noch in diesem Beitrag. Die Schaltflächen öffnen inzwischen außerdem die Sicherheitsansicht in meinem neuen Dashboard.
+**Update, Dezember 2026:** Ich hatte geschrieben, `interactive: true` sorge dafür, dass die Meldung auch während der Wiedergabe auf dem Fernseher erscheint. Belegen kann ich das nicht. Die Bibliothek beschreibt den Schalter so, dass er die Benachrichtigung interaktiv macht, und bei mir kommen die Meldungen auch ohne ihn an. Deshalb steht er weder in meiner Automatisierung noch in diesem Beitrag. Die Schaltflächen öffnen inzwischen außerdem die Sicherheitsansicht in meinem neuen Dashboard, und die Stummschaltung wird jetzt auch beim Start von Home Assistant zurückgesetzt.
 
 Die ersten zwei Wochen nach der Installation der Sentinel-Kamera hatte ich Bewegungsbenachrichtigungen aktiviert. Jede einzelne sagte "Bewegung erkannt." Vögel, Schatten, eine Plastiktüte, die nachts um drei an der Linse vorbeiwehte. Ich schaltete alle aus und ließ die Kamera für einen weiteren Monat nutzlos herumstehen.
 
@@ -126,15 +126,29 @@ trigger:
   - platform: state
     entity_id: input_boolean.sentinel_notifikation_lydlos
     to: "on"
+    id: muted
+  - platform: homeassistant
+    event: start
+    id: start
+condition:
+  - condition: state
+    entity_id: input_boolean.sentinel_notifikation_lydlos
+    state: "on"
 action:
-  - delay:
-      minutes: 30
+  - if:
+      - condition: trigger
+        id: muted
+    then:
+      - delay:
+          minutes: 30
   - action: input_boolean.turn_off
     target:
       entity_id: input_boolean.sentinel_notifikation_lydlos
 ```
 
 Durch `mode: restart` beginnen die 30 Minuten von vorn, wenn der Schalter aus- und wieder eingeschaltet wird.
+
+Den Start-Trigger gibt es seit dem 4. Dezember. Ein Neustart von Home Assistant bricht die Wartezeit ab, der Schalter behält aber seinen Zustand. Fiel der Neustart in diese 30 Minuten, blieb die Kamera stumm, bis es jemandem auffiel. Jetzt wird die Stummschaltung beim Start von Home Assistant aufgehoben.
 
 ## Fire TV-Benachrichtigung
 

@@ -3,7 +3,7 @@ title: "TV'et går automatisk på pause ved almindelige opkald og Messenger"
 seoTitle: "TV på pause ved almindelige opkald og Messenger"
 description: "Én automation sætter TV'et på pause, når min telefon ringer, og starter det igen bagefter. En test viste, at den også fanger opkald i Messenger."
 pubDate: 2025-10-17
-updatedDate: 2026-12-03
+updatedDate: 2026-12-04
 tags: ["medier", "notifikationer", "automatisering"]
 lang: "da"
 translationKey: "tv-pause-phone-calls"
@@ -17,7 +17,7 @@ faqs:
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Opdatering, december 2026:** Indlægget er skrevet om, så det passer til det, der kører nu. Opkald i Messenger viser sig at nå frem til telefonsensoren, kun min egen telefon udløser automationen, den sender en besked ved både pause og genstart, og den trykker ikke længere play, hvis TV'et er blevet slukket imens. I oktober skrev jeg, at Messenger-delen ikke kørte. Det var den forkerte konklusion: grenen til notifikationer står stille, men opkaldene blev fanget alligevel.
+**Opdatering, december 2026:** Indlægget er skrevet om, så det passer til det, der kører nu. Opkald i Messenger viser sig at nå frem til telefonsensoren, kun min egen telefon udløser automationen, den sender en besked ved både pause og genstart, og den trykker ikke længere play, hvis TV'et er blevet slukket imens. En genstart midt i et opkald kan heller ikke længere få den til at hænge. I oktober skrev jeg, at Messenger-delen ikke kørte. Det var den forkerte konklusion: grenen til notifikationer står stille, men opkaldene blev fanget alligevel.
 
 </div>
 
@@ -29,10 +29,12 @@ Idéen er enkel: ringer min telefon, mens TV'et er tændt, så sæt på pause. N
 
 **HA Companion App** (gratis, Google Play og App Store) opretter `sensor.pixel_10_phone_state` med fire tilstande: `ringing`, `in_call`, `offhook` og `idle`. Installer appen, log ind på din HA, og sensoren dukker op af sig selv. Udløseren dækker de tre tilstande, der ikke er `idle`. TV'et skal på pause i det øjeblik, telefonen ringer, ikke først når man har svaret.
 
-Entiteten for TV'ets fjernbetjening (`remote.tv_stuen`) kommer fra integrationen **Android TV Remote**, som er indbygget i HA. Tilføj den under Integrationer med TV'ets IP-adresse. `media_player.tv_stuen` er en anden entitet for det samme TV og kommer fra Google Cast. Automationen tjekker først, om TV'et faktisk er tændt. Det giver ingen mening at sende pause til et TV, der er slukket eller allerede står på pause. Det sidste klarer `input_boolean.tv_was_playing`: den sættes til `on`, når automationen sætter på pause, og tjekkes, før afspilningen fortsætter. Uden den kunne et opkald starte noget, der med vilje var sat på pause, før telefonen ringede.
+Entiteten for TV'ets fjernbetjening (`remote.tv_stuen`) kommer fra integrationen **Android TV Remote**, som er indbygget i HA. Tilføj den under Integrationer med TV'ets IP-adresse. `media_player.tv_stuen` er en anden entitet for det samme TV og kommer fra Google Cast. Automationen tjekker først, om TV'et faktisk er tændt. Det giver ingen mening at sende pause til et TV, der er slukket. `input_boolean.tv_was_playing` sættes til `on`, når automationen sætter på pause, og tjekkes, før afspilningen fortsætter. Uden den kunne et opkald starte noget, der med vilje var sat på pause, før telefonen ringede.
 
 ```yaml
 alias: "TV: Pause ved opkald"
+mode: single
+max_exceeded: silent
 triggers:
   - trigger: state
     entity_id: sensor.pixel_10_phone_state
@@ -41,9 +43,6 @@ conditions:
   - condition: state
     entity_id: remote.tv_stuen
     state: "on"
-  - condition: state
-    entity_id: input_boolean.tv_was_playing
-    state: "off"
   - condition: state
     entity_id: device_tracker.pixel_10
     state: "home"
@@ -116,7 +115,9 @@ actions:
 
 Udgaven her er en smule forkortet: jeg har udeladt to skabelonbetingelser, som ser bort fra, at sensoren vender tilbage fra `unavailable`.
 
-Den tredje betingelse kom til den 3. december. Historikken viste, at automationen kørte, mens jeg ikke var hjemme, og den 2. december satte den fjernsynet på pause og i gang igen på grund af et opkald, jeg tog et andet sted. Nu kører den kun, når min telefon er hjemme.
+Betingelsen om, at telefonen er hjemme, kom til den 3. december. Historikken viste, at automationen kørte, mens jeg ikke var hjemme, og den 2. december satte den fjernsynet på pause og i gang igen på grund af et opkald, jeg tog et andet sted. Nu kører den kun, når min telefon er hjemme.
+
+Dagen efter fjernede jeg en betingelse om, at `input_boolean.tv_was_playing` skulle stå på `off`, før der blev sat på pause. Genstartede Home Assistant midt i et opkald, blev hjælperen stående på `on`, og så blev alle senere opkald overset, indtil nogen slog den fra i hånden. Automationen kører i `single`, så to kørsler kan ikke overlappe, og betingelsen stoppede den kun i det tilfælde, hvor hjælperen hang.
 
 Der er en grund til, at de to pausekommandoer kører side om side. Den 28. august 2026 varede et opkald fra 21.53 til 22.06. Ifølge sporet var alt gået godt, og `media_player.tv_stuen` stod på `paused`, men billedet kørte videre. Dengang sendte jeg kun `remote.send_command`, som efterligner et tastetryk og ikke får nogen kvittering tilbage. Nu går pausen gennem Cast på samme tid, og `continue_on_error` sørger for, at den ene ikke spænder ben for den anden.
 

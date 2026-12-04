@@ -3,7 +3,7 @@ title: "AI-kamera i Home Assistant: notifikationer, der faktisk giver mening"
 seoTitle: "AI-kamera i Home Assistant: notifikationer der giver mening"
 description: "Sådan sender Sentinel-kameraet nyttige beskeder i stedet for 40 bevægelsesalarmer om dagen: én automation, en lydløs-kontakt og knapper i notifikationen."
 pubDate: 2025-02-07
-updatedDate: 2026-12-03
+updatedDate: 2026-12-04
 tags: ["kamera", "sikkerhed"]
 lang: "da"
 translationKey: "sentinel-ai-camera-ha"
@@ -17,7 +17,7 @@ faqs:
 
 **Opdatering, november 2026:** Home Assistant 2026.11 har gjort den gamle handling `notify.android_tv_*` forældet, og den holder op med at virke i version 2027.5. Derfor bruger TV-eksemplet nu `nfandroidtv.send_message`. Resten af indlægget er rettet, så det passer til min opsætning i dag: de ændringer skyldes ikke den nye version. Automationen gemmer heller ikke længere et stillbillede i `/local`, fordi filer dér kan hentes uden login.
 
-**Opdatering, december 2026:** Jeg skrev, at `interactive: true` er det, der får beskeden frem på TV'et, mens der spiller noget. Det kan jeg ikke stå inde for. Biblioteket beskriver flaget som noget, der gør notifikationen interaktiv, og beskederne kommer frem hos mig uden det. Derfor er det væk både fra automationen og fra indlægget. Knapperne i notifikationen åbner nu også overvågningsvisningen på mit nye dashboard.
+**Opdatering, december 2026:** Jeg skrev, at `interactive: true` er det, der får beskeden frem på TV'et, mens der spiller noget. Det kan jeg ikke stå inde for. Biblioteket beskriver flaget som noget, der gør notifikationen interaktiv, og beskederne kommer frem hos mig uden det. Derfor er det væk både fra automationen og fra indlægget. Knapperne i notifikationen åbner nu også overvågningsvisningen på mit nye dashboard, og lydløs nulstilles også, når Home Assistant starter.
 
 De første par uger efter jeg satte Sentinel-kameraet op, havde jeg notifikationer for bevægelse slået til. Hver eneste sagde «Bevægelse registreret». Fugle, skygger, en plastikpose, der blæste forbi linsen klokken tre om natten. Jeg slog dem alle fra og lod kameraet hænge der uden at gøre meget nytte i endnu en måned.
 
@@ -126,15 +126,29 @@ trigger:
   - platform: state
     entity_id: input_boolean.sentinel_notifikation_lydlos
     to: "on"
+    id: muted
+  - platform: homeassistant
+    event: start
+    id: start
+condition:
+  - condition: state
+    entity_id: input_boolean.sentinel_notifikation_lydlos
+    state: "on"
 action:
-  - delay:
-      minutes: 30
+  - if:
+      - condition: trigger
+        id: muted
+    then:
+      - delay:
+          minutes: 30
   - action: input_boolean.turn_off
     target:
       entity_id: input_boolean.sentinel_notifikation_lydlos
 ```
 
 Med `mode: restart` begynder de 30 minutter forfra, hvis kontakten slås fra og til igen.
+
+Start-triggeren kom til den 4. december. Når Home Assistant genstarter, forsvinder ventetiden, men kontakten husker sin tilstand. Skete genstarten inden for de 30 minutter, var kameraet lydløst, indtil nogen opdagede det. Nu slås lydløs fra, når Home Assistant starter.
 
 ## Besked på Fire TV
 

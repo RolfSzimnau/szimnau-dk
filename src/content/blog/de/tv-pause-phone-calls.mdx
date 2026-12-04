@@ -3,7 +3,7 @@ title: "Der Fernseher pausiert automatisch bei normalen Anrufen und Messenger"
 seoTitle: "Fernseher pausiert bei normalen Anrufen und Messenger"
 description: "Eine Automatisierung pausiert den TV, wenn mein Handy klingelt, und macht danach weiter. Ein Test zeigte, dass sie auch Messenger-Anrufe erfasst."
 pubDate: 2025-10-17
-updatedDate: 2026-12-03
+updatedDate: 2026-12-04
 tags: ["medien", "benachrichtigungen", "automatisierung"]
 lang: "de"
 translationKey: "tv-pause-phone-calls"
@@ -17,7 +17,7 @@ faqs:
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Update, Dezember 2026:** Ich habe den Beitrag an das angepasst, was heute läuft. Messenger-Anrufe kommen offenbar beim Telefonsensor an, nur mein eigenes Handy löst die Automatisierung aus, sie meldet sich beim Pausieren und beim Fortsetzen, und sie drückt nicht mehr auf Play, wenn der Fernseher zwischendurch ausgeschaltet wurde. Im Oktober hatte ich geschrieben, der Messenger-Teil laufe nicht. Das war der falsche Schluss: Der Zweig über die Benachrichtigungen ruht, die Anrufe wurden trotzdem erfasst.
+**Update, Dezember 2026:** Ich habe den Beitrag an das angepasst, was heute läuft. Messenger-Anrufe kommen offenbar beim Telefonsensor an, nur mein eigenes Handy löst die Automatisierung aus, sie meldet sich beim Pausieren und beim Fortsetzen, und sie drückt nicht mehr auf Play, wenn der Fernseher zwischendurch ausgeschaltet wurde. Ein Neustart während eines Anrufs kann sie auch nicht mehr hängen lassen. Im Oktober hatte ich geschrieben, der Messenger-Teil laufe nicht. Das war der falsche Schluss: Der Zweig über die Benachrichtigungen ruht, die Anrufe wurden trotzdem erfasst.
 
 </div>
 
@@ -29,10 +29,12 @@ Die Idee ist einfach: Klingelt mein Handy, während der Fernseher läuft, wird p
 
 Die HA Companion App (kostenlos für iOS und Android) stellt `sensor.pixel_10_phone_state` mit vier Zuständen bereit: `ringing`, `in_call`, `offhook`, `idle`. Sie muss auf dem Telefon installiert sein und HA-Benachrichtigungen zugelassen haben. Der Trigger erfasst alle drei Nicht-Idle-Zustände, denn der TV soll pausieren, sobald das Telefon klingelt, und nicht erst, nachdem man abgenommen hat.
 
-Die Automatisierung prüft zuerst, ob der Fernseher laut `remote.tv_stuen` tatsächlich an ist. Diese Entität kommt aus der Integration **Android TV Remote**, die in HA eingebaut ist. `media_player.tv_stuen` ist eine zweite Entität für dasselbe Gerät und stammt von Google Cast. Es hat keinen Sinn, einen Pause-Befehl an einen TV zu schicken, der bereits aus oder bereits pausiert ist. Um Letzteres kümmert sich der Helfer `input_boolean.tv_was_playing`: Er wird beim Pausieren auf `on` gesetzt und vor dem Fortsetzen geprüft. Ohne ihn könnte ein Anruf etwas fortsetzen, das absichtlich vor dem Anruf pausiert wurde.
+Die Automatisierung prüft zuerst, ob der Fernseher laut `remote.tv_stuen` tatsächlich an ist. Diese Entität kommt aus der Integration **Android TV Remote**, die in HA eingebaut ist. `media_player.tv_stuen` ist eine zweite Entität für dasselbe Gerät und stammt von Google Cast. Es hat keinen Sinn, einen Pause-Befehl an einen TV zu schicken, der bereits aus ist. Der Helfer `input_boolean.tv_was_playing` wird beim Pausieren auf `on` gesetzt und vor dem Fortsetzen geprüft. Ohne ihn könnte ein Anruf etwas fortsetzen, das absichtlich vor dem Anruf pausiert wurde.
 
 ```yaml
 alias: "TV: Pause bei Anruf"
+mode: single
+max_exceeded: silent
 triggers:
   - trigger: state
     entity_id: sensor.pixel_10_phone_state
@@ -41,9 +43,6 @@ conditions:
   - condition: state
     entity_id: remote.tv_stuen
     state: "on"
-  - condition: state
-    entity_id: input_boolean.tv_was_playing
-    state: "off"
   - condition: state
     entity_id: device_tracker.pixel_10
     state: "home"
@@ -116,7 +115,9 @@ actions:
 
 Hier ist sie leicht gekürzt: Zwei Template-Bedingungen, die eine Rückkehr des Sensors aus `unavailable` ignorieren, habe ich weggelassen.
 
-Die dritte Bedingung kam am 3. Dezember dazu. Der Verlauf zeigte, dass die Automatisierung lief, während ich nicht zu Hause war, und am 2. Dezember hat sie den Fernseher wegen eines Anrufs, den ich woanders angenommen habe, pausiert und wieder gestartet. Jetzt läuft sie nur noch, wenn mein Telefon zu Hause ist.
+Die Bedingung, dass das Telefon zu Hause ist, kam am 3. Dezember dazu. Der Verlauf zeigte, dass die Automatisierung lief, während ich nicht zu Hause war, und am 2. Dezember hat sie den Fernseher wegen eines Anrufs, den ich woanders angenommen habe, pausiert und wieder gestartet. Jetzt läuft sie nur noch, wenn mein Telefon zu Hause ist.
+
+Einen Tag später habe ich eine Bedingung entfernt, nach der `input_boolean.tv_was_playing` vor dem Pausieren auf `off` stehen musste. Startete Home Assistant während eines Anrufs neu, blieb der Helfer auf `on`, und jeder spätere Anruf wurde ignoriert, bis jemand ihn von Hand ausschaltete. Die Automatisierung läuft im Modus `single`, zwei Durchläufe können sich also nicht überschneiden, und die Bedingung hat sie nur in diesem hängenden Fall aufgehalten.
 
 Dass zwei Pausenbefehle nebeneinander laufen, hat einen Grund. Am 28. August 2026 dauerte ein Anruf von 21:53 bis 22:06 Uhr. Der Trace meldete Erfolg, `media_player.tv_stuen` stand auf `paused`, aber das Bild lief weiter. Damals ging nur `remote.send_command` raus, das einen Tastendruck nachahmt und keine Rückmeldung bekommt. Jetzt läuft gleichzeitig die Pause über Cast, und `continue_on_error` sorgt dafür, dass ein Fehler den anderen Befehl nicht aufhält.
 

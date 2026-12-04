@@ -2,7 +2,7 @@
 title: "Pausing the TV Automatically for Regular Calls and Messenger"
 description: "One automation pauses the TV when my phone rings, resumes it after the call, and since an October test I know it catches Messenger calls too."
 pubDate: 2025-10-17
-updatedDate: 2026-12-03
+updatedDate: 2026-12-04
 tags: ["media", "notifications", "automation"]
 lang: "en"
 translationKey: "tv-pause-phone-calls"
@@ -16,7 +16,7 @@ faqs:
 
 <div style="background:rgba(217,119,6,0.15);border:1px solid rgba(245,158,11,0.40);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:2rem">
 
-**Update, December 2026:** I have rewritten this post to match what runs now. Messenger calls turn out to reach the phone state sensor, only my own phone triggers the automation, it sends a message on pause and on resume, and it no longer presses play if the TV has been switched off in the meantime. The October note saying the Messenger part was down drew the wrong conclusion: the notification branch is idle, but the calls were being caught anyway.
+**Update, December 2026:** I have rewritten this post to match what runs now. Messenger calls turn out to reach the phone state sensor, only my own phone triggers the automation, it sends a message on pause and on resume, and it no longer presses play if the TV has been switched off in the meantime. A restart during a call can no longer leave it stuck either. The October note saying the Messenger part was down drew the wrong conclusion: the notification branch is idle, but the calls were being caught anyway.
 
 </div>
 
@@ -28,10 +28,12 @@ The idea is simple: if my phone rings and the TV is on, pause it. When the call 
 
 The **HA Companion App** (free, Google Play / App Store) exposes `sensor.pixel_10_phone_state` with four states: `ringing`, `in_call`, `offhook`, `idle`. Install the app, sign in to your HA instance, and the sensor appears automatically with no extra configuration. The trigger covers all three non-idle states, because you want the TV to pause the moment the phone rings, not after you've answered.
 
-The TV remote entity (`remote.tv_stuen`) comes from the **Android TV Remote** integration. It's built into HA: add it under Integrations and point it at your TV's IP. `media_player.tv_stuen` is a second entity for the same set, from Google Cast. The automation first checks whether the TV remote is actually on. There's no point sending a pause command to a TV that's already off or was already paused. `input_boolean.tv_was_playing` handles the latter. It's set to `on` when the automation pauses and checked before resuming. Without it, a call could restart something that was intentionally paused before the call came in.
+The TV remote entity (`remote.tv_stuen`) comes from the **Android TV Remote** integration. It's built into HA: add it under Integrations and point it at your TV's IP. `media_player.tv_stuen` is a second entity for the same set, from Google Cast. The automation first checks whether the TV remote is actually on. There's no point sending a pause command to a TV that's already off. `input_boolean.tv_was_playing` is set to `on` when the automation pauses and checked before resuming. Without it, a call could restart something that was intentionally paused before the call came in.
 
 ```yaml
 alias: "TV: Pause on phone call"
+mode: single
+max_exceeded: silent
 triggers:
   - trigger: state
     entity_id: sensor.pixel_10_phone_state
@@ -40,9 +42,6 @@ conditions:
   - condition: state
     entity_id: remote.tv_stuen
     state: "on"
-  - condition: state
-    entity_id: input_boolean.tv_was_playing
-    state: "off"
   - condition: state
     entity_id: device_tracker.pixel_10
     state: "home"
@@ -115,7 +114,9 @@ actions:
 
 This is slightly condensed: I've left out two template conditions that ignore the sensor coming back from `unavailable`.
 
-The third condition came on 3 December. The history showed the automation firing while I was away from home, and on 2 December it paused and restarted the television for a call I took somewhere else. Now it only runs when my phone is at home.
+The home condition came on 3 December. The history showed the automation firing while I was away from home, and on 2 December it paused and restarted the television for a call I took somewhere else. Now it only runs when my phone is at home.
+
+A day later I removed a condition that required `input_boolean.tv_was_playing` to be `off` before pausing. If Home Assistant restarted during a call, the flag stayed `on`, and every later call was ignored until someone switched it off by hand. The automation runs in `single` mode, so two runs can't overlap, and that condition only ever stopped it in the stuck case.
 
 Both pause commands run side by side for a reason. On 28 August 2026 a call lasted from 21:53 to 22:06, the trace said success and `media_player.tv_stuen` showed `paused`, but the picture kept playing. The only command then was `remote.send_command`, which injects a key press and gets no confirmation back. Now the Cast pause goes out at the same time, and `continue_on_error` stops one failing from blocking the other.
 
