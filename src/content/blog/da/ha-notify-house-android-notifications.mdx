@@ -72,21 +72,21 @@ Statuslinjens ikon kommer fra `notification_icon`, et vilkårligt Material Desig
 
 På en Pixel 10 med Android 17 afhænger resultatet af, hvordan Android sætter notifikationen op:
 
-- Når flere notifikationer er samlet i en bunke, står mit ikon, hvor Home Assistant-logoet ellers står til venstre.
+- Når flere notifikationer er samlet i en bunke, erstatter mit ikon Home Assistant-logoet til venstre.
 - En enkelt notifikation beholder logoet til venstre og viser mit ikon som en firkant til højre.
 - Har beskeden et `image`, viser Android billedet og ignorerer `icon_url`. Det står i Companion-dokumentationen, og det passer på telefonen.
 
 ![En enkelt prøvenotifikation: Home Assistant-logoet til venstre og System-typens serverikon som firkant til højre](/blog-images/ha-notify-single-card.webp)
 
-Jeg prøvede de otte typer og den hastende vej ved at sende en besked til hver og fjerne dem igen med `clear` på samme tag. En besked med `clear_notification` og tagget får appen til at fjerne notifikationen, og scriptet udstiller det som et enkelt `clear: true`.
+Jeg afprøvede alle otte typer og de hastende beskeder ved at sende én besked til hver og fjerne den igen med samme tag. Bag kulisserne er det en besked med teksten `clear_notification` og tagget, der får appen til at fjerne notifikationen. Scriptet pakker det ind som et enkelt `clear: true`.
 
 ## Det, jeg faldt over
 
 - **`target` har ingen standardværdi.** Hvert kald skal pege på `all`, `phones` (begge telefoner, aldrig vægtabletten), én bestemt telefon eller tabletten. Grunden er enkel: en privat besked skal aldrig ende på en skærm, som alle går forbi.
-- **`image` og `url` må kun pege på denne Home Assistant.** Scriptet tillader stier under `/api/camera_proxy/`, `/api/image_proxy/` og `/media/local/` og dropper resten. En ekstern billedadresse ville få telefonen til at hente fra et sted, den, der kalder, selv vælger.
-- **Et tag med `0` kommer som et tal.** Home Assistant tolker det, en skabelon renderer, så en renderet `"0"` bliver til heltallet 0. Scriptet gør alt til tekst og tjekker `!= ''` i stedet for sandhedsværdi.
-- **Vigtigheden sidder fast.** En kanals vigtighed fastlægges, første gang appen opretter den. Kun `Security` og `Notices` er høje, resten er `default`, og jeg valgte de nye kanalnavne, før jeg sendte noget, for et nyt navn giver en ny kanal.
+- **`image` og `url` må kun pege på denne Home Assistant.** Scriptet tillader stier under `/api/camera_proxy/`, `/api/image_proxy/` og `/media/local/` og dropper resten. En ekstern billedadresse ville få telefonen til at hente fra et sted, som afsenderen selv vælger.
+- **Et tag med `0` kommer som et tal.** Home Assistant tolker resultatet af en skabelon, så en renderet `"0"` bliver til tallet 0. Scriptet gør derfor alt til tekst og tjekker mod en tom streng i stedet for at spørge, om værdien er sand.
+- **Vigtigheden sidder fast.** En kanals vigtighed fastlægges, første gang appen opretter den. Kun `Security` og `Notices` har høj vigtighed, resten er `default`. Jeg valgte kanalnavnene, før jeg sendte noget, for et nyt navn giver en ny kanal, og et gammelt beholder sin vigtighed.
 
 ## Resultatet
 
-Notifikationsskyggen kan nu læses med et blik: orange dør, turkis vaskemaskine, blå bil, lilla skjold. De 46 flyttede automationer bærer ikke længere selv rundt på notifikationsdetaljer, så en ny farve eller kanal er én linje ét sted.
+Notifikationspanelet kan nu læses med et blik: orange dør, turkis vaskemaskine, blå bil, lilla skjold. De 46 flyttede automationer har ikke længere deres egne notifikationsdetaljer, så en ny farve eller kanal er én linje ét sted.
