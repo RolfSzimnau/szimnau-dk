@@ -1,0 +1,92 @@
+---
+title: "Schönere Home-Assistant-Benachrichtigungen: ein Skript, Kanäle und Icons"
+seoTitle: "Home-Assistant-Benachrichtigungen: ein Skript, Kanäle, Icons"
+description: "Ich habe 84 kopierte notify-Aufrufe durch ein Skript ersetzt. So bekommt jede Android-Benachrichtigung Kanal, Farbe und Icon, und das kann die App nicht ändern."
+pubDate: 2026-12-11
+verifiedOn: "HA 2026.12"
+tags: ["benachrichtigungen", "automatisierung"]
+lang: "de"
+translationKey: "ha-notify-house"
+heroImage: "/blog-images/ha-notify-house-hero.jpg"
+faqs:
+  - question: "Lässt sich das Home-Assistant-Logo in einer Android-Benachrichtigung ersetzen?"
+    answer: "Not the app icon. The Companion app's icon_url shows your own picture instead of the logo when notifications are bundled, and as a square thumbnail on the right of a single notification. If the message carries an image, Android shows the image and ignores icon_url. Tested on a Pixel 10 with Android 17."
+  - question: "Warum behält ein Benachrichtigungskanal seine alte Wichtigkeit?"
+    answer: "Android fixes a channel's importance when the app first creates it. Changing importance in the payload later does nothing, and only the user can change the channel in the phone's settings. Pick the channel names and importance before you send the first message, or use a new channel name."
+  - question: "Brauche ich Pushover oder ntfy für schönere Benachrichtigungen?"
+    answer: "Not for looks. Both give you a priority route that bypasses Do Not Disturb, but neither draws a nicer card than the Companion app. I did not add either."
+---
+
+Meine Benachrichtigungen aus Home Assistant funktionierten, und man sah es ihnen an. Jede Automatisierung hatte ihren eigenen `notify`-Aufruf mit eigenem Titel, ohne Icon, ohne Kanal und mit demselben Home-Assistant-Logo auf allem. Eine offene Tür und eine fertige Spülmaschine ließen sich nicht unterscheiden, ohne den Text zu lesen.
+
+Ich habe 84 notify-Aufrufe in meinen Automatisierungen und Skripten gezählt. 35 davon waren reiner Text ohne weitere Daten. Also habe ich aufgehört, einzelne Nachrichten zu polieren, und stattdessen den Aufbau geändert.
+
+## Was die App kann und was nicht
+
+Die Companion-App auf Android nimmt einen `data`-Block mit festen Schlüsseln entgegen: `channel`, `importance`, `notification_icon`, `color`, `group`, `tag`, `image`, `actions`, `clickAction`, `priority`, `ttl` und ein paar weitere. Das ist der ganze Werkzeugkasten. Layout und Schriftart lassen sich nicht wählen, und was das System um die Karte herum zeichnet, auch nicht.
+
+Ich habe außerdem die üblichen Alternativen angesehen: Pushover, ntfy, Telegram und einige HACS-Lösungen. Keine zeichnet auf einem Pixel eine schönere Karte als die Companion-App. Sie bieten andere Wege (zum Beispiel eine Nachricht mit Priorität, die durch „Bitte nicht stören“ kommt), aber kein besseres Aussehen. Ich habe sie weggelassen.
+
+## Ein Skript statt 84 Kopien
+
+Alles läuft jetzt über ein Skript, `script.notify_house`. Ein Aufruf nennt eine `kind` und sagt, wer die Nachricht bekommt:
+
+```yaml
+- action: script.notify_house
+  data:
+    kind: appliances
+    target: phones
+    tag: dishwasher_done
+    title: "Die Spülmaschine ist fertig"
+    message: "Ausräumen, bevor es Abend wird."
+```
+
+Die Art wird in einer Tabelle im Skript nachgeschlagen. Jede Zeile legt Kanal, ein kleines Statusleisten-Icon, eine Farbe, eine Gruppe und die Lautstärke fest:
+
+```yaml
+variables:
+  kinds:
+    doors:
+      channel: Doors
+      icon: mdi:door-open
+      color: "#FF9800"
+      group: doors
+      importance: default
+    security:
+      channel: Security
+      icon: mdi:shield-home
+      color: "#7E57C2"
+      group: security
+      importance: high
+```
+
+Es gibt acht Arten: Doors, Appliances, Car, Security, Reminders, Notices, Home und System. Jede hat einen eigenen Android-Kanal. So kann ich Reminders auf dem Handy stummschalten, ohne Pakete oder eine Bremswarnung zu verpassen. Mit `urgent: true` wechselt die Nachricht auf einen eigenen Kanal mit hoher Priorität, für die wenigen Meldungen, die nie untergehen dürfen.
+
+46 Automatisierungen und Skripte habe ich umgestellt und jede mit ihrer Sicherung verglichen, damit sich nur der notify-Schritt geändert hat. Vier habe ich bewusst gelassen: Eine schickt ein Bild aus einem öffentlichen Ordner, eine nutzt einen Kamera-Stream, eine eine dauerhafte Benachrichtigung, und eine geht an einen Fernseher.
+
+## Icons: Was das Handy wirklich macht
+
+Das Icon in der Statusleiste kommt aus `notification_icon`, einem beliebigen Material-Design-Icon. Das ist der einfache Teil. Das große runde Icon in der Karte ist schwieriger, und dort wollte ich das Home-Assistant-Logo loswerden.
+
+`icon_url` nimmt ein Bild, und ein relativer Pfad wie `/local/notify/notify-doors.png` funktioniert. Ich habe acht kleine PNG-Dateien gemacht, eine pro Art in der Farbe des Kanals, und in `/config/www/notify/` abgelegt. Alles in diesem Ordner wird unter `/local` ohne Anmeldung ausgeliefert, also gehört nur hinein, was man auch einem Fremden zeigen würde. Hier sind es nur farbige Symbole und sonst nichts.
+
+Auf einem Pixel 10 mit Android 17 hängt das Ergebnis davon ab, wie Android die Benachrichtigung aufbaut:
+
+- Sind mehrere Benachrichtigungen gebündelt, steht mein Icon links dort, wo sonst das Home-Assistant-Logo ist.
+- Eine einzelne Benachrichtigung behält das Logo links und zeigt mein Icon als Quadrat rechts.
+- Hat die Nachricht ein `image`, zeigt Android das Bild und ignoriert `icon_url`. Das steht in der Companion-Dokumentation, und es stimmt auf dem Handy.
+
+![Eine einzelne Testbenachrichtigung: links das Home-Assistant-Logo, rechts das Server-Icon der Art System als Quadrat](/blog-images/ha-notify-single-card.webp)
+
+Ich habe die acht Arten und den dringenden Weg getestet, indem ich an jede eine Nachricht geschickt und sie mit `clear` auf demselben Tag wieder entfernt habe. Eine Nachricht mit `clear_notification` und dem Tag lässt die App die Benachrichtigung entfernen, und das Skript bietet das als einfaches `clear: true` an.
+
+## Woran ich hängen geblieben bin
+
+- **`target` hat keinen Standardwert.** Jeder Aufruf muss `all`, `phones` (beide Handys, nie das Wand-Tablet), ein bestimmtes Handy oder das Tablet nennen. Der Grund ist einfach: Eine private Nachricht soll nie auf einem Bildschirm landen, an dem alle vorbeigehen.
+- **`image` und `url` dürfen nur auf dieses Home Assistant zeigen.** Das Skript erlaubt Pfade unter `/api/camera_proxy/`, `/api/image_proxy/` und `/media/local/` und verwirft den Rest. Eine fremde Bildadresse würde das Handy von einer Stelle laden lassen, die der Aufrufer selbst wählt.
+- **Ein Tag mit `0` kommt als Zahl an.** Home Assistant interpretiert, was ein Template ausgibt, also wird ein gerendertes `"0"` zur Ganzzahl 0. Das Skript macht alles zu Text und prüft `!= ''` statt auf Wahrheitswert.
+- **Die Wichtigkeit bleibt hängen.** Die Wichtigkeit eines Kanals wird festgelegt, wenn die App ihn zum ersten Mal anlegt. Nur `Security` und `Notices` sind hoch, der Rest ist `default`, und ich habe die neuen Kanalnamen gewählt, bevor ich etwas gesendet habe, denn ein neuer Name bedeutet einen neuen Kanal.
+
+## Das Ergebnis
+
+Der Benachrichtigungsbereich lässt sich jetzt auf einen Blick lesen: orange Tür, türkise Waschmaschine, blaues Auto, lila Schild. Die 46 umgestellten Automatisierungen tragen keine Benachrichtigungsdetails mehr mit sich, eine neue Farbe oder ein neuer Kanal ist also eine Zeile an einer Stelle.

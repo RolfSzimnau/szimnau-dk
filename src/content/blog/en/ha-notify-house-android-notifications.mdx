@@ -1,0 +1,92 @@
+---
+title: "Better Home Assistant Phone Notifications: One Script, Channels and Icons"
+seoTitle: "Home Assistant Notifications: One Script, Channels, Icons"
+description: "I replaced 84 copy-pasted notify calls with one script that gives every Android notification its own channel, colour and icon. Plus what the app cannot change."
+pubDate: 2026-12-11
+verifiedOn: "HA 2026.12"
+tags: ["notifications", "automation"]
+lang: "en"
+translationKey: "ha-notify-house"
+heroImage: "/blog-images/ha-notify-house-hero.jpg"
+faqs:
+  - question: "Can the Home Assistant logo in an Android notification be replaced?"
+    answer: "Not the app icon. The Companion app's icon_url shows your own picture instead of the logo when notifications are bundled, and as a square thumbnail on the right of a single notification. If the message carries an image, Android shows the image and ignores icon_url. Tested on a Pixel 10 with Android 17."
+  - question: "Why does a notification channel keep its old importance?"
+    answer: "Android fixes a channel's importance when the app first creates it. Changing importance in the payload later does nothing, and only the user can change the channel in the phone's settings. Pick the channel names and importance before you send the first message, or use a new channel name."
+  - question: "Do I need Pushover or ntfy for prettier notifications?"
+    answer: "Not for looks. Both give you a priority route that bypasses Do Not Disturb, but neither draws a nicer card than the Companion app. I did not add either."
+---
+
+My phone notifications from Home Assistant worked, and they looked like it. Every automation had its own `notify` call with its own idea of a title, no icon, no channel, and the same Home Assistant logo on everything. A door left open and a finished dishwasher were impossible to tell apart without reading them.
+
+I counted 84 notify calls across my automations and scripts. 35 of them were plain text with no extra data at all. So I stopped polishing individual messages and changed the structure instead.
+
+## What the app can and cannot do
+
+The Companion app on Android takes a `data` block with a fixed set of keys: `channel`, `importance`, `notification_icon`, `color`, `group`, `tag`, `image`, `actions`, `clickAction`, `priority`, `ttl` and a few more. That is the whole toolbox. You cannot set a layout or a font, and you cannot change what the system draws around the card.
+
+I also checked the usual alternatives: Pushover, ntfy, Telegram and a couple of HACS frameworks. None of them draws a better card than the Companion app on a Pixel. They add routes (a priority message that goes through Do Not Disturb, for example), but not looks. I left them out.
+
+## One script instead of 84 copies
+
+Everything now goes through one script, `script.notify_house`. A call names a `kind` and says who gets it:
+
+```yaml
+- action: script.notify_house
+  data:
+    kind: appliances
+    target: phones
+    tag: dishwasher_done
+    title: "Dishwasher is done"
+    message: "Unload it before the evening."
+```
+
+The kind is a lookup in a table inside the script. Each row sets the channel, a small status bar icon, a colour, a group and how loud the message is:
+
+```yaml
+variables:
+  kinds:
+    doors:
+      channel: Doors
+      icon: mdi:door-open
+      color: "#FF9800"
+      group: doors
+      importance: default
+    security:
+      channel: Security
+      icon: mdi:shield-home
+      color: "#7E57C2"
+      group: security
+      importance: high
+```
+
+There are eight kinds: Doors, Appliances, Car, Security, Reminders, Notices, Home and System. Because each has its own Android channel, I can mute Reminders on the phone without muting parcels or a brake warning. An `urgent: true` flag swaps in a separate high-priority channel for the few messages that must never be missed.
+
+I moved 46 automations and scripts over, checking each against its backup so that only the notify step changed. Four I left alone on purpose: one sends an image from a public folder, one uses a camera stream, one uses a persistent notification, and one goes to a TV.
+
+## Icons: what the phone really does
+
+The status bar glyph comes from `notification_icon`, any Material Design icon. That part is easy. The big round icon in the card is the harder one, and it is where I wanted to replace the Home Assistant logo.
+
+`icon_url` takes a picture, and a relative path like `/local/notify/notify-doors.png` works. I made eight small PNG files, one per kind, in the same colour as the channel, and put them in `/config/www/notify/`. Anything in that folder is served at `/local` without a login, so only put things there that you would show a stranger. These are coloured glyphs and nothing else.
+
+On a Pixel 10 with Android 17 the result depends on how Android lays out the notification:
+
+- When several notifications are bundled, my icon takes the place of the Home Assistant logo on the left.
+- A single notification keeps the logo on the left and shows my icon as a square thumbnail on the right.
+- If the message has an `image`, Android shows the image and ignores `icon_url`. That is in the Companion docs, and it is true on the phone.
+
+![A single test notification: the Home Assistant logo on the left, the System kind's server icon as a square thumbnail on the right](/blog-images/ha-notify-single-card.webp)
+
+I tested the eight kinds and the urgent route by sending a message to each, then removing them again with `clear` on the same tag. Sending `message: clear_notification` with the tag makes the app remove the notification, and the script exposes that as a plain `clear: true`.
+
+## What bit me
+
+- **`target` has no default.** Every call must name its target: `all`, `phones` (both phones, never the wall tablet), one named phone, or the tablet. The reason is simple: a private message should never reach a screen that everyone walks past.
+- **`image` and `url` only point at this Home Assistant.** The script accepts `/api/camera_proxy/`, `/api/image_proxy/` and `/media/local/` paths and drops anything else. An external image address would make the phone fetch from a place of the caller's choosing.
+- **A tag of `0` arrives as a number.** Home Assistant parses what a template renders, so a rendered `"0"` becomes the integer 0. The script turns everything into a string and checks `!= ''` instead of truthiness.
+- **Importance sticks.** A channel's importance is fixed when the app first creates it. Only `Security` and `Notices` are high, the rest are default, and I chose the new channel names before sending anything, because renaming later means a new channel.
+
+## The result
+
+The notification shade now reads at a glance: orange door, turquoise washing machine, blue car, purple shield. The 46 migrated automations no longer carry their own notification details, so a change to a colour or a channel is one line in one place.

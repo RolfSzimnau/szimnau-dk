@@ -1,0 +1,92 @@
+---
+title: "Pænere notifikationer fra Home Assistant: ét script, kanaler og ikoner"
+seoTitle: "Home Assistant-notifikationer: ét script, kanaler, ikoner"
+description: "Jeg erstattede 84 kopierede notify-kald med ét script, så hver Android-notifikation får sin egen kanal, farve og sit eget ikon. Og så det, appen ikke kan ændre."
+pubDate: 2026-12-11
+verifiedOn: "HA 2026.12"
+tags: ["notifikationer", "automatisering"]
+lang: "da"
+translationKey: "ha-notify-house"
+heroImage: "/blog-images/ha-notify-house-hero.jpg"
+faqs:
+  - question: "Kan Home Assistant-logoet i en Android-notifikation skiftes ud?"
+    answer: "Not the app icon. The Companion app's icon_url shows your own picture instead of the logo when notifications are bundled, and as a square thumbnail on the right of a single notification. If the message carries an image, Android shows the image and ignores icon_url. Tested on a Pixel 10 with Android 17."
+  - question: "Hvorfor beholder en notifikationskanal sin gamle vigtighed?"
+    answer: "Android fixes a channel's importance when the app first creates it. Changing importance in the payload later does nothing, and only the user can change the channel in the phone's settings. Pick the channel names and importance before you send the first message, or use a new channel name."
+  - question: "Skal jeg bruge Pushover eller ntfy for at få pænere notifikationer?"
+    answer: "Not for looks. Both give you a priority route that bypasses Do Not Disturb, but neither draws a nicer card than the Companion app. I did not add either."
+---
+
+Mine notifikationer fra Home Assistant virkede, og de så også sådan ud. Hver automation havde sit eget `notify`-kald med sin egen titel, uden ikon og uden kanal, og med det samme Home Assistant-logo på alt. En åben dør og en færdig opvaskemaskine kunne man ikke kende fra hinanden uden at læse dem.
+
+Jeg talte 84 notify-kald i mine automationer og scripts. 35 af dem var ren tekst uden ekstra data. Så jeg holdt op med at pudse de enkelte beskeder og ændrede opbygningen i stedet.
+
+## Hvad appen kan, og hvad den ikke kan
+
+Companion-appen på Android tager imod en `data`-blok med et fast sæt nøgler: `channel`, `importance`, `notification_icon`, `color`, `group`, `tag`, `image`, `actions`, `clickAction`, `priority`, `ttl` og lidt flere. Det er hele værktøjskassen. Man kan ikke vælge layout eller skrifttype, og man kan ikke ændre det, systemet tegner rundt om kortet.
+
+Jeg kiggede også på de sædvanlige alternativer: Pushover, ntfy, Telegram og et par HACS-løsninger. Ingen af dem tegner et pænere kort end Companion-appen på en Pixel. De giver andre veje (en prioriteret besked, der går igennem Forstyr ikke, for eksempel), men ikke et bedre udseende. Dem lod jeg ligge.
+
+## Ét script i stedet for 84 kopier
+
+Alt går nu gennem ét script, `script.notify_house`. Et kald angiver en `kind` og hvem der skal have beskeden:
+
+```yaml
+- action: script.notify_house
+  data:
+    kind: appliances
+    target: phones
+    tag: dishwasher_done
+    title: "Opvaskemaskinen er færdig"
+    message: "Tøm den, før det bliver aften."
+```
+
+Typen slås op i en tabel inde i scriptet. Hver række sætter kanal, et lille ikon til statuslinjen, en farve, en gruppe og hvor højt beskeden lyder:
+
+```yaml
+variables:
+  kinds:
+    doors:
+      channel: Doors
+      icon: mdi:door-open
+      color: "#FF9800"
+      group: doors
+      importance: default
+    security:
+      channel: Security
+      icon: mdi:shield-home
+      color: "#7E57C2"
+      group: security
+      importance: high
+```
+
+Der er otte typer: Doors, Appliances, Car, Security, Reminders, Notices, Home og System. Hver har sin egen Android-kanal, så jeg kan slå lyden fra på Reminders uden at miste pakker eller en bremseadvarsel. Med `urgent: true` skifter beskeden til en separat kanal med høj prioritet, til de få beskeder, der aldrig må overses.
+
+Jeg flyttede 46 automationer og scripts over og sammenlignede hver med sin sikkerhedskopi, så kun notify-trinnet var ændret. Fire lod jeg stå med vilje: én sender et billede fra en offentlig mappe, én bruger en kamerastream, én bruger en vedvarende notifikation, og én går til et tv.
+
+## Ikoner: hvad telefonen faktisk gør
+
+Statuslinjens ikon kommer fra `notification_icon`, et vilkårligt Material Design-ikon. Det er den nemme del. Det store runde ikon i kortet er sværere, og det var dér, jeg ville af med Home Assistant-logoet.
+
+`icon_url` tager et billede, og en relativ sti som `/local/notify/notify-doors.png` virker. Jeg lavede otte små PNG-filer, én pr. type i kanalens farve, og lagde dem i `/config/www/notify/`. Alt i den mappe leveres på `/local` uden login, så læg kun noget dér, du også ville vise en fremmed. Her er det kun farvede symboler og intet andet.
+
+På en Pixel 10 med Android 17 afhænger resultatet af, hvordan Android sætter notifikationen op:
+
+- Når flere notifikationer er samlet i en bunke, står mit ikon, hvor Home Assistant-logoet ellers står til venstre.
+- En enkelt notifikation beholder logoet til venstre og viser mit ikon som en firkant til højre.
+- Har beskeden et `image`, viser Android billedet og ignorerer `icon_url`. Det står i Companion-dokumentationen, og det passer på telefonen.
+
+![En enkelt prøvenotifikation: Home Assistant-logoet til venstre og System-typens serverikon som firkant til højre](/blog-images/ha-notify-single-card.webp)
+
+Jeg prøvede de otte typer og den hastende vej ved at sende en besked til hver og fjerne dem igen med `clear` på samme tag. En besked med `clear_notification` og tagget får appen til at fjerne notifikationen, og scriptet udstiller det som et enkelt `clear: true`.
+
+## Det, jeg faldt over
+
+- **`target` har ingen standardværdi.** Hvert kald skal pege på `all`, `phones` (begge telefoner, aldrig vægtabletten), én bestemt telefon eller tabletten. Grunden er enkel: en privat besked skal aldrig ende på en skærm, som alle går forbi.
+- **`image` og `url` må kun pege på denne Home Assistant.** Scriptet tillader stier under `/api/camera_proxy/`, `/api/image_proxy/` og `/media/local/` og dropper resten. En ekstern billedadresse ville få telefonen til at hente fra et sted, den, der kalder, selv vælger.
+- **Et tag med `0` kommer som et tal.** Home Assistant tolker det, en skabelon renderer, så en renderet `"0"` bliver til heltallet 0. Scriptet gør alt til tekst og tjekker `!= ''` i stedet for sandhedsværdi.
+- **Vigtigheden sidder fast.** En kanals vigtighed fastlægges, første gang appen opretter den. Kun `Security` og `Notices` er høje, resten er `default`, og jeg valgte de nye kanalnavne, før jeg sendte noget, for et nyt navn giver en ny kanal.
+
+## Resultatet
+
+Notifikationsskyggen kan nu læses med et blik: orange dør, turkis vaskemaskine, blå bil, lilla skjold. De 46 flyttede automationer bærer ikke længere selv rundt på notifikationsdetaljer, så en ny farve eller kanal er én linje ét sted.
