@@ -62,7 +62,7 @@ variables:
 
 There are eight kinds: Doors, Appliances, Car, Security, Reminders, Notices, Home and System. Because each has its own Android channel, I can mute Reminders on the phone without muting parcels or a brake warning. An `urgent: true` flag swaps in a separate high-priority channel for the few messages that must never be missed.
 
-I moved 46 automations and scripts over, checking each against its backup so that only the notify step changed. Four I left alone on purpose: one sends an image from a public folder, one uses a camera stream, one uses a persistent notification, and one goes to a TV.
+I moved 46 automations and scripts over, checking each against its backup so that only the notify step changed. Four I left alone on purpose: one sends an image from a public folder, one uses a camera stream, one uses a persistent notification, and one goes to a TV. The door and window alerts from [the window and heating automation](/en/blog/window-heating-automation/) and the Elroq messages from [the Skoda Elroq setup](/en/blog/skoda-elroq-home-assistant/) were among those I moved over.
 
 ## Icons: what the phone really does
 
@@ -74,19 +74,19 @@ On a Pixel 10 with Android 17 the result depends on how Android lays out the not
 
 - When several notifications are bundled, my icon takes the place of the Home Assistant logo on the left.
 - A single notification keeps the logo on the left and shows my icon as a square thumbnail on the right.
-- If the message has an `image`, Android shows the image and ignores `icon_url`. That is in the Companion docs, and it is true on the phone.
+- If the message has an `image`, Android shows the image and ignores `icon_url`. That is in the Companion docs, and it is true on the phone. The camera alert from [the Sentinel AI camera setup](/en/blog/sentinel-ai-camera-ha/) is the typical case.
 
 ![A single test notification: the Home Assistant logo on the left, the System kind's server icon as a square thumbnail on the right](/blog-images/ha-notify-single-card.webp)
 
 I tested the eight kinds and the urgent route by sending a message to each, then removing them again with `clear` on the same tag. Sending `message: clear_notification` with the tag makes the app remove the notification, and the script exposes that as a plain `clear: true`.
 
-## What bit me
+## Notification pitfalls: what bit me in Home Assistant
 
 - **`target` has no default.** Every call must name its target: `all`, `phones` (both phones, never the wall tablet), one named phone, or the tablet. The reason is simple: a private message should never reach a screen that everyone walks past.
 - **`image` and `url` only point at this Home Assistant.** The script accepts `/api/camera_proxy/`, `/api/image_proxy/` and `/media/local/` paths and drops anything else. An external image address would make the phone fetch from a place of the caller's choosing.
 - **A tag of `0` arrives as a number.** Home Assistant parses what a template renders, so a rendered `"0"` becomes the integer 0. The script turns everything into a string and checks `!= ''` instead of truthiness.
 - **Importance sticks.** A channel's importance is fixed when the app first creates it. Only `Security` and `Notices` are high, the rest are default, and I chose the new channel names before sending anything, because renaming later means a new channel.
 
-## The result
+## Result: notifications you can tell apart at a glance
 
 The notification shade now reads at a glance: orange door, turquoise washing machine, blue car, purple shield. The 46 migrated automations no longer carry their own notification details, so a change to a colour or a channel is one line in one place.
