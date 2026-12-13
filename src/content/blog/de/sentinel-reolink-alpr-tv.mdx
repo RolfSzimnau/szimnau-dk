@@ -3,7 +3,7 @@ title: "Kennzeichenerkennung und TV-Snapshots von einer Reolink CX810"
 seoTitle: "Kennzeichenerkennung mit Reolink CX810 und TV-Snapshot"
 description: "Eine Reolink CX810 4K PoE liest Kennzeichen per KI und schickt bei der Einfahrt sofort ein Snapshot-Bild auf den TV, gesteuert in Home Assistant."
 pubDate: 2025-09-19
-updatedDate: 2026-12-03
+updatedDate: 2026-12-13
 tags: ["kamera", "sicherheit", "medien"]
 lang: "de"
 translationKey: "sentinel-reolink-alpr-tv"
@@ -18,6 +18,8 @@ faqs:
 **Update, November 2026:** Home Assistant 2026.11 hat die alte Aktion `notify.android_tv_*` als veraltet markiert, ab Version 2027.5 funktioniert sie nicht mehr. Deshalb nutzen die TV-Beispiele jetzt `nfandroidtv.send_message`. HA holt das Bild selbst von der Kamera und schickt es an den TV, die URL mit dem Zeitstempel entfällt also, und `interactive: true` ersetzt `interrupt: 1`. Auch der Satz über die Telefone ist korrigiert, das hat aber nichts mit der neuen Version zu tun. Der Fehler weiter unten trat noch mit der alten Aktion auf, deshalb steht dort weiterhin `notify.android_tv`.
 
 **Update, Dezember 2026:** `interactive: true` ist aus den Beispielen verschwunden. Ich hatte behauptet, der Parameter bringe die Meldung auch auf einen Fernseher, auf dem gerade etwas läuft. Die Bibliothek sagt nur, dass er die Benachrichtigung interaktiv macht, und bei mir erscheint die Meldung auch ohne ihn.
+
+**Update, 13. Dezember 2026:** Ich habe LLM Vision aus meinem Home Assistant entfernt, und die Kennzeichenerkennung ist nicht zurückgekehrt. Dafür gibt es einen kleineren KI-Schritt: Wenige Sekunden nach der ersten Meldung schickt die eingebaute AI Task von Home Assistant ein Bild an ein Gemini-Modell, das es in einem Satz beschreibt. Dieser Text ersetzt die Meldung auf den Handys. Schlägt der Aufruf fehl, bleibt die erste Meldung stehen. Die TV-Meldung ist unverändert und kommt ohne Beschreibung. Ein Limit von 60 Aufrufen pro Tag hält das in Grenzen, und weil jedes Bild an Google geht, nutze ich einen bezahlten API-Schlüssel.
 
 Eine Türklingel mit Kamera haben wir nie installiert. Die Reolink CX810, die auf die Auffahrt zeigt, leistet am Ende mehr, als jede Türklingel es getan hätte: ohne Abo, ohne App, und mit dem TV als Benachrichtigungsbildschirm statt einem Handy, auf das man vielleicht gerade nicht schaut.
 
@@ -117,4 +119,4 @@ Wenn der TV einen Timeout hat oder die Integration wieder ausfällt, kommen die 
 
 Diese drei Dinge zusammen haben es gelöst. Der TV zeigt den Snapshot jetzt innerhalb von etwa einer Sekunde, und in den Fällen wo der TV aus ist oder die Integration hakt, bekommen die Telefone immer eine Benachrichtigung, egal was passiert.
 
-**Update, Mai 2026:** Die Kennzeichenerkennung ist rausgeflogen. Die Genauigkeit bei Nacht war nicht zuverlässig genug. Kennzeichen bei ungünstigem Winkel oder bei starkem Regen gaben häufiger "none" zurück als ein echtes Ergebnis, und zwei LLM-Vision-Aufrufe pro Fahrzeugereignis brachten eine Latenz, die die Benachrichtigung langsam wirken ließ. Das aktuelle Setup überspringt ALPR komplett: Fahrzeug- oder Personenerkennung → Fluent-Snapshot → TV und Telefone. Die rollende Kennzeichenliste ist weg. Die Kamera, die TV-Integration und der `continue_on_error`-Ansatz sind geblieben. Der KI-Layer nicht.
+**Update, Mai 2026:** Die Kennzeichenerkennung ist rausgeflogen. Die Genauigkeit bei Nacht war nicht zuverlässig genug. Kennzeichen bei ungünstigem Winkel oder bei starkem Regen gaben häufiger "none" zurück als ein echtes Ergebnis, und zwei LLM-Vision-Aufrufe pro Fahrzeugereignis brachten eine Latenz, die die Benachrichtigung langsam wirken ließ. Das aktuelle Setup überspringt ALPR komplett: Fahrzeug- oder Personenerkennung → Fluent-Snapshot → TV und Telefone. Die rollende Kennzeichenliste ist weg. Die Kamera, die TV-Integration und der `continue_on_error`-Ansatz sind geblieben. Der KI-Layer war zunächst weg, ist aber in kleiner Form zurück (siehe das Update vom 13. Dezember oben).

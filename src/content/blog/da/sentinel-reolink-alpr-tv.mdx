@@ -2,7 +2,7 @@
 title: "Nummerpladegenkendelse og TV-snapshots fra en Reolink CX810"
 description: "Sådan fik jeg et Reolink CX810 4K PoE-kamera til at læse nummerplader med AI og sende et billede direkte til TV'et, når nogen kører ind i indkørslen."
 pubDate: 2025-09-19
-updatedDate: 2026-12-03
+updatedDate: 2026-12-13
 tags: ["kamera", "sikkerhed", "medier"]
 lang: "da"
 translationKey: "sentinel-reolink-alpr-tv"
@@ -17,6 +17,8 @@ faqs:
 **Opdatering, november 2026:** Home Assistant 2026.11 har gjort den gamle handling `notify.android_tv_*` forældet, og den holder op med at virke i version 2027.5. Derfor bruger TV-eksemplerne nu `nfandroidtv.send_message`. HA henter selv billedet fra kameraet og sender det til TV'et, så URL'en med tidsstemplet er væk, og `interactive: true` afløser `interrupt: 1`. Sætningen om telefonerne er også rettet, men det skyldes ikke den nye version. Fejlen længere nede skete med den gamle handling, og derfor står der stadig `notify.android_tv`.
 
 **Opdatering, december 2026:** `interactive: true` er taget ud af eksemplerne. Jeg påstod, at det tvang beskeden frem på et TV, der var i gang med noget. Biblioteket skriver kun, at flaget gør notifikationen interaktiv, og beskeden kommer frem hos mig uden.
+
+**Opdatering, 13. december 2026:** Jeg har fjernet LLM Vision fra min Home Assistant, og nummerpladerne er ikke kommet tilbage. Til gengæld er der kommet et lille AI-trin. Få sekunder efter den første besked sender Home Assistants indbyggede AI Task ét billede til en Gemini-model, som beskriver det i en enkelt sætning, og teksten erstatter beskeden på telefonerne. Fejler kaldet, står den første besked. TV-beskeden er uændret og kommer uden beskrivelsen. Der er et loft på 60 kald om dagen, og fordi hvert billede sendes til Google, bruger jeg en betalt API-nøgle.
 
 Vi har aldrig fået sat en dørklokke med kamera op. Reolink CX810, der peger ned mod indkørslen, endte med at gøre mere, end en dørklokke ville have gjort: uden abonnement, uden app og med TV'et som skærm til beskederne i stedet for en telefon, man måske ikke kigger på.
 
@@ -116,4 +118,4 @@ Svarer TV'et ikke i tide, eller falder integrationen ud igen, kommer beskederne 
 
 De tre ting løste det tilsammen. TV'et viser nu billedet inden for cirka et sekund, og hvis TV'et er slukket, eller integrationen fejler, får telefonerne altid beskeden.
 
-**Opdatering, maj 2026:** Nummerpladegenkendelsen er taget ud. Den var ikke pålidelig nok om natten: plader i dårlige vinkler eller i kraftig regn gav oftere «none» end et egentligt resultat, og to kald til LLM Vision pr. bil gjorde beskeden mærkbart langsommere. Den nuværende opsætning springer nummerpladerne helt over: bil eller person, et billede fra fluent-strømmen, og så til TV og telefoner. Den løbende liste over nummerplader er væk. Kameraet, TV-integrationen og `continue_on_error` er der stadig. AI-laget er ikke.
+**Opdatering, maj 2026:** Nummerpladegenkendelsen er taget ud. Den var ikke pålidelig nok om natten: plader i dårlige vinkler eller i kraftig regn gav oftere «none» end et egentligt resultat, og to kald til LLM Vision pr. bil gjorde beskeden mærkbart langsommere. Den nuværende opsætning springer nummerpladerne helt over: bil eller person, et billede fra fluent-strømmen, og så til TV og telefoner. Den løbende liste over nummerplader er væk. Kameraet, TV-integrationen og `continue_on_error` er der stadig. AI-laget forsvandt, men et mindre er kommet tilbage (se opdateringen fra 13. december øverst).
