@@ -1,6 +1,6 @@
 ---
 name: sharpen
-description: Improve a rough prompt before doing the task. Use when the user types /sharpen followed by a prompt, or says "sharpen this", "improve this prompt" or "think this through first".
+description: Improve a rough prompt before doing the task. Use when the user types /sharpen, or at the start of any substantial or ambiguous task request (build, fix, research, write, configure). Skip for short replies, confirmations and clear one-step requests.
 ---
 
 Take the user's prompt, improve it, then execute the improved version. Do not execute the original.
@@ -48,4 +48,4 @@ Print in this order:
 
 ## What this skill is not
 
-It does not run on every message. It runs when called. Short replies like "yes" or "go ahead" are never sharpened.
+It runs on `/sharpen` and on substantial or ambiguous task requests. Short replies like "yes" or "go ahead", and clear one-step requests, are never sharpened.

@@ -1,0 +1,5 @@
+{
+  "name": "sharpen",
+  "version": "0.1.0",
+  "description": "Improves a rough prompt (goal, scope, constraints, done-criteria, light research) before the task is executed."
+}
