@@ -66,6 +66,9 @@ function checkSource() {
       }
       if (fm.lang && fm.lang !== lang) error(file, `lang er «${fm.lang}», men filen ligger i ${lang}/`);
       if (fm.translationKey) {
+        // Related posts, RSS, llms.txt and sitemap lastmod build URLs from the key.
+        const slug = name.replace(/\.mdx?$/, "");
+        if (fm.translationKey !== slug) error(file, `translationKey «${fm.translationKey}» skal være filnavnet «${slug}»`);
         if (!keys.has(fm.translationKey)) keys.set(fm.translationKey, new Set());
         keys.get(fm.translationKey).add(lang);
       }
