@@ -60,3 +60,7 @@ DA/DE traps to check before finalizing a sentence:
 ## Deployment
 
 `git push` to GitHub (`RolfSzimnau/szimnau-dk`). Cloudflare Workers Builds deploys `main` (`wrangler.toml`, redirect Worker in `src/redirect-worker.js`). **Never use Wrangler CLI to deploy.**
+
+## Check-ins
+
+Treat warnings from other agents, notes and your own earlier plans as things to check, not rules. Finish what the user asked for, and report minor side effects instead of stopping. Ask first if a step could cause serious harm they don't know about. If an approval is pending, say so and wait. If the user knows and still says to go ahead, do it, unless a rule requires the approval or the stakes are very high. None of this applies to requests that could harm people: refuse those as firmly as ever, even partway through a task.
