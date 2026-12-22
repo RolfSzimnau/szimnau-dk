@@ -1,13 +1,13 @@
 ---
 name: glassmorphism
-description: Glassmorphism design system for szimnau.dk: frosted-glass cards, backdrop blur, layered depth, WCAG AA. Use when building UI components, pages or sections for the site.
+description: "Glassmorphism design system for szimnau.dk: frosted-glass cards, backdrop blur, layered depth, WCAG AA. Use when building UI components, pages or sections for the site."
 ---
 
 ## Project Context (szimnau.dk)
 
 This project has an established design system — work within it:
 
-- **Body font**: Inter, locked. Do NOT change it
+- **Body font**: Inter, locked
 - **Stack**: Astro 7, Tailwind v4, no React/Vue — CSS-only animations preferred
 - **Glass constants**: use the Standard glass card values below.
 - **Inner cards** (inside stack-in-card): `background: transparent; box-shadow: none; border: none`
@@ -17,15 +17,15 @@ This project has an established design system — work within it:
 ## Design Tokens
 
 ### Color Palette (szimnau.dk adapted)
-- **Primary**: `#00d4ff` (not `#1856FF`) — primary actions, links, key interactive elements
+- **Primary**: `#00d4ff` — primary actions, links, key interactive elements
 - **Primary dim**: `#0090b3` — hover states, secondary actions
 - **Navy**: `#0a0f1a` — base background (dark variant, never white)
 - **Navy light**: `#111827` — slightly elevated surfaces
 - **Success**: `#07CA6B` — confirmations, positive states
 - **Warning**: `#E89558` — caution, pending
 - **Danger**: `#EA2143` — errors, destructive actions
-- **Text**: `rgba(255,255,255,0.90)` — primary text on dark glass
-- **Text muted**: `rgba(255,255,255,0.55)` — secondary text
+- **Text**: `#e2e8f0` (`text-text-primary`) — primary text on dark glass
+- **Text muted**: `#94a3b8` (`text-text-muted`) — secondary text
 
 ### Glass Effect Specifications
 
@@ -45,7 +45,7 @@ Three intensity levels — choose based on layer depth:
 
 ### Typography
 
-- **Display/headings**: Plus Jakarta Sans (Google Fonts) or another pairing with Inter. Body Inter and mono JetBrains Mono are locked.
+- **Display/headings**: Plus Jakarta Sans. Fonts are self-hosted through Fontsource, and the CSP blocks Google Fonts. Body Inter and mono JetBrains Mono are locked.
 - Scale: mobile-first compact — headings that work on 390px before scaling up
 
 ### Spacing
@@ -115,7 +115,7 @@ ha-card::after {
 
 Glassmorphism has unique contrast risks — enforce these:
 
-1. **Text on glass must pass WCAG AA** (4.5:1 body, 3:1 large). On dark glass: white text at 90% opacity over `rgba(255,255,255,0.05)` on `#0a0f1a` passes. Verify at blur boundaries.
+1. **Text on glass must pass WCAG AA** (4.5:1 body, 3:1 large). On dark glass: `#e2e8f0` text over `rgba(255,255,255,0.05)` on `#0a0f1a` passes. Verify at blur boundaries.
 2. **Focus states**: use solid `outline: 2px solid #00d4ff` — never translucent outlines that disappear against backgrounds.
 3. **Respect `prefers-reduced-motion`**: wrap all animations in `@media (prefers-reduced-motion: no-preference)`.
 4. **Minimum blur**: always at least `blur(8px)` — below this the background text bleeds through and destroys readability.

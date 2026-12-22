@@ -30,5 +30,6 @@ if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
   echo "export PATH=\"$NODE_DIR/bin:\$PATH\"" >> "$CLAUDE_ENV_FILE"
 fi
 
-# npm from the pinned Node leaves package-lock.json as committed.
-npm install
+# The container installs with another npm version first. --no-save keeps
+# this npm from rewriting package-lock.json.
+npm install --no-save
