@@ -29,7 +29,7 @@
   "devDependencies": {
     "@phosphor-icons/core": "^2.1.1",
     "pagefind": "^1.6.0",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.6"
   },
   "overrides": {
     "css-select": "^7.0.0",
