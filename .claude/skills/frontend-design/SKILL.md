@@ -11,8 +11,6 @@ Astro 7 SSG, Tailwind v4, MDX, no React/Vue. CSS tokens live in `src/styles/glob
 
 ## Design thinking
 
-Make visuals look better.
-
 Before coding, commit to one aesthetic direction:
 - **Purpose**: what problem does this interface solve, and for whom?
 - **Tone**: pick a clear direction (minimal, editorial, retro-futuristic, brutalist, soft, industrial, etc.) that fits the existing dark glass system.
