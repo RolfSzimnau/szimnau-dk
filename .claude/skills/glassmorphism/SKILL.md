@@ -3,6 +3,8 @@ name: glassmorphism
 description: "Glassmorphism design system for szimnau.dk: frosted-glass cards, backdrop blur, layered depth, WCAG AA. Use when building UI components, pages or sections for the site."
 ---
 
+Make visuals look better.
+
 ## Project Context (szimnau.dk)
 
 This project has an established design system — work within it:
