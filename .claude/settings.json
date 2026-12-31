@@ -1,4 +1,7 @@
 {
+  "env": {
+    "SLASH_COMMAND_TOOL_CHAR_BUDGET": "15000"
+  },
   "hooks": {
     "SessionStart": [
       {
@@ -10,5 +13,19 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "brightdata-plugin@synced": false,
+    "cowork-plugin-management@synced": false,
+    "customer-support@synced": false,
+    "design@synced": false,
+    "engineering@synced": false,
+    "finance@synced": false,
+    "frontend-design@synced": false,
+    "legal@synced": false,
+    "microsoft-docs@synced": false,
+    "pdf-viewer@synced": false,
+    "productivity@synced": false,
+    "skill-creator@synced": false
   }
 }

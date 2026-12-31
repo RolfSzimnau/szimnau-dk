@@ -18,7 +18,7 @@ faqs:               # optional, written in the post's language
     answer: ""
 ```
 
-1. Create matching `da/` and `de/` versions, written from scratch (see Blog Voice in CLAUDE.md).
+1. Create matching `da/` and `de/` versions, written from scratch (read `.claude/rules/blog-voice.md` first).
 2. Hero image: 768x432 minimum, `.webp` for new images, existing `.jpg` stay as-is.
 3. `git add` the image. The pre-commit hook blocks a commit when an MDX file references an untracked `/blog-images/` file.
 4. Run `npm run build`, then `npm run validate`.

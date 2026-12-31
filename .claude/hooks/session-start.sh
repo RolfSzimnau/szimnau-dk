@@ -19,7 +19,7 @@ if [ ! -x "$NODE_DIR/bin/node" ]; then
   TARBALL="node-$VERSION-linux-x64.tar.xz"
   TMP="$(mktemp -d)"
   curl -fsS -o "$TMP/$TARBALL" "https://nodejs.org/dist/$VERSION/$TARBALL"
-  (cd "$TMP" && curl -fsS "https://nodejs.org/dist/$VERSION/SHASUMS256.txt" | grep " $TARBALL\$" | sha256sum -c -)
+  (cd "$TMP" && curl -fsS "https://nodejs.org/dist/$VERSION/SHASUMS256.txt" | grep " $TARBALL\$" | sha256sum -c --status -)
   mkdir -p "$NODE_DIR"
   tar -xJf "$TMP/$TARBALL" -C "$NODE_DIR" --strip-components=1
   rm -rf "$TMP"
@@ -31,5 +31,6 @@ if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
 fi
 
 # The container installs with another npm version first. --no-save keeps
-# this npm from rewriting package-lock.json.
-npm install --no-save
+# this npm from rewriting package-lock.json. Hook stdout goes into Claude's
+# context, so drop it. Errors still reach stderr.
+npm install --no-save --no-audit --no-fund --loglevel=error >/dev/null
